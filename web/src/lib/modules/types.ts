@@ -25,7 +25,7 @@ export type SlotName = keyof SlotProps;
 
 /** Where a section sits in the Settings list. */
 export type SettingsGroup =
-  'general' | 'models' | 'tools' | 'computers' | 'chats' | 'account' | 'developer';
+  'general' | 'chats' | 'tools' | 'account' | 'developer';
 
 export interface SettingsTab {
   id: string;
