@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onDestroy, tick } from 'svelte';
   import { resolve } from '$app/paths';
+  import { page } from '$app/state';
   import {
     ArrowDown,
     Bot,
@@ -62,6 +63,8 @@
     /** Loads earlier messages: `count` of them, or all. */
     loadEarlier?: (count?: number) => Promise<void>;
   } = $props();
+  // The chat shown, where its owner may change it (a module's card can then act on it).
+  const chat = $derived(actions ? page.params.id : undefined);
   let viewport: HTMLDivElement;
   // A long chat draws its latest entries first and earlier ones as the reader nears the top: drawing
   // hundreds of replies at once took seconds. Past the loaded messages, earlier ones are loaded.
@@ -240,7 +243,9 @@
               answer={(text) => actions?.answer(text) ?? Promise.resolve(false)}
             />
           </div>
-        {:else if item.role === 'tool'}<div class="tool-row"><ToolRow {item} {decide} /></div>
+        {:else if item.role === 'tool'}<div class="tool-row">
+            <ToolRow {item} {chat} {decide} />
+          </div>
         {:else if item.role === 'notice' && item.notice}
           <!-- Another model or another place from here on: what changed, and from what. -->
           <p class="summary-divider moved-divider" title={item.text}>
