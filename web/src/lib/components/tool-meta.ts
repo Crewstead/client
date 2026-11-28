@@ -62,6 +62,8 @@ const shown: Record<string, { title: string; icon: typeof Wrench }> = {
   use_skill: { title: 'Use skill', icon: Sparkles },
   walkthrough_guide: { title: 'Read the walkthrough guide', icon: BookOpenText },
   walkthrough_show: { title: 'Walkthrough', icon: BookOpenText },
+  walkthrough_read: { title: 'Open walkthrough', icon: BookOpenText },
+  walkthrough_edit: { title: 'Edit walkthrough', icon: BookOpenText },
   web_search: { title: 'Web search', icon: Search },
   web_fetch: { title: 'Read page', icon: BookOpenText },
   chat_search: { title: 'Search this chat', icon: TextSearch },

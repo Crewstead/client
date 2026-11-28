@@ -92,7 +92,7 @@ export interface ClientModule {
   workspaceActions?: WorkspaceAction[];
   sidebarLinks?: SidebarLink[];
   /** How a chat shows calls of this module's own tools, by tool name, instead of the plain tool row. */
-  toolViews?: Record<string, Lazy<{ item: TimelineItem }>>;
+  toolViews?: Record<string, Lazy<{ item: TimelineItem; chat?: string }>>;
   /** Names offered after "@" in the prompt box. */
   mentions?: () => Promise<Mention[]>;
   /**

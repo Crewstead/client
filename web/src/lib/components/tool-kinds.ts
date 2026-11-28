@@ -25,6 +25,7 @@ export const toolKinds: Record<string, ToolKind> = {
   web_switch_tab: 'read',
   use_skill: 'read',
   walkthrough_guide: 'read',
+  walkthrough_read: 'read',
   web_search: 'read',
   web_fetch: 'read',
   chat_search: 'read',

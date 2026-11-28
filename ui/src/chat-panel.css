@@ -344,3 +344,13 @@
 .panel-terminal:hover .panel-subagent-title {
   text-decoration: underline;
 }
+/* A walkthrough row: opens on click, its menu (delete) beside it. */
+.panel-walks li {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.panel-walks li > button {
+  flex: 1;
+  min-width: 0;
+}

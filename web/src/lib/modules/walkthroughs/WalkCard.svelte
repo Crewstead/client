@@ -2,7 +2,21 @@
   import '@crewstead/ui/walkthrough.css';
   import { BookOpen } from '@lucide/svelte';
   import { walkthroughOf, type TimelineItem } from '@crewstead/core/protocol';
-  let { item }: { item: TimelineItem } = $props();
+  import RowMenu from '#lib/components/RowMenu.svelte';
+  import { useWorkspace } from '#lib/workspace.svelte.ts';
+  import { deleteItem, deleteWalk } from './api.ts';
+  let { item, chat }: { item: TimelineItem; chat?: string | undefined } = $props();
+  const workspace = useWorkspace();
+  let failed = $state('');
+  async function remove() {
+    if (!chat) return;
+    failed = '';
+    try {
+      await deleteWalk(chat, item.id, workspace.context);
+    } catch (error) {
+      failed = error instanceof Error ? error.message : 'The walkthrough was not deleted.';
+    }
+  }
   let open = $state(false);
   // The call's own text, not the item it came in: a long walkthrough is read only when opened.
   const raw = $derived(item.arguments);
@@ -16,7 +30,13 @@
     <BookOpen size={18} />
     <div class="walk-card-text"><strong>{item.text}</strong><span>Walkthrough</span></div>
     <button class="button subtle small" onclick={() => (open = true)}>Open</button>
+    {#if chat}<RowMenu
+        label={`Settings for ${item.text}`}
+        title={item.text}
+        items={[deleteItem(remove)]}
+      />{/if}
   </article>
+  {#if failed}<p class="error-banner" role="alert">{failed}</p>{/if}
   {#if open && data}
     {#await import('./WalkViewer.svelte') then loaded}
       {@const Viewer = loaded.default}
