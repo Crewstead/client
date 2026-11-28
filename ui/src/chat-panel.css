@@ -275,9 +275,15 @@
   font-size: var(--text-xs);
   word-break: break-all;
 }
-/* Subagents: one row each, its state as a dot like the chat list's; the row opens it. */
-.panel-subagents a {
+/* Subagents (and walkthroughs): one row each, its state as a dot like the chat list's; the row opens it. */
+.panel-subagents :is(a, button) {
   display: flex;
+  width: 100%;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
   align-items: center;
   gap: 8px;
   padding: 6px 8px;
@@ -285,7 +291,7 @@
   color: var(--text);
   text-decoration: none;
 }
-.panel-subagents a:hover {
+.panel-subagents :is(a, button):hover {
   background: var(--surface-hover);
 }
 .panel-subagent-text {
