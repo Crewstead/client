@@ -38,7 +38,7 @@
 .composer-meters .context-meter-wrap {
   margin-right: 0;
 }
-/* A long place ("MAIN-PC / Whole computer") shortens with "…" before it reaches the meters. */
+/* A long place ("DESK-PC / Whole computer") shortens with "…" before it reaches the meters. */
 .composer-place > * {
   min-width: 0;
   max-width: 100%;

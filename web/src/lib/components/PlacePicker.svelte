@@ -16,7 +16,7 @@
   } = $props();
   const chosen = $derived(projects.find((project) => project.id === value));
   // A chat's project whose computer is offline is not in the list; it still shows, marked.
-  // The computer comes first: "MAIN-PC / Crewstead", "MAIN-PC / Whole computer".
+  // The computer comes first: "DESK-PC / Crewstead", "DESK-PC / Whole computer".
   const label = $derived(
     chosen ? `${chosen.machine} / ${chosen.name}` : value ? 'Project offline' : 'Cloud',
   );

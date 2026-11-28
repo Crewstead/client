@@ -10,7 +10,7 @@ const message = (text: string, title = 'watch “ui dev”'): TimelineItem => ({
   createdAt: '2026-11-03T12:00:00Z',
   sentBy: { chatId: 'c1', chatTitle: title, model: 'Crewstead' },
 });
-const head = 'Watch “ui dev” (we81f47, `cd /home/fin/Projects/Eidolon/ui && npx vite --port 5173`)';
+const head = 'Watch “ui dev” (we81f47, `cd /home/user/projects/shop/ui && npx vite --port 5173`)';
 
 describe('watch reports in the chat', () => {
   it('reads an ending without output', () => {
@@ -18,7 +18,7 @@ describe('watch reports in the chat', () => {
     expect(report).toMatchObject({
       label: 'ui dev',
       watchId: 'we81f47',
-      command: 'cd /home/fin/Projects/Eidolon/ui && npx vite --port 5173',
+      command: 'cd /home/user/projects/shop/ui && npx vite --port 5173',
       lines: [],
       ended: 'stopped after 30 minutes',
     });

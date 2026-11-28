@@ -4,6 +4,12 @@ on:
     branches: [main]
     tags: ['v*']
   pull_request:
+  # The browser tests alone, against a server release (started after the server deploys it).
+  workflow_dispatch:
+    inputs:
+      server:
+        description: Server ref to test with (a tag or branch).
+        default: main
 
 # Linux jobs run on the hub's own server (label crewstead-vps; the server repository's
 # scripts/deploy/runner-setup.sh), not on GitHub's machines, whose minutes the free plan limits.
@@ -27,7 +33,7 @@ jobs:
 
   check:
     needs: tagged
-    if: ${{ !cancelled() && needs.tagged.outputs.tagged != 'true' }}
+    if: ${{ !cancelled() && github.event_name != 'workflow_dispatch' && needs.tagged.outputs.tagged != 'true' }}
     # Pull requests from forks never reach the hub's server.
     runs-on: ${{ github.event.pull_request.head.repo.fork && 'ubuntu-24.04' || 'crewstead-vps' }}
     permissions:
@@ -106,7 +112,8 @@ jobs:
   windows:
     needs: tagged
     if: >-
-      ${{ !cancelled() && needs.tagged.outputs.tagged != 'true' && !startsWith(github.ref, 'refs/tags/v') }}
+      ${{ !cancelled() && github.event_name != 'workflow_dispatch' && needs.tagged.outputs.tagged != 'true'
+      && !startsWith(github.ref, 'refs/tags/v') }}
     runs-on: windows-2025
     steps:
       - uses: actions/checkout@v4
@@ -131,6 +138,59 @@ jobs:
       - run: cargo build --release --locked
         working-directory: sandbox-windows
       - run: pnpm exec vitest run tests/unit/tool-bridge.test.ts tests/unit/sandbox-windows.test.ts
+
+  # The browser tests: this web app with the hub (Crewstead/server, read with its own read-only key)
+  # and the built-in test models, on GitHub's machines (free for a public repository), split over
+  # three of them at once. A release is published only when they pass. Pull requests from forks get
+  # no secrets and skip them.
+  browser:
+    needs: tagged
+    if: >-
+      ${{ !cancelled() && needs.tagged.outputs.tagged != 'true'
+      && !github.event.pull_request.head.repo.fork }}
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    env:
+      # Made-up logins for the throwaway test database; never real accounts.
+      HUB_TEST_LOGIN: ci-tester
+      HUB_TEST_PASSWORD: ci-password-for-tests-only
+      HUB_TEST_OTHER_LOGIN: ci-other
+      HUB_TEST_OTHER_PASSWORD: ci-other-password-for-tests-only
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: client
+      - uses: actions/checkout@v4
+        with:
+          repository: Crewstead/server
+          ref: ${{ inputs.server || 'main' }}
+          path: server
+          ssh-key: ${{ secrets.SERVER_DEPLOY_KEY }}
+      - uses: webfactory/ssh-agent@v0.9.1
+        with:
+          ssh-private-key: ${{ secrets.CORE_DEPLOY_KEY }}
+      # The computer service searches with ripgrep and sandboxes commands with bubblewrap, and the
+      # desktop app's test needs a display (xvfb); Ubuntu blocks the user namespaces bubblewrap needs.
+      - uses: ./client/.github/actions/apt
+        with:
+          packages: ripgrep bubblewrap xvfb
+      - run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.16.0
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile
+        working-directory: client
+      - run: pnpm install --frozen-lockfile
+        working-directory: server
+      - run: pnpm exec playwright install --with-deps chromium
+        working-directory: server
+      # The test database is a throwaway PostgreSQL container the tests start themselves.
+      - run: xvfb-run -a pnpm test:browser --shard=${{ matrix.shard }}/3
+        working-directory: server
 
   # A version tag also builds the desktop app on each system and adds its installers to the release.
   desktop:
@@ -183,11 +243,13 @@ jobs:
           gh release upload "$GITHUB_REF_NAME" desktop/dist/Crewstead-*.{AppImage,exe,dmg} \
             desktop/dist/latest*.yml desktop/dist/*.blockmap --clobber
 
-  # Every installer is there: the release goes public. A failed build leaves it a draft, so the
-  # apps keep the release before it.
+  # Every installer is there and the browser tests passed: the release goes public. A failure leaves
+  # it a draft, so the apps keep the release before it.
   publish:
-    needs: desktop
-    if: ${{ !cancelled() && startsWith(github.ref, 'refs/tags/v') && needs.desktop.result == 'success' }}
+    needs: [desktop, browser]
+    if: >-
+      ${{ !cancelled() && startsWith(github.ref, 'refs/tags/v') && needs.desktop.result == 'success'
+      && needs.browser.result == 'success' }}
     runs-on: crewstead-vps
     permissions:
       contents: write
