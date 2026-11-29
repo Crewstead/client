@@ -256,6 +256,10 @@
   margin-top: 0;
   color: var(--muted);
 }
+/* What the reply does now, after the clock: quieter, so the time stays the first thing read. */
+.worked-doing {
+  color: var(--faint);
+}
 .working-dot {
   width: 7px;
   height: 7px;

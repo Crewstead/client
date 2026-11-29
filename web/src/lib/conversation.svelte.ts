@@ -3,6 +3,7 @@ import { apiUrl, withAccount } from './auth/connection.ts';
 import type {
   ContextId,
   ItemDelta,
+  ReplyActivity,
   Session,
   StreamEvent,
   TimelineItem,
@@ -11,6 +12,7 @@ import type {
 import { getEarlier, getLatest, request, scoped } from './api';
 import { applyChatUpdate } from '@crewstead/core/protocol';
 import { newId } from './ids.ts';
+import { replyActivity } from './reply-activity.svelte.ts';
 import { StreamedText } from './streamed-text.ts';
 import { LATEST, forgetChat, keepChat, keptChat } from './recent-chats.ts';
 
@@ -114,6 +116,8 @@ export class Conversation {
         earlier?: number;
       };
       this.streamed.drop();
+      // The hub sends what a running reply is doing right after this.
+      if (replyActivity.chat === id) replyActivity.now = null;
       this.session = snapshot.session;
       this.earlier = snapshot.earlier ?? 0;
       this.cursor = snapshot.cursor;
@@ -126,6 +130,13 @@ export class Conversation {
     });
     source.addEventListener('delta', (event) => {
       if (current() && this.session) this.streamed.add(JSON.parse(event.data) as ItemDelta);
+    });
+    // What the reply is doing between tool runs (waiting, thinking, writing a call); null once done.
+    source.addEventListener('activity', (event) => {
+      if (!current()) return;
+      replyActivity.chat = id;
+      replyActivity.now = JSON.parse(event.data) as ReplyActivity | null;
+      replyActivity.at = Date.now();
     });
     // A running command's output so far; the saved result replaces it when it ends.
     source.addEventListener('progress', (event) => {
