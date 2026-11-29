@@ -129,11 +129,12 @@
   // The diagram beside the code keeps the row being written in view.
   $effect(() => {
     void live?.now;
-    const row = liveBox?.querySelector<HTMLElement>('.walk-seq-row.now');
-    if (!row || !liveBox) return;
-    const top =
-      row.getBoundingClientRect().top - liveBox.getBoundingClientRect().top + liveBox.scrollTop;
-    liveBox.scrollTo({ top: Math.max(0, top - liveBox.clientHeight / 2), behavior: 'smooth' });
+    // Only the diagram scrolls there; its title and hint stay above it.
+    const box = liveBox?.querySelector<HTMLElement>('.walk-seq');
+    const row = box?.querySelector<HTMLElement>('.walk-seq-row.now');
+    if (!row || !box) return;
+    const top = row.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop;
+    box.scrollTo({ top: Math.max(0, top - box.clientHeight / 2), behavior: 'smooth' });
   });
 </script>
 
@@ -149,6 +150,7 @@
 <!-- A walkthrough, over the whole window. Esc or the close button closes it. -->
 <dialog
   class="walk-viewer"
+  lang={walk.lang}
   aria-label={walk.title}
   bind:this={dialog}
   onclose={close}
@@ -196,6 +198,7 @@
     class="walk-stage walk-fade"
     class:concept={!code}
     class:leaving={turning}
+    style:--lanes={walk.live ? actors.length : undefined}
     bind:this={stageEl}
   >
     <section class="walk-text">

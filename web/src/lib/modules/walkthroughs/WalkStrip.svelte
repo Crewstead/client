@@ -19,17 +19,24 @@
 </script>
 
 <!-- Who talks to whom: one box per side, a link between neighbours, an arc from the first to the last. -->
-<div class="walk-who" style:--n={actors.length}>
-  {#if actors.length > 2}
-    <div class="walk-arc" class:on={linked(actors[0]!.id, actors.at(-1)!.id)}></div>
-  {/if}
+<div class="walk-who" class:crowded={actors.length > 3}>
   <div
     class="walk-row"
-    style:grid-template-columns={actors.map(() => 'minmax(0, 1fr)').join(' var(--walk-link) ')}
+    style:grid-template-columns={actors
+      .map(() => 'minmax(max-content, 1fr)')
+      .join(' var(--walk-link) ')}
   >
+    {#if actors.length > 2}
+      <!-- The arc is drawn in three pieces, so its ends stay over the middles of the first and last box. -->
+      {@const on = linked(actors[0]!.id, actors.at(-1)!.id)}
+      <i class="walk-arc first" class:on></i><i class="walk-arc middle" class:on></i><i
+        class="walk-arc last"
+        class:on
+      ></i>
+    {/if}
     {#each actors as actor, index (actor.id)}
       {#if index}<i class="walk-link" class:on={linked(actors[index - 1]!.id, actor.id)}></i>{/if}
-      <div class="walk-node" class:on={flow.includes(actor.id)}>
+      <div class="walk-node" class:on={flow.includes(actor.id)} title={actor.sub}>
         <b>{actor.name}</b><span class:wait={waiting.includes(actor.id)}>{actor.sub ?? ''}</span>
       </div>
     {/each}

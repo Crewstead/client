@@ -42,7 +42,7 @@
   font-size: 16px;
   line-height: 1.6;
 }
-.walk-body > :not(.walk-cols) {
+.walk-body > :not(.walk-cols, .walk-wide) {
   max-width: 68ch;
 }
 .walk-body p {
@@ -72,7 +72,7 @@
 }
 .walk-wide th,
 .walk-wide td {
-  padding: 7px 10px 7px 0;
+  padding: 8px 0;
   border-bottom: 1px solid var(--line);
   text-align: left;
   vertical-align: top;
@@ -84,8 +84,13 @@
   letter-spacing: 0.05em;
   text-transform: uppercase;
 }
-.walk-wide td:first-child {
-  white-space: nowrap;
+/* Columns share the width by how much each holds, so a long answer is not squeezed by its question. */
+.walk-wide td {
+  text-wrap: pretty;
+}
+.walk-wide td + td,
+.walk-wide th + th {
+  padding-left: 14px;
 }
 /* A word the reader can open for a short explanation. */
 .walk-term {
