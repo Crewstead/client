@@ -7,6 +7,10 @@ for (const port of [webPort, apiPort])
   if (!Number.isInteger(port) || port < 1024 || port > 65535) throw new Error('Invalid local port');
 export default defineConfig({
   plugins: [sveltekit({ adapter: adapter({ fallback: 'index.html' }) })],
+  // Every dependency is bundled at startup, those of parts opened later too (mermaid is imported only
+  // when a diagram shows). Found on first use instead, Vite bundles again and reloads the page,
+  // closing whatever was open.
+  optimizeDeps: { entries: ['src/**/*.{svelte,ts}'], include: ['mermaid'] },
   server: {
     // `node scripts/dev.mjs --lan` sets 0.0.0.0 to open the app to the local network.
     host: process.env.HUB_WEB_HOST ?? '127.0.0.1',
