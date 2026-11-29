@@ -33,7 +33,7 @@
 <div class="walk-seq" class:marked={now !== undefined} style:--n={actors.length}>
   <div class="walk-seq-head">
     {#each actors as actor (actor.id)}
-      <div class="walk-seq-who">
+      <div class="walk-seq-who" title={plain ? actor.name : [actor.name, actor.sub].join('\n')}>
         <b>{actor.name}</b>{#if !plain && actor.sub}<span>{actor.sub}</span>{/if}
       </div>
     {/each}
