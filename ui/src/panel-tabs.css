@@ -43,6 +43,8 @@
 /* Something in the Live tab works: a dot, whichever tab is open. */
 .panel-live-dot {
   display: none;
+  /* Round at any panel width: a narrow tab shrinks its text's room, never the dot. */
+  flex: none;
   width: 6px;
   height: 6px;
   border-radius: 50%;
