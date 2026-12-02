@@ -143,7 +143,7 @@
                 </ul>
               {:else if row.kind === 'steps'}{#if row.when}<span class="plan-when">{row.when}</span
                   >{/if}
-                <ol class="plan-steps">
+                <ol class="plan-item-steps">
                   {#each row.steps as step, index (index)}
                     <li>
                       <span

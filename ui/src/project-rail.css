@@ -109,6 +109,21 @@
 .rail-tile[data-hue='6'] {
   --tile: var(--chart-6);
 }
+/* The project's own icon, on a plain tile: its colours are its own. */
+.rail-tile.pictured {
+  background: var(--surface);
+}
+.rail-tile.pictured:hover,
+.rail-item.chosen .rail-tile.pictured {
+  background: var(--surface-hover);
+}
+.project-mark {
+  width: 26px;
+  height: 26px;
+  object-fit: contain;
+  pointer-events: none;
+  -webkit-user-drag: none;
+}
 /* Its computer is not connected: its chats still open, to read. */
 .rail-tile.offline {
   opacity: 0.45;

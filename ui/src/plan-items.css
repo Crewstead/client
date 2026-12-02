@@ -195,7 +195,7 @@ a.plan-id:hover {
 .plan-options,
 .plan-cases,
 .plan-evidence,
-.plan-steps {
+.plan-item-steps {
   display: grid;
   gap: 6px;
   margin: 0;
@@ -228,7 +228,7 @@ a.plan-id:hover {
 .plan-options small,
 .plan-cases small,
 .plan-evidence small,
-.plan-steps small {
+.plan-item-steps small {
   display: block;
   color: var(--muted);
   font-size: var(--text-xs);
@@ -236,15 +236,15 @@ a.plan-id:hover {
 .plan-cases span {
   display: block;
 }
-.plan-steps {
+.plan-item-steps {
   padding-left: 18px;
   list-style: decimal;
 }
-.plan-steps em {
+.plan-item-steps em {
   font-style: normal;
   font-weight: 550;
 }
-.plan-steps code {
+.plan-item-steps code {
   margin-left: 6px;
 }
 .plan-evidence li[data-passed='false'] {
