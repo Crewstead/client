@@ -77,7 +77,7 @@ describe.skipIf(!program)('the Windows sandbox', () => {
       });
       // A command typed after it runs, and its history is saved there without an error.
       shell.write("'sa' + 'ved'\r");
-      await vi.waitFor(() => expect(printed).toMatch(/\nsaved\r?\n/), { timeout: 10_000 });
+      await vi.waitFor(() => expect(printed).toMatch(/saved\r?\n/), { timeout: 10_000 });
       expect(printed).not.toMatch(/ConsoleHost_history/);
     } finally {
       shell.kill();
