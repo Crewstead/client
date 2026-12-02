@@ -20,6 +20,10 @@ This file does not appoint an agent lead or authorize additional agents.
   operator only, in an isolated container on the hub's server, signed in by that operator through
   Anthropic's own flow. Its sign-in stays in that container's storage; hub code never reads it. Never for
   organisation models or other members. See `docs/plan/30-hosted-claude-code.md`.
+  Owner update (2026-12-02): the computer service may read one field of an account's Claude Code sign-in
+  file, the date the sign-in ends (`claudeAiOauth.refreshTokenExpiresAt` in `.credentials.json`), to warn
+  before it ends. Never the tokens or anything else in it; nothing is copied or stored, only that date is
+  reported. Not on macOS (Keychain). See `docs/plan/10-backends.md` "Claude Code".
 - Use supported direct provider integrations. Existing CLI auth files must stay untouched and are not app credentials.
 - Keep optional modules removable through explicit interfaces and lifecycle contracts; read `docs/plan/22-modularity.md`.
 - No application-level conversation encryption, custom vault, or recovery-key implementation now.

@@ -29,6 +29,7 @@ import { watchCommands } from './watch-link.ts';
 import { loadPty, terminalLink } from './terminal-link.ts';
 import { listProjects } from './projects.ts';
 import { ProjectIcons, sendIcons, watchIcons } from './project-icons.ts';
+import { watchClaudeAccounts } from './claude-sign-in-end.ts';
 import type { ToolHost } from './tools/run.ts';
 import type { ToolAnswer } from './claude.ts';
 
@@ -183,6 +184,7 @@ async function linkOnce(options: LinkOptions, connected: () => void) {
     () => reported,
     sendHello,
   );
+  const unwatchAccounts = watchClaudeAccounts(claudeHello, sendHello);
   const projects = projectCommands(
     options.tools,
     async (result) => {
@@ -313,6 +315,7 @@ async function linkOnce(options: LinkOptions, connected: () => void) {
     terminals.stop();
     unwatch();
     unwatchIcons();
+    unwatchAccounts();
     const closed = options.tools.browser?.closeAll().catch(() => {});
     await Promise.race([closed, new Promise((done) => setTimeout(done, CLOSE_MS).unref())]);
   }

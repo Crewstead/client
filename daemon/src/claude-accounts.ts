@@ -9,6 +9,7 @@ import {
   type ClaudeAccount,
   type ClaudeAccountAction,
 } from '@crewstead/core/protocol';
+import { signInEnd } from './claude-sign-in-end.ts';
 import { readConfig, writeConfig } from './config.ts';
 
 /** A Claude Code account here: a name and its configuration folder (null: the usual `~/.claude`). */
@@ -73,6 +74,7 @@ async function status(binary: string, account: StoredClaudeAccount): Promise<Cla
       email?: string;
       subscriptionType?: string;
     };
+    const ends = answer.loggedIn ? signInEnd(account.folder) : undefined;
     return {
       ...base,
       signedIn: answer.loggedIn === true,
@@ -80,6 +82,7 @@ async function status(binary: string, account: StoredClaudeAccount): Promise<Cla
       ...(answer.loggedIn && answer.subscriptionType
         ? { plan: answer.subscriptionType.slice(0, 40) }
         : {}),
+      ...(ends ? { endsAt: ends } : {}),
     };
   } catch {
     return base;
