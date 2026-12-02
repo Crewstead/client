@@ -1,0 +1,95 @@
+/*
+ * The model's open questions, recalled at the top of the chat while their card at the end is out of
+ * sight (QuestionNudge.svelte): the first question in a pill, opened to answer there, or an arrow to
+ * the card. A sticky line of no height, so the chat's messages never move for it.
+ */
+.question-nudge {
+  position: sticky;
+  top: 12px;
+  z-index: 6;
+  display: flex;
+  justify-content: center;
+  height: 0;
+}
+.question-nudge-pill {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  box-sizing: border-box;
+  max-width: min(560px, 100%);
+  height: 36px;
+  padding: 0 4px 0 0;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface-raised);
+  box-shadow: 0 4px 20px #0005;
+  transition: border-color 120ms ease;
+}
+.question-nudge-pill:hover {
+  border-color: var(--muted);
+}
+/* The panel lines up with the whole pill, not only the part that opens it. */
+.question-nudge-drop.dropdown {
+  position: static;
+  min-width: 0;
+}
+.question-nudge-face {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  height: 34px;
+  padding: 0 8px 0 14px;
+  border-radius: 999px;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 500;
+}
+.question-nudge-face svg {
+  flex-shrink: 0;
+  color: var(--amber);
+}
+.question-nudge-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.question-nudge-more {
+  flex-shrink: 0;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--surface-hover);
+  color: var(--muted);
+  font-size: 12px;
+}
+.question-nudge-go {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+.question-nudge-go:hover {
+  opacity: 0.88;
+}
+/* The card itself, opened under the pill: the panel is its frame. */
+.dropdown-panel.question-nudge-panel {
+  left: 50%;
+  width: min(520px, calc(100vw - 24px));
+  max-width: none;
+  max-height: min(70dvh, 560px);
+  padding: 0;
+  overflow-y: auto;
+  transform: translateX(-50%);
+}
+.question-nudge-panel .question-card {
+  border: 0;
+  background: none;
+}
