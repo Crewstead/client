@@ -1,61 +1,89 @@
 /*
  * The model's open questions, recalled at the top of the chat while their card at the end is out of
- * sight (QuestionNudge.svelte): the first question in a pill, opened to answer there, or an arrow to
- * the card. A sticky line of no height, so the chat's messages never move for it.
+ * sight (QuestionNudge.svelte): the question in a pill, which grows into the card to answer there (its
+ * line stays, the card's options appear under it), or an arrow to the card. A sticky line of no
+ * height, so the chat's messages never move for it.
  */
 .question-nudge {
   position: sticky;
   top: 12px;
   z-index: 6;
   display: flex;
+  align-items: flex-start;
   justify-content: center;
   height: 0;
 }
 .question-nudge-pill {
   position: relative;
   display: flex;
-  align-items: center;
-  gap: 2px;
+  flex-direction: column;
   box-sizing: border-box;
   max-width: min(560px, 100%);
-  height: 36px;
-  padding: 0 4px 0 0;
+  overflow: hidden;
   border: 1px solid var(--line);
-  border-radius: 999px;
+  border-radius: 18px;
   background: var(--surface-raised);
   box-shadow: 0 4px 20px #0005;
-  transition: border-color 120ms ease;
+  transition:
+    border-color 120ms ease,
+    border-radius 240ms ease;
 }
-.question-nudge-pill:hover {
+.question-nudge-pill:not(.open):hover {
   border-color: var(--muted);
 }
-/* The panel lines up with the whole pill, not only the part that opens it. */
-.question-nudge-drop.dropdown {
-  position: static;
-  min-width: 0;
+.question-nudge-pill.open {
+  width: min(560px, 100%);
+  border-radius: 14px;
+}
+.question-nudge-head {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding-right: 4px;
 }
 .question-nudge-face {
   display: flex;
+  flex: 1;
   align-items: center;
   gap: 8px;
   min-width: 0;
-  height: 34px;
-  padding: 0 8px 0 14px;
-  border-radius: 999px;
+  min-height: 34px;
+  padding: 8px 8px 8px 14px;
+  border: 0;
+  background: none;
   color: var(--text);
+  font: inherit;
   font-size: 13px;
   font-weight: 500;
+  line-height: 1.4;
+  text-align: left;
+  cursor: pointer;
+}
+/* Grown, the card's line has more room around it. */
+.open .question-nudge-face {
+  padding: 14px 16px 10px 18px;
 }
 .question-nudge-face svg {
   flex-shrink: 0;
   color: var(--amber);
 }
 .question-nudge-text {
+  flex: 1;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* Grown, the line holds the whole question, larger and over lines if long (eased by the script). */
+.open .question-nudge-text {
+  font-size: 14px;
+  font-weight: 550;
+  white-space: normal;
+}
+/*
+ * The count and the arrow fade where they are while the pill grows, and back as it shrinks. Only
+ * their opacity changes, out of the line's flow while grown, so the pill's sizes measure right.
+ */
 .question-nudge-more {
   flex-shrink: 0;
   padding: 1px 7px;
@@ -63,6 +91,15 @@
   background: var(--surface-hover);
   color: var(--muted);
   font-size: 12px;
+  white-space: nowrap;
+  transition: opacity 200ms ease;
+}
+.open .question-nudge-more {
+  position: absolute;
+  top: 8px;
+  right: 38px;
+  opacity: 0;
+  pointer-events: none;
 }
 .question-nudge-go {
   display: grid;
@@ -75,21 +112,114 @@
   border-radius: 50%;
   background: var(--accent);
   color: var(--accent-ink);
+  transition: opacity 200ms ease;
 }
 .question-nudge-go:hover {
   opacity: 0.88;
 }
-/* The card itself, opened under the pill: the panel is its frame. */
-.dropdown-panel.question-nudge-panel {
-  left: 50%;
-  width: min(520px, calc(100vw - 24px));
-  max-width: none;
-  max-height: min(70dvh, 560px);
-  padding: 0;
-  overflow-y: auto;
-  transform: translateX(-50%);
+.open .question-nudge-go {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  opacity: 0;
+  pointer-events: none;
 }
-.question-nudge-panel .question-card {
+/*
+ * Under the line: the bar and the options, appearing as it grows. Shrinking, they fade out of the
+ * pill's way (out of its size, which is measured without them).
+ */
+.question-nudge-card {
+  animation: question-nudge-in 240ms ease;
+}
+.closing .question-nudge-card {
+  position: absolute;
+  top: 35px;
+  right: 0;
+  left: 0;
+  opacity: 0;
+  transition: opacity 160ms ease;
+}
+.question-nudge-body {
+  max-height: min(60dvh, 480px);
+  overflow-y: auto;
+}
+@keyframes question-nudge-in {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .question-nudge-card {
+    animation: none;
+  }
+}
+/* One part per question: the one shown amber, answered ones lighter. A taller press area than bar. */
+.question-nudge-steps {
+  display: flex;
+  gap: 4px;
+  padding: 0 18px 10px;
+}
+.question-nudge-step {
+  flex: 1;
+  height: 11px;
+  padding: 4px 0;
   border: 0;
   background: none;
+  cursor: pointer;
+}
+.question-nudge-step::before {
+  content: '';
+  display: block;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--line);
+  transition: background 160ms ease;
+}
+.question-nudge-step.done::before {
+  background: var(--muted);
+}
+.question-nudge-step[aria-current='step']::before {
+  background: var(--amber);
+}
+.question-nudge-step:hover:not([aria-current='step'])::before {
+  background: var(--faint);
+}
+/* The options as light rows; the line above says the question, the bar where it is. */
+.question-nudge-body .question-card {
+  gap: 0;
+  padding: 0 10px 12px;
+  border: 0;
+  background: none;
+}
+.question-nudge-body .question-options {
+  gap: 2px;
+}
+.question-nudge-body .question-option,
+.question-nudge-body .question-own input {
+  border: 0;
+  border-radius: 8px;
+  background: none;
+}
+.question-nudge-body .question-option {
+  padding: 8px 10px;
+}
+.question-nudge-body .question-option:hover:not(:disabled),
+.question-nudge-body .question-own input:hover:not(:disabled) {
+  background: var(--surface-hover);
+}
+.question-nudge-body .question-option[aria-pressed='true'] {
+  background: var(--surface-hover);
+}
+/* The line above says the question and which one it is. */
+.question-nudge-body .question legend {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+/* Send, beside the last row, comes once any question has an answer. */
+.question-nudge-body .question-own-row > .button {
+  animation: question-nudge-in 200ms ease;
 }

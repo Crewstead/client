@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Check, ChevronLeft, ChevronRight, MessageCircleQuestion, PenLine } from '@lucide/svelte';
+  import { Check, MessageCircleQuestion, PenLine } from '@lucide/svelte';
   import { answersText, type Question } from '@crewstead/core/protocol';
   import { QuestionDraft } from './question-draft.svelte.ts';
   import '@crewstead/ui/questions.css';
@@ -18,24 +18,30 @@
     disabled?: boolean;
     /** Picks shared with another card for the same questions. */
     draft?: QuestionDraft;
-    /** One question at a time, with a way between them (the card opened from the top of the chat). */
+    /** One question at a time (the card opened from the top of the chat, which goes between them). */
     paged?: boolean;
     answer: (text: string) => Promise<boolean>;
   } = $props();
-  // One question with one choice is answered by a click; otherwise the answers go with Send.
+  // One question with one choice is answered by a click; otherwise the answers go with Send, once any
+  // question has one (the others go as skipped).
   const quick = $derived(questions.length === 1 && !questions[0]!.multiple);
   const answers = $derived(
     questions.map((_, index) =>
       [...(draft.picked[index] ?? []), (draft.own[index] ?? '').trim()].filter(Boolean),
     ),
   );
-  const ready = $derived(answers.every((chosen) => chosen.length > 0));
+  const ready = $derived(answers.some((chosen) => chosen.length > 0));
   const last = $derived(questions.length - 1);
   const pager = $derived(paged && questions.length > 1);
   async function send(chosen = answers) {
-    if (draft.busy || disabled || !chosen.every((entry) => entry.length)) return;
+    if (draft.busy || disabled || !chosen.some((entry) => entry.length)) return;
     draft.busy = true;
-    await answer(answersText(questions, chosen));
+    await answer(
+      answersText(
+        questions,
+        chosen.map((entry) => (entry.length ? entry : ['Skipped'])),
+      ),
+    );
     draft.busy = false;
   }
   function pick(index: number, label: string) {
@@ -85,42 +91,32 @@
                 >
               </button>
             {/each}
-            <label class="question-own"
-              ><PenLine size={13} aria-hidden="true" /><input
-                aria-label={`Your own answer: ${question.question}`}
-                placeholder="Something else"
-                value={draft.own[index] ?? ''}
-                oninput={(event) => write(index, event.currentTarget.value)}
-                onkeydown={(event) => {
-                  if (event.key !== 'Enter' || event.shiftKey || event.isComposing) return;
-                  event.preventDefault();
-                  if (pager && index < last) draft.at = index + 1;
-                  else void send();
-                }}
-              /></label
-            >
+            <div class="question-own-row">
+              <label class="question-own"
+                ><PenLine size={13} aria-hidden="true" /><input
+                  aria-label={`Your own answer: ${question.question}`}
+                  placeholder="Something else"
+                  value={draft.own[index] ?? ''}
+                  oninput={(event) => write(index, event.currentTarget.value)}
+                  onkeydown={(event) => {
+                    if (event.key !== 'Enter' || event.shiftKey || event.isComposing) return;
+                    event.preventDefault();
+                    if (pager && index < last) draft.at = index + 1;
+                    else void send();
+                  }}
+                /></label
+              >
+              <!-- One at a time, Send ends the last row instead of a row of its own. -->
+              {#if pager && ready}<button
+                  class="button primary small"
+                  disabled={draft.busy || disabled}
+                  onclick={() => void send()}>Send</button
+                >{/if}
+            </div>
           </div>
         </fieldset>{/if}
     {/each}
-    {#if pager}<footer class="question-pager">
-        <button
-          class="icon-button"
-          aria-label="Previous question"
-          disabled={draft.at === 0}
-          onclick={() => draft.at--}><ChevronLeft size={16} /></button
-        ><span>{draft.at + 1} of {questions.length}</span><button
-          class="icon-button"
-          aria-label="Next question"
-          disabled={draft.at === last}
-          onclick={() => draft.at++}><ChevronRight size={16} /></button
-        >
-        <button
-          class="button primary small"
-          disabled={!ready || draft.busy || disabled}
-          onclick={() => void send()}>Send</button
-        >
-      </footer>
-    {:else if !quick || ready}<footer>
+    {#if !pager && (!quick || ready)}<footer>
         <button
           class="button primary small"
           disabled={!ready || draft.busy || disabled}

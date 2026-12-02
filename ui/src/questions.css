@@ -136,21 +136,13 @@
 .question-option:focus-visible {
   outline-offset: 2px;
 }
-/* One question at a time: where the owner is, the way to the others, and Send for all of them. */
-.question-pager {
+/* The owner's own answer, and Send beside it where the questions come one at a time. */
+.question-own-row {
+  display: flex;
   align-items: center;
-  gap: 2px;
+  gap: 8px;
 }
-.question-pager > span {
-  min-width: 44px;
-  color: var(--muted);
-  font-size: var(--text-sm);
-  text-align: center;
-}
-.question-pager .icon-button:disabled {
-  opacity: 0.35;
-  pointer-events: none;
-}
-.question-pager .button {
-  margin-left: auto;
+.question-own-row .question-own {
+  flex: 1;
+  min-width: 0;
 }
