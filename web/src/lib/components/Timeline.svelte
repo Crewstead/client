@@ -197,6 +197,15 @@
     });
   }
   onDestroy(() => cancelAnimationFrame(following));
+  // And as the chat or its window changes size by itself (pictures load, the prompt box grows…).
+  let content = $state<HTMLDivElement>();
+  $effect(() => {
+    if (!content) return;
+    const watcher = new ResizeObserver(() => nearBottom && follow());
+    watcher.observe(content);
+    watcher.observe(viewport);
+    return () => watcher.disconnect();
+  });
 </script>
 
 <div
@@ -210,7 +219,7 @@
   aria-label="Chat history"
   aria-live="polite"
 >
-  <div class="timeline-content">
+  <div class="timeline-content" bind:this={content}>
     {#if waiting && draft}<QuestionNudge
         questions={waiting}
         {draft}

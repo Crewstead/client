@@ -76,7 +76,9 @@
 .timeline-content {
   max-width: 800px;
   margin: auto;
-  padding: 24px 32px 84px;
+  /* At the end, the last row stands as far above the prompt box as turns stand apart (40px of it lie
+     under the box's tab row, where the chat fades out). */
+  padding: 24px 32px 48px;
 }
 .message {
   margin: 0 0 32px;
@@ -136,7 +138,7 @@
     min-height: 48px;
   }
   .timeline-content {
-    padding: 24px 20px 84px;
+    padding: 24px 20px 48px;
   }
   .user-message .message-content {
     max-width: 92%;
