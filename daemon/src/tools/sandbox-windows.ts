@@ -138,6 +138,9 @@ const NO_NETWORK = {
  * A folder's full name. A short one ("C:\\Users\\RUNNER~1") makes PowerShell list each folder above
  * it to spell it out, which a sandbox user may not do in the owner's own folder.
  */
+/** A PowerShell string literal. */
+const quoted = (text: string) => `'${text.replaceAll("'", "''")}'`;
+
 function longPath(path: string) {
   try {
     return realpathSync.native(path);
@@ -179,7 +182,15 @@ export function windowsLaunch(
   if (!place.git) argv.push('--deny', git);
   else argv.push('--clear', git, ...gitRuns(root).flatMap((path) => ['--deny', path]));
   argv.push('--', 'powershell.exe', '-NoProfile');
-  if (command === undefined) argv.push('-NoLogo');
+  // A terminal keeps its command history in the sandbox's own folder: the owner's history file in
+  // AppData is out of reach (it could hold secrets), and PowerShell reported failing to write it.
+  if (command === undefined)
+    argv.push(
+      '-NoLogo',
+      '-NoExit',
+      '-Command',
+      `Set-PSReadLineOption -HistorySavePath ${quoted(join(temp, 'history.txt'))}`,
+    );
   else argv.push('-NonInteractive', '-Command', command);
   const env: NodeJS.ProcessEnv = {
     ...systemEnv(),

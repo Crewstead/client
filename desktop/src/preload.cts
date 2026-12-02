@@ -17,6 +17,8 @@ contextBridge.exposeInMainWorld('crewsteadDesktop', {
   /** Turns a whole-computer setting of this computer on or off; '' or why it could not. */
   computerSetting: (key: 'enabled' | 'commands' | 'browser' | 'terminals', on: boolean) =>
     ipcRenderer.invoke('computer-setting', key, on) as Promise<string>,
+  /** Brings the app's window forward (shown, restored, focused), as a clicked notification does. */
+  showWindow: () => ipcRenderer.invoke('show-window') as Promise<void>,
   /** Calls `listener` when this computer's link to the hub changes (e.g. 'connected'). */
   onComputerState: (listener: (state: string) => void) => {
     const forward = (_event: unknown, state: string) => listener(state);

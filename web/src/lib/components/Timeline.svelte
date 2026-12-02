@@ -21,6 +21,8 @@
   import Markdown from '#lib/markdown/Markdown.svelte';
   import ToolRow from './ToolRow.svelte';
   import QuestionCard from './QuestionCard.svelte';
+  import QuestionNudge from './QuestionNudge.svelte';
+  import { QuestionDraft } from './question-draft.svelte.ts';
   import Attachments from './attachments/Attachments.svelte';
   import ExploredGroup from './ExploredGroup.svelte';
   import ChangedFiles from './ChangedFiles.svelte';
@@ -65,7 +67,7 @@
   } = $props();
   // The chat shown, where its owner may change it (a module's card can then act on it).
   const chat = $derived(actions ? page.params.id : undefined);
-  let viewport: HTMLDivElement;
+  let viewport = $state<HTMLDivElement>()!;
   // A long chat draws its latest entries first and earlier ones as the reader nears the top: drawing
   // hundreds of replies at once took seconds. Past the loaded messages, earlier ones are loaded.
   const FIRST = 40;
@@ -127,6 +129,15 @@
     return found;
   });
   const lastTurn = $derived(items.at(-1)?.id);
+  // The model's questions waiting for the owner: the chat's latest item, while nothing runs.
+  const waiting = $derived.by(() => {
+    const last = items.at(-1);
+    return actions && !running && last?.toolName === QUESTION_TOOL
+      ? questionsOf(last.arguments)
+      : undefined;
+  });
+  // A new draft for each latest item, kept while the chat around it updates.
+  const draft = $derived(lastTurn ? new QuestionDraft() : undefined);
   // Follows the newest message until the owner moves up at all. Moving down to the bottom follows it
   // again: within about a line, as a streaming reply grows past where the scroll landed.
   let nearBottom = $state(true);
@@ -161,7 +172,9 @@
     setTimeout(() => {
       const node = viewport?.querySelector<HTMLElement>(`[data-item-id="${CSS.escape(focus)}"]`);
       if (!node) return;
-      node.scrollIntoView({ block: 'center' });
+      // A message taller than the view shows from its start; a shorter one in the middle.
+      const tall = node.offsetHeight > viewport.clientHeight * 0.8;
+      node.scrollIntoView({ block: tall ? 'start' : 'center' });
       // The message's own bubble is marked, not the whole row.
       const marked = node.querySelector<HTMLElement>('.message-content, summary') ?? node;
       marked.classList.add('found-item');
@@ -198,6 +211,13 @@
   aria-live="polite"
 >
   <div class="timeline-content">
+    {#if waiting && draft}<QuestionNudge
+        questions={waiting}
+        {draft}
+        root={viewport}
+        disabled={actions?.disabled}
+        answer={(text) => actions?.answer(text) ?? Promise.resolve(false)}
+      />{/if}
     {#if shown.length < entries.length || earlier}<div
         class="timeline-earlier"
         bind:this={top}
@@ -239,6 +259,7 @@
             <QuestionCard
               questions={asked}
               open={!!actions && !running && item.id === lastTurn}
+              {...item.id === lastTurn && draft ? { draft } : {}}
               disabled={actions?.disabled}
               answer={(text) => actions?.answer(text) ?? Promise.resolve(false)}
             />

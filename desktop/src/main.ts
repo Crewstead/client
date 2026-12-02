@@ -25,6 +25,9 @@ import { openReturn, PORT } from './oauth-return.ts';
 // One app per person: a second start shows the first one's window and ends at once. `quit` would let
 // it reach `ready`, where it stopped the first one's computer service as a leftover.
 const first = app.requestSingleInstanceLock();
+// Windows shows an app's notifications only under the id its Start menu shortcut carries (the
+// installer gives it the build's appId); without it they never appear.
+if (process.platform === 'win32') app.setAppUserModelId('app.crewstead.desktop');
 if (!first) app.exit(0);
 // The browser's tabs (browser-tabs.ts) are driven by this computer's service through Chromium's
 // DevTools endpoint: on this computer only, at a port Chromium picks and names in a file in the app's
@@ -85,6 +88,7 @@ function refreshTray() {
   );
 }
 function show() {
+  if (window.isMinimized()) window.restore();
   window.show();
   window.focus();
 }
@@ -181,6 +185,8 @@ ipcMain.handle('update-restart', (event) => {
 // Whole-computer settings of this computer, from its own window: turning them on happens at the
 // computer, and this app is there. The page asks which computer this is, to offer it on its row.
 ipcMain.handle('use-computer', (event) => (fromHub(event) ? offerComputer(true) : undefined));
+// A notification of a chat's was clicked: the page opens the chat, the app brings its window forward.
+ipcMain.handle('show-window', (event) => void (fromHub(event) && show()));
 ipcMain.handle('this-computer', (event) =>
   fromHub(event) && computer.connectedHub() === hub()
     ? readConfig(machineHome())?.machineId

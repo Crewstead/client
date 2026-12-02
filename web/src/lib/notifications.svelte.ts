@@ -27,8 +27,11 @@ export async function newReply(chatId: string, context: ContextId, since: number
   if (quietRunStart(items) !== undefined) return undefined;
   const reply = items.findLast((item) => item.role === 'assistant');
   if (!reply || Date.parse(reply.createdAt) <= since) return undefined;
-  return reply.text;
+  return reply;
 }
+/** Inside the Crewstead app, which can bring its window forward; absent in a browser. */
+const desktop = () =>
+  (globalThis as { crewsteadDesktop?: { showWindow?: () => Promise<void> } }).crewsteadDesktop;
 
 /**
  * System notifications, in this browser, when a chat finishes, fails or waits for approval while the
@@ -89,20 +92,26 @@ class ChatNotifier {
 
   /** A finished reply, with its first words; none for a scheduled run that had nothing new. */
   private async finished(chat: Chat, context: ContextId, since: number) {
-    const text = await newReply(chat.id, context, since);
-    if (text === undefined) return;
-    const plain = text
+    const reply = await newReply(chat.id, context, since);
+    if (reply === undefined) return;
+    const plain = reply.text
       .replace(/[#*_`>[\]|]/g, '')
       .replace(/\s+/g, ' ')
       .trim();
-    this.show(chat, plain.length > 140 ? `${plain.slice(0, 139)}…` : plain || 'Finished.');
+    const body = plain.length > 140 ? `${plain.slice(0, 139)}…` : plain || 'Finished.';
+    this.show(chat, body, reply.id);
   }
 
-  private show(chat: Chat, body: string) {
+  /** Clicked, it brings the app (or this tab) forward on the chat, at the reply when there is one. */
+  private show(chat: Chat, body: string, item?: string) {
     const shown = new Notification(chat.title || 'Chat', { body, tag: chat.id });
     shown.onclick = () => {
-      window.focus();
-      void goto(resolve('/sessions/[id]', { id: chat.id }));
+      const app = desktop()?.showWindow;
+      if (app) void app();
+      else window.focus();
+      const href = resolve('/sessions/[id]', { id: chat.id });
+      // eslint-disable-next-line svelte/no-navigation-without-resolve -- built with resolve()
+      void goto(item ? `${href}?item=${encodeURIComponent(item)}` : href);
       shown.close();
     };
   }

@@ -3,9 +3,10 @@ import { existsSync } from 'node:fs';
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { loadPty } from '../../daemon/src/terminal-link.ts';
 import { runCommand } from '../../daemon/src/tools/command.ts';
-import { ownerSid, sandboxProgram } from '../../daemon/src/tools/sandbox-windows.ts';
+import { ownerSid, sandboxProgram, windowsLaunch } from '../../daemon/src/tools/sandbox-windows.ts';
 
 // The Windows sandbox on a real Windows machine (CI's Windows job builds crewstead-sandbox.exe first).
 // What it promises: commands write only in their project and never in Git metadata; as a sandbox
@@ -52,6 +53,36 @@ describe.skipIf(!program)('the Windows sandbox', () => {
     expect(existsSync(join(project, 'inside.txt'))).toBe(true);
     expect(existsSync(outside)).toBe(false);
   });
+
+  it('a terminal keeps its command history in the sandbox, not in the owner’s AppData', async () => {
+    const pty = await loadPty();
+    if (!pty) return;
+    const how = windowsLaunch(home, 'restricted', {
+      root: project,
+      network: false,
+      terminal: true,
+    });
+    const shell = pty.spawn(how.file, how.argv, {
+      cols: 240,
+      rows: 30,
+      cwd: project,
+      env: how.env as Record<string, string>,
+    });
+    let printed = '';
+    shell.onData((data) => (printed += data));
+    try {
+      shell.write('(Get-PSReadLineOption).HistorySavePath\r');
+      await vi.waitFor(() => expect(printed).toMatch(/crewstead-sandbox\\[^\r\n]*history\.txt/), {
+        timeout: 30_000,
+      });
+      // A command typed after it runs, and its history is saved there without an error.
+      shell.write("'sa' + 'ved'\r");
+      await vi.waitFor(() => expect(printed).toMatch(/\nsaved\r?\n/), { timeout: 10_000 });
+      expect(printed).not.toMatch(/ConsoleHost_history/);
+    } finally {
+      shell.kill();
+    }
+  }, 60_000);
 
   // Setup creates Windows users and firewall rules, so only where the test runs as an administrator
   // (CI's Windows machine), and it removes them again.

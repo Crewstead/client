@@ -318,7 +318,7 @@
       {over}
       drop={dropZone}
       {reorder}
-      added={choose}
+      added={openPlace}
       problem={(text) => (moveError = text)}
       {close}
     />{:else if !workspace.ready}<SidebarSkeleton part="rail" />{/if}
