@@ -14,6 +14,7 @@ export const machinesClient: ClientModule = {
   ],
   panels: [
     { slot: 'personal-providers', order: 10, load: () => import('./ComputerGroups.svelte') },
+    { slot: 'sidebar-notices', order: 10, load: () => import('./ClaudeSignInNotice.svelte') },
   ],
   connectOptions: [
     {

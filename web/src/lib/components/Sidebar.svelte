@@ -33,6 +33,7 @@
   import { prefetchChat } from '#lib/recent-chats.ts';
   import { PlaceReorder } from './place-reorder.svelte.ts';
   import AccountMenu from './AccountMenu.svelte';
+  import ModuleSlot from '#lib/modules/ModuleSlot.svelte';
   import UpdateBar from '#lib/desktop/UpdateBar.svelte';
   import WorkspaceMenu from './WorkspaceMenu.svelte';
   import { activeModules } from '#lib/modules/registry.ts';
@@ -388,6 +389,7 @@
       {/if}
     </nav>
     <footer class="sidebar-footer">
+      <ModuleSlot slot="sidebar-notices" props={{}} />
       <UpdateBar />
       {#key open}<AccountMenu {close} />{/key}
     </footer>
