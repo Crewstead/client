@@ -124,6 +124,13 @@
   pointer-events: none;
   -webkit-user-drag: none;
 }
+/* A badge with its own background is the tile itself, in the tile's shape. */
+.project-mark.full {
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  object-fit: cover;
+}
 /* Its computer is not connected: its chats still open, to read. */
 .rail-tile.offline {
   opacity: 0.45;

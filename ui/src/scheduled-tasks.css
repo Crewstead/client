@@ -102,6 +102,10 @@
   gap: 4px;
   margin-right: 12px;
 }
+/* In a chat header's panel: the text lines up with the footer's buttons, the icons with their edge. */
+.header-popover-panel .task-row {
+  padding: 4px 6px 4px 12px;
+}
 .task-row .icon-button {
   width: 26px;
   height: 26px;
