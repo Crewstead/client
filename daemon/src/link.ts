@@ -28,6 +28,7 @@ import { projectCommands, settingsTime, watchProjects } from './project-link.ts'
 import { watchCommands } from './watch-link.ts';
 import { loadPty, terminalLink } from './terminal-link.ts';
 import { listProjects } from './projects.ts';
+import { ProjectIcons, sendIcons, watchIcons } from './project-icons.ts';
 import type { ToolHost } from './tools/run.ts';
 import type { ToolAnswer } from './claude.ts';
 
@@ -133,16 +134,25 @@ async function linkOnce(options: LinkOptions, connected: () => void) {
       found && { ...found, accounts: await accountStatuses(options.claude, options.tools.home) }
     );
   };
-  const sendHello = () =>
-    void hello()
-      .then((value) => call('/api/machine/hello', value))
-      .catch(() => {});
+  const icons = new ProjectIcons();
+  let reported = new Map<string, string | undefined>();
+  // Every hello goes through here: the hub answers with the projects whose icons it wants.
+  const announce = async (value?: MachineHello) => {
+    value ??= await hello();
+    reported = new Map(value.projects.map((project) => [project.id, project.icon]));
+    const answer: unknown = await (await call('/api/machine/hello', value)).json();
+    void sendIcons(icons, value.projects, answer, (body) =>
+      call('/api/machine/project-icon', body),
+    );
+    return answer as { id?: unknown };
+  };
+  const sendHello = () => void announce().catch(() => {});
   const pty = await loadPty();
   const hello = async (): Promise<MachineHello> => ({
     name: process.env.CREWSTEAD_HOSTED === '1' ? 'Hub' : hostname().slice(0, 80) || 'Computer',
     version: DAEMON_VERSION,
     claudeCode: await claudeHello(),
-    projects: listProjects(options.tools.home),
+    projects: await icons.mark(listProjects(options.tools.home)),
     sandbox: options.tools.sandbox,
     // Without its sandbox users, Windows keeps commands from writing outside the project only.
     sandboxKind: options.tools.windows === 'restricted' ? 'writes' : 'full',
@@ -155,18 +165,23 @@ async function linkOnce(options: LinkOptions, connected: () => void) {
   // What the first hello reports; a later change is sent again once the watch below begins.
   const since = settingsTime(options.tools.home);
   const first = await hello();
-  rememberId(options.tools.home, await (await call('/api/machine/hello', first)).json());
+  rememberId(options.tools.home, await announce(first));
   const stream = await call('/api/machine/link');
   connected();
   const unwatch = watchProjects(
     options.tools.home,
     () => {
-      void hello()
-        .then((value) => call('/api/machine/hello', value))
+      void announce()
         .then(() => options.log('Sent the updated project list to the hub.'))
         .catch(() => {});
     },
     since,
+  );
+  const unwatchIcons = watchIcons(
+    icons,
+    () => listProjects(options.tools.home),
+    () => reported,
+    sendHello,
   );
   const projects = projectCommands(
     options.tools,
@@ -222,12 +237,11 @@ async function linkOnce(options: LinkOptions, connected: () => void) {
           action as Parameters<typeof claudeAccountAction>[2],
           sendHello,
         );
-        await call('/api/machine/hello', await hello()).catch(() => {});
+        await announce().catch(() => {});
         answer = { requestId: command.requestId };
       } else {
         const result = projectAction(options.tools.home, action);
-        if (action.kind !== 'browse')
-          await call('/api/machine/hello', await hello()).catch(() => {});
+        if (action.kind !== 'browse') await announce().catch(() => {});
         answer = { requestId: command.requestId, ...result };
       }
     } catch (error) {
@@ -298,6 +312,7 @@ async function linkOnce(options: LinkOptions, connected: () => void) {
     watches.stop();
     terminals.stop();
     unwatch();
+    unwatchIcons();
     const closed = options.tools.browser?.closeAll().catch(() => {});
     await Promise.race([closed, new Promise((done) => setTimeout(done, CLOSE_MS).unref())]);
   }

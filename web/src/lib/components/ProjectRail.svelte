@@ -4,16 +4,9 @@
   import { Cloud, Monitor } from '@lucide/svelte';
   import { useWorkspace } from '#lib/workspace.svelte.ts';
   import AddProject from './AddProject.svelte';
+  import ProjectMark from './ProjectMark.svelte';
   import type { PlaceReorder } from './place-reorder.svelte.ts';
-  import {
-    CLOUD,
-    groupsOf,
-    hueOf,
-    initials,
-    placeState,
-    rearranged,
-    type Place,
-  } from './sidebar-places.ts';
+  import { CLOUD, groupsOf, hueOf, placeState, rearranged, type Place } from './sidebar-places.ts';
   import '@crewstead/ui/chat-row.css';
   import '@crewstead/ui/project-rail.css';
   let {
@@ -88,6 +81,7 @@
             class:offline={place.offline}
             class:drop-over={over === place.id}
             class:plain={place.kind !== 'project'}
+            class:pictured={!!place.icon}
             data-hue={place.kind === 'project' ? hueOf(place.name) : undefined}
             aria-label={label(place)}
             aria-current={place.id === chosen ? 'true' : undefined}
@@ -110,9 +104,11 @@
           >
             {#if place.kind === 'cloud'}<Cloud
                 size={18}
-              />{:else if place.kind === 'computer'}<Monitor size={18} />{:else}{initials(
-                place.name,
-              )}{/if}
+              />{:else if place.kind === 'computer'}<Monitor size={18} />{:else}<ProjectMark
+                id={place.id}
+                name={place.name}
+                icon={place.icon}
+              />{/if}
             {#if state && state.kind !== 'done'}<i
                 class="chat-state {state.kind}"
                 title={state.text}><span class="sr-only">{state.text}</span></i

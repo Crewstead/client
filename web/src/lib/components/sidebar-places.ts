@@ -13,6 +13,8 @@ export interface Place {
   machine?: string;
   /** Its computer is not connected now (only past chats name it). */
   offline?: boolean;
+  /** Its own icon's version, when its folder has one (core project-icons.ts). */
+  icon?: string;
   chats: Chat[];
   /** When one of its chats last changed, to list the busiest places first. */
   latest: string;
@@ -42,6 +44,7 @@ export function placesOf(
         kind: whole ? 'computer' : 'project',
         machine: known?.machine ?? 'Offline computer',
         ...(known ? {} : { offline: true }),
+        ...(known?.icon ? { icon: known.icon } : {}),
         chats: [],
         latest: '',
       };
