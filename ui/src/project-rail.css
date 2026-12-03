@@ -131,6 +131,15 @@
   border-radius: inherit;
   object-fit: cover;
 }
+/* One colour to its edges: the tile in that colour, the drawing as large as the rail's other icons. */
+.project-mark.framed {
+  box-sizing: border-box;
+  padding: 6px;
+  object-fit: contain;
+}
+.rail-tile:hover .project-mark.full {
+  filter: brightness(1.12);
+}
 /* Its computer is not connected: its chats still open, to read. */
 .rail-tile.offline {
   opacity: 0.45;
