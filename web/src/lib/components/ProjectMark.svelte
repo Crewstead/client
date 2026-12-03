@@ -16,6 +16,8 @@
 {#if image}<img
     class="project-mark"
     class:full={image.full}
+    class:framed={!!image.background}
+    style:background={image.background}
     src={image.url}
     alt=""
   />{:else}{initials(name)}{/if}
