@@ -2,17 +2,7 @@
   import { resolve } from '$app/paths';
   import { onDestroy, onMount } from 'svelte';
   import { page } from '$app/state';
-  import {
-    Cloud,
-    Download,
-    Folder,
-    Laptop,
-    Layers,
-    LoaderCircle,
-    MessageSquare,
-    Monitor,
-    PanelRight,
-  } from '@lucide/svelte';
+  import { Download, LoaderCircle, PanelRight } from '@lucide/svelte';
   import { useWorkspace } from '#lib/workspace.svelte.ts';
   import { downloadChat } from '#lib/components/chat-export.ts';
   import { Conversation } from '#lib/conversation.svelte.ts';
@@ -22,6 +12,7 @@
   import ModelPicker from '#lib/components/ModelPicker.svelte';
   import PlacePicker from '#lib/components/PlacePicker.svelte';
   import ChatTitle from '#lib/components/ChatTitle.svelte';
+  import ChatPlace from '#lib/components/ChatPlace.svelte';
   import ChatStats from '#lib/components/ChatStats.svelte';
   import type { Command } from '#lib/commands.ts';
   import { goto } from '$app/navigation';
@@ -39,6 +30,7 @@
   import '@crewstead/ui/tools.css';
   import '@crewstead/ui/composer.css';
   import { usageOf } from '#lib/components/plan-usage.ts';
+  import { chatBackgrounds } from '#lib/chat-backgrounds.svelte.ts';
   /** The message being edited in the timeline (Up in an empty message box opens the last one). */
   let editing = $state<string>();
   const workspace = useWorkspace();
@@ -142,10 +134,6 @@
       0,
     ),
   );
-  const workspaceLabel = $derived(
-    workspace.catalog?.contexts.find((context) => context.id === conversation.session?.contextId)
-      ?.label ?? 'Workspace',
-  );
   // The moment between a new address and its chat opening: the old chat is never shown under it.
   const switching = $derived(!!conversation.session && conversation.session.id !== page.params.id);
   // "Reconnecting…" only once an open chat's live connection has really been down a moment: never while
@@ -226,29 +214,10 @@
 {#if conversation.session && !switching}
   {@const session = conversation.session}
   <div class="conversation-layout">
-    <div class="conversation-main">
+    <div class="conversation-main" style={chatBackgrounds.style(chosen)}>
       <header class="conversation-heading">
         <div>
-          <p class="chat-place" aria-label="Where this chat is">
-            <Layers size={12} />{workspaceLabel}<span aria-hidden="true">/</span
-            >{#if session.projectId}{@const place = projects.find(
-                (entry) => entry.id === session.projectId,
-              )}<Laptop size={12} />{place?.machine ?? 'Offline computer'}<span aria-hidden="true"
-                >/</span
-              >{#if place?.kind === 'computer' || session.projectId.endsWith(':computer')}<Monitor
-                  size={12}
-                />Whole computer{:else}<Folder size={12} />{place?.name ??
-                  session.projectName ??
-                  'Project'}{/if}{:else}<Cloud size={12} />Cloud{/if}{#if session.parent}<span
-                aria-hidden="true">/</span
-              ><a
-                class="chat-parent"
-                href={resolve('/sessions/[id]', { id: session.parent.id })}
-                aria-label={`Subagent of ${session.parent.title}`}
-                title={`Subagent of ${session.parent.title}`}
-                ><MessageSquare size={12} /><span>{session.parent.title}</span></a
-              >{/if}
-          </p>
+          <ChatPlace {session} {projects} />
           <ChatTitle
             title={session.title}
             rename={(title) => workspace.setPreferences(session.id, { title })}
