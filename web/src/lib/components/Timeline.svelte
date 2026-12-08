@@ -2,16 +2,7 @@
   import { onDestroy, tick } from 'svelte';
   import { resolve } from '$app/paths';
   import { page } from '$app/state';
-  import {
-    ArrowDown,
-    Bot,
-    ChevronRight,
-    Clock,
-    Cloud,
-    Folder,
-    ListCollapse,
-    Sparkles,
-  } from '@lucide/svelte';
+  import { ArrowDown, Bot, ChevronRight, Clock, ListCollapse } from '@lucide/svelte';
   import {
     QUESTION_TOOL,
     questionsOf,
@@ -31,6 +22,7 @@
   import { timelineEntries } from './timeline-entries.ts';
   import { watchReport } from './watch-report.ts';
   import WatchNotice from './WatchNotice.svelte';
+  import NoticeDivider from './NoticeDivider.svelte';
   import PromptActions from './versions/PromptActions.svelte';
   import PromptEditor from './versions/PromptEditor.svelte';
   import TurnActions from './versions/TurnActions.svelte';
@@ -277,15 +269,7 @@
             <ToolRow {item} {chat} {decide} />
           </div>
         {:else if item.role === 'notice' && item.notice}
-          <!-- Another model or another place from here on: what changed, and from what. -->
-          <p class="summary-divider moved-divider" title={item.text}>
-            <span
-              >{#if item.notice.kind === 'model'}<Sparkles size={12} />Switched to {item.notice
-                  .to}{:else if item.notice.to === 'Cloud'}<Cloud size={12} />Moved to Cloud{:else}<Folder
-                  size={12}
-                />Moved to {item.notice.to}{/if}<small>from {item.notice.from}</small></span
-            >
-          </p>
+          <NoticeDivider notice={item.notice} text={item.text} />
         {:else if item.role === 'user' && item.scheduled}
           <!-- A scheduled task's prompt, the same each time: one line, opened to read it. -->
           <details class="summary-divider scheduled-divider" data-item-id={item.id}>
