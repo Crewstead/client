@@ -12,6 +12,7 @@
   import { effortSetting } from '#lib/effort.svelte.ts';
   import { newId } from '#lib/ids.ts';
   import { CLOUD } from './sidebar-places.ts';
+  import { chatBackgrounds } from '#lib/chat-backgrounds.svelte.ts';
   const workspace = useWorkspace();
   let model = $state('');
   const selected = $derived(workspace.catalog?.models.find((item) => item.id === model));
@@ -97,7 +98,7 @@
   }
 </script>
 
-<section class="new-conversation" aria-label="New chat">
+<section class="new-conversation" aria-label="New chat" style={chatBackgrounds.style(model)}>
   <div class="new-conversation-content">
     <h1>What are we working on?</h1>
     <Composer

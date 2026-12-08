@@ -1,0 +1,50 @@
+/*
+ * A chat's background picture (web/src/lib/chat-backgrounds.svelte.ts), the way Telegram draws
+ * one: it fills the chat behind everything, darkened by the page colour (--backdrop-dim) and
+ * blurred if chosen (--backdrop-blur); model replies sit on a surface of their own, like your
+ * messages, so the picture needs little darkening. A new chat shows it brighter. The preview in
+ * Settings uses the same rules.
+ */
+.conversation-main,
+.new-conversation,
+.backdrop-preview {
+  position: relative;
+  isolation: isolate;
+}
+.conversation-main[style*='--backdrop']::before,
+.new-conversation[style*='--backdrop']::before,
+.backdrop-preview::before {
+  --shade: color-mix(in srgb, var(--bg) var(--backdrop-shade, var(--backdrop-dim)), transparent);
+  content: '';
+  position: absolute;
+  /* Larger than the chat and clipped back to it, so a blurred picture keeps sharp edges. */
+  inset: -64px;
+  clip-path: inset(64px);
+  z-index: -1;
+  pointer-events: none;
+  background:
+    linear-gradient(var(--shade), var(--shade)),
+    var(--backdrop) center / cover no-repeat;
+  filter: blur(var(--backdrop-blur, 0px));
+}
+.new-conversation[style*='--backdrop'] {
+  --backdrop-shade: calc(var(--backdrop-dim) * 0.6);
+}
+.new-conversation[style*='--backdrop'] h1,
+.conversation-main[style*='--backdrop'] .timeline {
+  text-shadow: 0 1px 6px rgb(0 0 0 / 0.7);
+}
+.conversation-main[style*='--backdrop'] .message:not(.user-message) > .message-content,
+.backdrop-preview .preview-reply {
+  /* The surface reaches out around the text, so the text stays in line with tool rows. */
+  margin: 0 -18px;
+  padding: 12px 18px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--bg) 80%, transparent);
+  backdrop-filter: blur(16px);
+  text-shadow: none;
+}
+/* The prompt box's fade (conversation.css) would paint a band of plain colour across the picture. */
+.conversation-main[style*='--backdrop']:not(:has(.terminal-drawer)) .timeline ~ .composer-area {
+  background: none;
+}

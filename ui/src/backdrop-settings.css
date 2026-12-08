@@ -1,0 +1,67 @@
+/* Settings → Appearance: a small preview of each picture, with its accent colour in the corner. */
+.backdrop-thumb {
+  position: relative;
+  flex: none;
+  width: 64px;
+  height: 40px;
+  border-radius: 6px;
+  background: var(--surface-raised) center / cover no-repeat;
+  border: 1px solid var(--line);
+}
+.backdrop-thumb.empty {
+  border-style: dashed;
+  background: none;
+}
+.backdrop-thumb > i {
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 1px solid rgb(0 0 0 / 0.4);
+}
+
+/* The dialog that previews a picture with its dimming and blur before it is saved. */
+.backdrop-dialog.dialog-content {
+  width: min(560px, calc(100vw - 32px));
+}
+.backdrop-preview {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 14px;
+  aspect-ratio: 16 / 10;
+  padding: 20px 36px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow: hidden;
+  font-size: var(--text-sm);
+  line-height: 1.6;
+}
+.backdrop-preview p {
+  margin: 0;
+}
+.preview-user {
+  align-self: flex-end;
+  max-width: 80%;
+  padding: 8px 14px;
+  border-radius: 14px;
+  background: var(--surface-raised);
+}
+.backdrop-controls {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 14px 16px;
+  margin-top: 20px;
+}
+.backdrop-controls output {
+  min-width: 3ch;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.backdrop-dialog .dialog-actions > :first-child {
+  margin-right: auto;
+}

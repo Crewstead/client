@@ -14,6 +14,13 @@ const core: SettingsTab[] = [
     load: () => import('./GeneralSettings.svelte'),
   },
   {
+    id: 'appearance',
+    label: 'Appearance',
+    group: 'general',
+    order: 20,
+    load: () => import('./AppearanceSettings.svelte'),
+  },
+  {
     id: 'models',
     label: 'Models',
     group: 'chats',
