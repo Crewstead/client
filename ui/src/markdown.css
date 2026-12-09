@@ -186,6 +186,14 @@
   padding: var(--space-3);
   overflow-x: auto;
 }
+.md-diagram-open {
+  display: block;
+  margin: 0 auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: zoom-in;
+}
 .md-diagram {
   display: block;
   max-width: 100%;
