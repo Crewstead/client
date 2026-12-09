@@ -233,6 +233,14 @@
   max-height: calc(94vh - 48px);
   object-fit: contain;
 }
+/* A diagram: drawn as large as the viewer allows, since it stays sharp. */
+.image-viewer img.vector {
+  width: calc(94vw - 2px);
+  height: calc(94vh - 48px);
+  box-sizing: border-box;
+  padding: 24px;
+  background: var(--bg);
+}
 /* A plan's sprite or icon: at least a readable size, its pixels sharp. */
 .image-viewer img.enlarge {
   min-width: min(320px, 90vw);

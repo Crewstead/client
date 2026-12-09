@@ -8,6 +8,7 @@
     image,
     src,
     enlarge = false,
+    vector = false,
     close,
   }: {
     image: Pick<Attachment, 'name'> & { id?: string };
@@ -15,6 +16,8 @@
     src?: string;
     /** Shows a small picture (a sprite) larger, with its pixels kept sharp. */
     enlarge?: boolean;
+    /** A drawing (SVG) that stays sharp at any size: it fills the viewer. */
+    vector?: boolean;
     close: () => void;
   } = $props();
   const zoom = new ImageZoom();
@@ -77,7 +80,8 @@
         src={url}
         alt={image.name}
         class:enlarge
-        class:sharp={zoom.scale >= 2}
+        class:vector
+        class:sharp={zoom.scale >= 2 && !vector}
         style:transform={zoom.transform}
         draggable="false"
       />
