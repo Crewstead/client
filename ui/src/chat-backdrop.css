@@ -27,6 +27,12 @@
     var(--backdrop) center / cover no-repeat;
   filter: blur(var(--backdrop-blur, 0px));
 }
+/* clip-path hides the picture's extra edge but still counts it as overflow, which would let the
+   whole page scroll by it: the box around the picture clips it. */
+.conversation-layout:has(> .conversation-main[style*='--backdrop']),
+.new-conversation[style*='--backdrop'] {
+  overflow: clip;
+}
 .new-conversation[style*='--backdrop'] {
   --backdrop-shade: calc(var(--backdrop-dim) * 0.6);
 }
@@ -43,6 +49,29 @@
   background: color-mix(in srgb, var(--bg) 80%, transparent);
   backdrop-filter: blur(16px);
   text-shadow: none;
+}
+/* Tool lines sit on the same surface as replies; lines that follow each other share one. */
+.conversation-main[style*='--backdrop'] .tool-row:has(> :is(.tool-line, .explored)) {
+  margin-inline: -18px;
+  padding: 5px 16px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--bg) 80%, transparent);
+  backdrop-filter: blur(16px);
+  text-shadow: none;
+}
+.conversation-main[style*='--backdrop']
+  .tool-row:has(> :is(.tool-line, .explored)):has(+ .tool-row > :is(.tool-line, .explored)) {
+  margin-bottom: 0;
+  padding-bottom: 1px;
+  border-end-start-radius: 0;
+  border-end-end-radius: 0;
+}
+.conversation-main[style*='--backdrop']
+  .tool-row:has(> :is(.tool-line, .explored))
+  + .tool-row:has(> :is(.tool-line, .explored)) {
+  padding-top: 1px;
+  border-start-start-radius: 0;
+  border-start-end-radius: 0;
 }
 /* The prompt box's fade (conversation.css) would paint a band of plain colour across the picture. */
 .conversation-main[style*='--backdrop']:not(:has(.terminal-drawer)) .timeline ~ .composer-area {
