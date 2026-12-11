@@ -41,26 +41,38 @@
       minute: '2-digit',
     });
   const usd = (value: number) => (value < 0.01 ? '<$0.01' : `$${value.toFixed(2)}`);
-  // The cost is read with the chat and again whenever a reply ends, not on opening: read then, it
-  // arrived after the dialog showed and added its column under the reader's eyes.
+  /** What a model's use, or the whole chat's, cost: "—" when nothing was billed, "…" until it is read. */
+  const spent = (value?: number) => (!cost ? '…' : value ? usd(value) : '—');
+  const chatId = $derived(session.id);
+  const busy = $derived(session.status === 'running' || session.status === 'awaiting_approval');
+  // Read with the chat, when a reply starts or ends, and on opening, as a long reply keeps spending.
   let costOf = '';
-  $effect(() => {
-    if (session.status === 'running' || session.status === 'awaiting_approval') return;
-    void session.updatedAt;
-    const asked = session.id;
+  function readCost() {
+    const asked = chatId;
     if (costOf !== asked) cost = undefined;
     costOf = asked;
     request<NonNullable<typeof cost>>(scoped(`/sessions/${asked}/cost`, workspace.context))
       .then((value) => {
         if (costOf === asked) cost = value;
       })
-      // Cost is optional: without the billing module the dialog simply leaves it out.
       .catch(() => {});
+  }
+  $effect(() => {
+    void busy;
+    readCost();
+  });
+  // While shown, it follows the tokens: a request's cost is recorded a moment after its counts arrive.
+  const counted = $derived(shown ? stats.total.input + stats.total.output : 0);
+  $effect(() => {
+    if (!counted) return;
+    const timer = setTimeout(readCost, 1000);
+    return () => clearTimeout(timer);
   });
   /** Opened from the context meter in the prompt box. */
   export function open() {
     shown = true;
     dialog?.showModal();
+    readCost();
     void loadAll?.();
   }
 </script>
@@ -144,7 +156,7 @@
           <tr
             ><th>Model</th><th>Requests</th><th>Sent</th><th class="cached">Cached</th><th
               >Received</th
-            >{#if cost}<th>Cost</th>{/if}</tr
+            ><th>Cost</th></tr
           >
         </thead>
         <tbody>
@@ -159,7 +171,7 @@
               <td>{compact(model.input)}</td>
               <td class="cached">{compact(model.cached)}</td>
               <td>{compact(model.output)}</td>
-              {#if cost}<td>{cost.byModel[model.id] ? usd(cost.byModel[model.id]!) : '—'}</td>{/if}
+              <td>{spent(cost?.byModel[model.id])}</td>
             </tr>
           {/each}
         </tbody>
@@ -167,9 +179,7 @@
             <tr>
               <td>Total</td><td>{stats.total.requests}</td><td>{compact(stats.total.input)}</td><td
                 class="cached">{compact(stats.total.cached)}</td
-              ><td>{compact(stats.total.output)}</td>{#if cost}<td
-                  >{cost.usd ? usd(cost.usd) : '—'}</td
-                >{/if}
+              ><td>{compact(stats.total.output)}</td><td>{spent(cost?.usd)}</td>
             </tr>
           </tfoot>{/if}
       </table>
@@ -187,19 +197,16 @@
             {@render line('Sent', compact(model.input))}
             {@render line('Cached', compact(model.cached))}
             {@render line('Received', compact(model.output))}
-            {#if cost}{@render line(
-                'Cost',
-                cost.byModel[model.id] ? usd(cost.byModel[model.id]!) : '—',
-              )}{/if}
+            {@render line('Cost', spent(cost?.byModel[model.id]))}
           </dl>
         </section>
       {/each}
     </div>
     <p class="stats-note">
-      “+” counts automatic reviews and summaries. Sent includes cached tokens.
-      {#if cost}Cost covers provider keys billed per token{cost.estimated
-          ? '; some requests are counted at their reserved maximum'
-          : ''}; plans such as Claude Code cost nothing here.{/if}
+      “+” counts automatic reviews and summaries. Sent includes cached tokens. Cost covers provider
+      keys billed per token{cost?.estimated
+        ? '; some requests are counted at their reserved maximum'
+        : ''}; plans such as Claude Code cost nothing here.
     </p>
   {:else}<p class="stats-note">
       No token counts yet. They are recorded from now on for every reply.

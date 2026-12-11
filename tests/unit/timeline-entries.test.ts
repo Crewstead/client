@@ -59,8 +59,8 @@ describe('timeline entries', () => {
       kind: 'worked',
       id: `worked-${asked.id}`,
       ms: 72_000,
-      // For copying the answer, and retrying or forking from the turn's end.
-      turn: { lastId: reply.id, answer: 'Looking.\n\nDone.' },
+      // For copying the answer, retrying or forking from the turn's end, and pinning its last reply.
+      turn: { lastId: reply.id, answer: 'Looking.\n\nDone.', pinId: reply.id },
     });
     const now = item('user', { text: 'again' });
     expect(timelineEntries([asked, now], true).at(-1)).toEqual({

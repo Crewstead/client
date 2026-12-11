@@ -109,6 +109,8 @@ export class Workspace {
     patch: Partial<Pick<Session, 'pinned' | 'archived' | 'title' | 'modelId' | 'approvalMode'>> & {
       reviewModelId?: string | null;
       effort?: Effort | null;
+      /** Pins one of the chat's messages, or takes its pin off. */
+      pin?: { itemId: string; pinned: boolean };
     },
   ) {
     const context = this.context;

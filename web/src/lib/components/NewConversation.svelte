@@ -119,14 +119,12 @@
           effort={!!selected?.effort}
           bind:effortChoice={() => effortSetting.value, (choice) => effortSetting.set(choice)}
           disabled={sending || !!pending}
+          loading={!workspace.ready}
         />
       {/snippet}
       {#snippet place()}
-        {#if projects.length}<PlacePicker
-            {projects}
-            bind:value={project}
-            disabled={sending || !!pending}
-          />{/if}
+        <!-- Always shown: with no projects yet, it says the chat runs in the cloud. -->
+        <PlacePicker {projects} bind:value={project} disabled={sending || !!pending} />
       {/snippet}
     </Composer>
     {#if error || workspace.error}<p class="error-banner" role="alert">

@@ -8,6 +8,7 @@
   import { Conversation } from '#lib/conversation.svelte.ts';
   import { delayed } from '#lib/delayed.svelte.ts';
   import Timeline from '#lib/components/Timeline.svelte';
+  import PinnedBar from '#lib/components/PinnedBar.svelte';
   import Composer from '#lib/components/Composer.svelte';
   import ModelPicker from '#lib/components/ModelPicker.svelte';
   import PlacePicker from '#lib/components/PlacePicker.svelte';
@@ -33,6 +34,11 @@
   import { chatBackgrounds } from '#lib/chat-backgrounds.svelte.ts';
   /** The message being edited in the timeline (Up in an empty message box opens the last one). */
   let editing = $state<string>();
+  /** A pinned message to go to; `at` changes each time, so the same one can be gone to again. */
+  let jump = $state<{ id: string; at: number }>();
+  $effect(() => {
+    if (page.params.id) jump = undefined;
+  });
   const workspace = useWorkspace();
   const conversation = new Conversation();
   const terminals = provideTerminals(new ChatTerminals());
@@ -126,6 +132,16 @@
       if (!id) return;
       await workspace.refreshChats();
       await goto(resolve('/sessions/[id]', { id }));
+    },
+    get pinned() {
+      return new Set(conversation.session?.pins?.map((pin) => pin.id));
+    },
+    pin: async (itemId, pinned) => {
+      const id = conversation.session?.id;
+      if (!id) return;
+      await workspace.setPreferences(id, { pin: { itemId, pinned } }).catch((error) => {
+        conversation.error = error instanceof Error ? error.message : 'The pin was not saved.';
+      });
     },
   };
   const chatTokens = $derived(
@@ -258,6 +274,11 @@
           onclick={() => chatPanel.set(!chatPanel.open)}><PanelRight size={18} /></button
         >
       </header>
+      {#if session.pins?.length}<PinnedBar
+          pins={session.pins}
+          jump={(id) => (jump = { id, at: Date.now() })}
+          unpin={(id) => actions.pin(id, false)}
+        />{/if}
       {#if conversation.error}<div class="error-banner" role="alert">{conversation.error}</div>{/if}
       <!-- Each chat starts drawn from its latest messages. -->
       {#key session.id}<Timeline
@@ -269,7 +290,8 @@
           {decide}
           bind:editing
           running={session.status === 'running' || session.status === 'awaiting_approval'}
-          focus={page.url.searchParams.get('item') ?? undefined}
+          focus={jump?.id ?? page.url.searchParams.get('item') ?? undefined}
+          focusAt={jump?.at}
         />{/key}
       <TerminalDrawer />
       {#key session.id}<Composer
@@ -326,8 +348,9 @@
               />{/if}
           {/snippet}
           {#snippet controls()}
-            {#if models.length}<ModelPicker
+            {#if models.length || !workspace.ready}<ModelPicker
                 {models}
+                loading={!workspace.ready}
                 bind:value={() => chosen, pickModel}
                 effort={!!model?.effort}
                 bind:effortChoice={
@@ -337,11 +360,11 @@
               />{:else}<span>Unavailable model</span>{/if}
           {/snippet}
           {#snippet place()}
-            {#if projects.length || project}<PlacePicker
-                {projects}
-                bind:value={() => project, (id) => void pickPlace(id)}
-                disabled={conversation.sending}
-              />{/if}
+            <PlacePicker
+              {projects}
+              bind:value={() => project, (id) => void pickPlace(id)}
+              disabled={conversation.sending}
+            />
           {/snippet}
         </Composer>{/key}
     </div>

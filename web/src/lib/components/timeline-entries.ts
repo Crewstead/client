@@ -29,7 +29,7 @@ export type TimelineEntry =
       since?: string;
       tokensPerSecond?: number;
       /** A finished turn: its last item and its answer's text, for copying, retrying and forking. */
-      turn?: { lastId: string; answer: string };
+      turn?: { lastId: string; answer: string; pinId?: string };
     };
 
 // Reads, and commands that only read (ls, grep…), fold together; they never ask for approval.
@@ -122,6 +122,7 @@ export function timelineEntries(items: TimelineItem[], running: boolean): Timeli
                   .filter((item) => item.role === 'assistant' && item.text)
                   .map((item) => item.text)
                   .join('\n\n'),
+                pinId: turn.findLast((item) => item.role === 'assistant' && item.text.trim())?.id,
               },
             }
           : {}),
