@@ -1,4 +1,20 @@
-/* Settings → Browser in the desktop app: importing chosen sites' sign-ins from another browser. */
+/* Settings → Browser in the desktop app: its sites, and importing chosen sites' sign-ins from another browser. */
+/* The sites it keeps: one line each, in a list that scrolls instead of filling the page. */
+.site-kept > ul {
+  max-height: 336px;
+  overflow-y: auto;
+}
+.settings-card.site-kept > ul > li {
+  min-height: 0;
+  padding-block: 6px;
+}
+.site-kept .row-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .site-import {
   display: grid;
   gap: var(--space-3);
@@ -19,8 +35,10 @@
   max-height: 280px;
   border-color: var(--line);
 }
-/* Its rows pad themselves (.choose-row), not as the card's other lists do. */
+/* Its rows are the label inside, full width; not the card's padded flex rows. */
 .settings-card.site-import > .site-import-list > li {
+  display: block;
+  min-height: 0;
   padding: 0;
 }
 .settings-card.site-import > .site-import-list > li.provider-empty {

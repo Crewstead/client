@@ -6,6 +6,7 @@
   import NewPassword from '#lib/auth/NewPassword.svelte';
   import AccountDialog from '#lib/auth/AccountDialog.svelte';
   import AppShell from '#lib/components/AppShell.svelte';
+  import { reloadWhenStale } from '#lib/stale-build.ts';
   import '@crewstead/ui/typography.css';
   import '@crewstead/ui/tokens.css';
   import '@crewstead/ui/base.css';
@@ -20,7 +21,11 @@
     void auth.initialize();
     const expire = () => auth.expire();
     window.addEventListener('hub-auth-expired', expire);
-    return () => window.removeEventListener('hub-auth-expired', expire);
+    const stopWatching = reloadWhenStale();
+    return () => {
+      window.removeEventListener('hub-auth-expired', expire);
+      stopWatching();
+    };
   });
 </script>
 

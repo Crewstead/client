@@ -86,15 +86,13 @@
 
 <section class="settings-section" aria-label="Sites in the app browser">
   <SettingsHeading title="Sites it keeps data for" />
-  <div class="settings-card setting-lines">
+  <div class="settings-card setting-lines site-kept">
     {#if !kept}<LoadingRows label="Loading sites" />{/if}
     <ul>
       {#each kept ?? [] as entry (entry.site)}
         <li aria-label={entry.site}>
-          <span class="project-text">
-            <span class="row-name">{entry.site}</span>
-            <span class="row-status">{plural(entry.cookies)}</span>
-          </span>
+          <span class="row-name">{entry.site}</span>
+          <span class="row-status">{plural(entry.cookies)}</span>
           <button class="button subtle small" onclick={() => remove(entry.site)}>Remove</button>
         </li>
       {:else}

@@ -41,6 +41,8 @@
     {#await import('./WalkViewer.svelte') then loaded}
       {@const Viewer = loaded.default}
       <Viewer {data} store="walk:{item.id}" close={() => (open = false)} />
+    {:catch}
+      <p class="error-banner" role="alert">The viewer did not load.</p>
     {/await}
   {:else if open}
     <p class="error-banner">This walkthrough cannot be read.</p>
