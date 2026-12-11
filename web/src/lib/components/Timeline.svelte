@@ -10,6 +10,8 @@
     type TimelineItem,
   } from '@crewstead/core/protocol';
   import Markdown from '#lib/markdown/Markdown.svelte';
+  import { marked, markMentions } from '#lib/mentions.ts';
+  import { useMentions } from '#lib/mention-list.svelte.ts';
   import ToolRow from './ToolRow.svelte';
   import QuestionCard from './QuestionCard.svelte';
   import QuestionNudge from './QuestionNudge.svelte';
@@ -28,6 +30,7 @@
   import TurnActions from './versions/TurnActions.svelte';
   import type { ChatActions, Versions } from './versions/chat-actions.ts';
   import '@crewstead/ui/message-actions.css';
+  import '@crewstead/ui/mentions.css';
   import '@crewstead/ui/scheduled-run.css';
   let {
     items,
@@ -57,6 +60,7 @@
     /** Loads earlier messages: `count` of them, or all. */
     loadEarlier?: (count?: number) => Promise<void>;
   } = $props();
+  const mentions = useMentions();
   // The chat shown, where its owner may change it (a module's card can then act on it).
   const chat = $derived(actions ? page.params.id : undefined);
   let viewport = $state<HTMLDivElement>()!;
@@ -361,7 +365,11 @@
                   {#if item.text}<div class="message-text markdown">
                       <Markdown text={item.text} item={item.id} />
                     </div>{/if}
-                {:else if item.text}<div class="message-text">{item.text}</div>{/if}
+                {:else if item.text}<!-- Known @mentions (skills…) show as marks; the text is escaped. -->
+                  <div
+                    class="message-text"
+                    use:marked={markMentions(item.text, mentions.names)}
+                  ></div>{/if}
                 {#if item.status === 'interrupted'}<small class="muted-text">Stopped</small
                   >{/if}{#if item.result}<div class="error-banner" role="alert">
                     {item.result}

@@ -9,12 +9,11 @@
   import CommandMenu from './CommandMenu.svelte';
   import AttachmentTray from './attachments/AttachmentTray.svelte';
   import { matchCommand, suggestCommands, type Command } from '#lib/commands.ts';
-  import { insertMention, mentionAt } from '#lib/mentions.ts';
-  import { activeModules, mentionsFor } from '#lib/modules/registry.ts';
-  import type { Mention } from '#lib/modules/types.ts';
-  import { useWorkspace } from '#lib/workspace.svelte.ts';
+  import { insertMention, marked, markMentions, mentionAt } from '#lib/mentions.ts';
+  import { useMentions } from '#lib/mention-list.svelte.ts';
   import { PendingFiles } from '#lib/pending-files.svelte.ts';
   import '@crewstead/ui/composer.css';
+  import '@crewstead/ui/mentions.css';
   import '@crewstead/ui/composer-tabs.css';
   let {
     draftKey,
@@ -115,23 +114,21 @@
   let dismissed = $state('');
   const suggestions = $derived(text === dismissed ? [] : suggestCommands(text, commands));
   // "@name" anywhere in the message mentions something modules offer, e.g. a skill.
-  const workspace = useWorkspace();
-  const sources = $derived(activeModules(workspace.catalog?.modules));
-  const sourceKey = $derived(sources.map((module) => module.id).join());
-  let mentions = $state<Mention[]>([]);
+  const mentions = useMentions();
   let caret = $state(0);
+  // Known mentions are marked on a layer under the text, which scrolls with it.
+  const highlighted = $derived(markMentions(text, mentions.names));
+  let marks = $state<HTMLDivElement>();
   $effect(() => {
-    void sourceKey;
-    let live = true;
-    void mentionsFor(sources).then((list) => live && (mentions = list));
-    return () => void (live = false);
+    void highlighted;
+    if (marks && input) marks.scrollTop = input.scrollTop;
   });
   const mention = $derived(text === dismissed ? undefined : mentionAt(text, caret));
   const options: Command[] = $derived(
     suggestions.length
       ? suggestions
       : mention
-        ? mentions.filter((entry) => entry.name.startsWith(mention.query)).slice(0, 8)
+        ? mentions.list.filter((entry) => entry.name.startsWith(mention.query)).slice(0, 8)
         : [],
   );
   $effect(() => {
@@ -290,23 +287,32 @@
       <!-- The reply's steps and waiting messages: the top of the box, under its tabs. -->
       {#if above}<div class="composer-above">{@render above()}</div>{/if}
       {#if pending.files.length}<AttachmentTray {pending} />{/if}
-      <label class="sr-only" for="message">Message</label><textarea
-        id="message"
-        role="combobox"
-        aria-expanded={options.length > 0}
-        aria-controls={menuId}
-        aria-autocomplete="list"
-        aria-activedescendant={options.length ? `${menuId}-${options[active]?.name}` : undefined}
-        bind:this={input}
-        bind:value={text}
-        onkeydown={keydown}
-        oninput={track}
-        onkeyup={track}
-        onclick={track}
-        onpaste={paste}
-        rows="1"
-        maxlength="8000"
-        placeholder={enabled ? 'Ask anything, or describe a task…' : unavailable}></textarea>
+      <label class="sr-only" for="message">Message</label>
+      <div class="composer-field">
+        {#if highlighted.includes('<mark')}<div
+            class="mention-marks"
+            aria-hidden="true"
+            bind:this={marks}
+            use:marked={highlighted}
+          ></div>{/if}<textarea
+          id="message"
+          role="combobox"
+          aria-expanded={options.length > 0}
+          aria-controls={menuId}
+          aria-autocomplete="list"
+          aria-activedescendant={options.length ? `${menuId}-${options[active]?.name}` : undefined}
+          bind:this={input}
+          bind:value={text}
+          onkeydown={keydown}
+          oninput={track}
+          onkeyup={track}
+          onclick={track}
+          onpaste={paste}
+          rows="1"
+          maxlength="8000"
+          onscroll={() => marks && input && (marks.scrollTop = input.scrollTop)}
+          placeholder={enabled ? 'Ask anything, or describe a task…' : unavailable}></textarea>
+      </div>
       <div class="composer-toolbar">
         <div class="composer-model">
           <input

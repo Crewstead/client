@@ -15,7 +15,7 @@ const bridge = () =>
 /** Whether this window is the desktop app, which can show its own browser's tabs in place. */
 export const canEmbed = () => !!bridge();
 
-/** How often the place is checked again, as the model may switch to another tab meanwhile. */
+/** How often the tab is asked for again, as the model may switch to another tab meanwhile. */
 const RECHECK_MS = 1_500;
 
 /**
@@ -59,21 +59,27 @@ export function embedTab(
       }
     }
   }
-  const resize = new ResizeObserver(() => void place());
-  resize.observe(node);
+  // The spot is read every frame, so the tab moves with it at once: also when something above it
+  // grows or shrinks, which neither resizes it nor scrolls. The app is asked only when it moved.
+  let spot = '';
+  let frame = 0;
+  const follow = () => {
+    const box = node.getBoundingClientRect();
+    const now = `${box.left} ${box.top} ${box.width} ${box.height}`;
+    if (now !== spot) {
+      spot = now;
+      void place();
+    }
+    frame = requestAnimationFrame(follow);
+  };
   const dialogs = new MutationObserver(() => void place());
   dialogs.observe(document.body, { subtree: true, attributes: true, attributeFilter: ['open'] });
-  const moved = () => void place();
-  addEventListener('resize', moved);
-  addEventListener('scroll', moved, true);
-  const timer = setInterval(moved, RECHECK_MS);
-  void place();
+  const timer = setInterval(() => void place(), RECHECK_MS);
+  follow();
   return () => {
     stopped = true;
-    resize.disconnect();
+    cancelAnimationFrame(frame);
     dialogs.disconnect();
-    removeEventListener('resize', moved);
-    removeEventListener('scroll', moved, true);
     clearInterval(timer);
     void panel.hide();
   };
