@@ -2,7 +2,7 @@
   import { closeOutside } from '#lib/close-outside.ts';
   import { Search } from '@lucide/svelte';
   import type { Model } from '@crewstead/core/protocol';
-  import { efforts, type EffortChoice } from '#lib/effort.svelte.ts';
+  import { effortsFor, type EffortChoice } from '#lib/effort.svelte.ts';
   import '@crewstead/ui/dialogs.css';
   import '@crewstead/ui/search.css';
   import '@crewstead/ui/place-dialog.css';
@@ -121,7 +121,7 @@
   {#if effort}
     <div class="model-effort" role="group" aria-label="Effort">
       <span>Effort</span>
-      {#each efforts as option (option.value)}
+      {#each effortsFor(models.find((model) => model.id === value)) as option (option.value)}
         <button
           type="button"
           aria-pressed={effortChoice === option.value}

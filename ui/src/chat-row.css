@@ -70,6 +70,11 @@
 .pin-marker + .fold-marker {
   margin-left: 2px;
 }
+/* A state dot after the pin or the arrow sits beside them: two auto margins would split the space.
+   Hovering hides them, and the dot goes back to the end. */
+.chat-row:not(:hover, :focus-within) :is(.pin-marker, .fold-marker) ~ .chat-state {
+  margin-left: 4px;
+}
 .chat-row:hover .fold-marker,
 .chat-row:focus-within .fold-marker {
   display: none;

@@ -1,7 +1,7 @@
 <script lang="ts">
   import { ChevronDown } from '@lucide/svelte';
   import type { Model } from '@crewstead/core/protocol';
-  import { efforts, type EffortChoice } from '#lib/effort.svelte.ts';
+  import { effortsFor, type EffortChoice } from '#lib/effort.svelte.ts';
   import ModelDialog from './ModelDialog.svelte';
   import '@crewstead/ui/model-picker.css';
   import '@crewstead/ui/place-dialog.css';
@@ -20,11 +20,13 @@
     /** The effort picked: the chat's own, or for a new chat the one picked last. */
     effortChoice?: EffortChoice;
   } = $props();
-  const label = $derived(models.find((model) => model.id === value)?.label);
-  const effortLabel = $derived(efforts.find((option) => option.value === effortChoice)!);
+  const model = $derived(models.find((model) => model.id === value));
+  const label = $derived(model?.label);
+  // A level this model does not offer (Max on GPT) is not shown: the model gets its nearest.
+  const effortLabel = $derived(effortsFor(model).find((option) => option.value === effortChoice));
   // Like Claude desktop, a non-default effort shows next to the model's name.
   const summary = $derived(
-    effort && effortChoice !== 'auto' ? `${label} · ${effortLabel.label}` : label,
+    effort && effortChoice !== 'auto' && effortLabel ? `${label} · ${effortLabel.label}` : label,
   );
   let open = $state(false);
   let trigger = $state<HTMLButtonElement>();

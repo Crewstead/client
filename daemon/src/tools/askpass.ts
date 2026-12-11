@@ -4,6 +4,7 @@ import { createServer, type Server, type Socket } from 'node:net';
 import { tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
 import { randomBytes } from 'node:crypto';
+import { sudoWrapper } from './sudo-wrapper.ts';
 
 /** Asks the owner for the password sudo wants; null when they decline or the command ends. */
 export type AskPassword = (text: string, signal: AbortSignal) => Promise<string | null>;
@@ -30,8 +31,9 @@ const quote = (text: string) => `'${text.replaceAll("'", `'\\''`)}'`;
 /**
  * sudo in approved whole-computer commands: a `sudo` first on their PATH runs the real one with
  * `-A -k`, so every sudo asks (no reuse of an earlier password) through SUDO_ASKPASS, which asks the
- * owner in the app. Only a helper that sudo itself started gets the answer: the asker's parent must be
- * a sudo process running as root, and two askers claiming one process cancel the question.
+ * owner in the app, even when the command says `-n` (sudo-wrapper.ts). Only a helper that sudo
+ * itself started gets the answer: the asker's parent must be a sudo process running as root, and two
+ * askers claiming one process cancel the question.
  */
 export class Askpass {
   private sessions = new Map<string, AskPassword>();
@@ -56,9 +58,7 @@ export class Askpass {
     await writeFile(join(folder, 'askpass.mjs'), HELPER(socket));
     const helper = `#!/bin/sh\nELECTRON_RUN_AS_NODE=1 exec ${quote(process.execPath)} ${quote(join(folder, 'askpass.mjs'))} "$@"\n`;
     await writeFile(join(folder, 'askpass'), helper, { mode: 0o700 });
-    await writeFile(join(folder, 'bin', 'sudo'), `#!/bin/sh\nexec ${quote(sudo)} -A -k "$@"\n`, {
-      mode: 0o700,
-    });
+    await writeFile(join(folder, 'bin', 'sudo'), sudoWrapper(sudo), { mode: 0o700 });
     const askpass: Askpass = new Askpass(
       folder,
       createServer((link) => askpass.answer(link)),

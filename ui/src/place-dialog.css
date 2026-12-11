@@ -130,6 +130,8 @@
 .model-effort {
   display: flex;
   flex-wrap: wrap;
+  /* On a narrow screen the levels that wrap stay under the others, at the right. */
+  justify-content: flex-end;
   align-items: center;
   gap: 6px;
   padding: 10px 14px;
