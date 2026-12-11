@@ -1,0 +1,29 @@
+/*
+ * "@name" mentions that name something (a skill…): marked in sent messages, and in the message box on
+ * a layer under its transparent text (Composer.svelte), so the box itself stays a plain textarea.
+ */
+mark.mention {
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--chart-2) 24%, transparent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--chart-2) 24%, transparent);
+  color: inherit;
+}
+.composer-field {
+  position: relative;
+}
+.composer-field textarea {
+  position: relative;
+}
+/* The same box and type as the textarea (composer.css), so each mark lies under its words. */
+.mention-marks {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  padding: 14px 16px 2px;
+  font-size: 15px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  color: transparent;
+  pointer-events: none;
+}
