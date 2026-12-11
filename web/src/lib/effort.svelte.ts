@@ -1,4 +1,4 @@
-import type { Effort } from '@crewstead/core/protocol';
+import { DEFAULT_EFFORTS, type Effort, type Model } from '@crewstead/core/protocol';
 
 const KEY = 'crewstead-effort';
 export type EffortChoice = Effort | 'auto';
@@ -8,8 +8,16 @@ export const efforts: Array<{ value: EffortChoice; label: string }> = [
   { value: 'low', label: 'Low' },
   { value: 'medium', label: 'Medium' },
   { value: 'high', label: 'High' },
+  { value: 'xhigh', label: 'Extra high' },
+  { value: 'max', label: 'Max' },
 ];
 const choices = efforts.map((option) => option.value);
+
+/** The choices a model offers: Auto and its own levels (Claude's go above high, without off). */
+export const effortsFor = (model: Model | undefined) => {
+  const levels: EffortChoice[] = ['auto', ...(model?.efforts ?? DEFAULT_EFFORTS)];
+  return efforts.filter((option) => levels.includes(option.value));
+};
 
 function saved(): EffortChoice {
   try {
