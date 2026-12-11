@@ -1,3 +1,5 @@
+import type { ChatBranch, TimelineItem } from '@crewstead/core/protocol';
+
 /** What the owner can do with a chat's prompts and answers, from the timeline. */
 export interface ChatActions {
   /** Nothing can be sent now: a reply is running, or the chat is not connected. */
@@ -10,6 +12,10 @@ export interface ChatActions {
   fork(itemId: string): Promise<void>;
   /** Sends the owner's answers to the model's questions, as their next message. */
   answer(text: string): Promise<boolean>;
+  /** The messages pinned to the chat's top. */
+  pinned: ReadonlySet<string>;
+  /** Pins a message to the chat's top, or takes its pin off. */
+  pin(itemId: string, pinned: boolean): Promise<void>;
 }
 
 /** Where a prompt's versions are kept, which is shown, and how many there are. */
@@ -17,6 +23,18 @@ export interface Versions {
   anchor: string;
   active: number;
   count: number;
+}
+
+/** Each prompt that has versions: the first prompt after where they are kept (notices come first). */
+export function promptVersions(items: TimelineItem[], branches?: Record<string, ChatBranch>) {
+  const found: Record<string, Versions> = {};
+  for (const [anchor, branch] of Object.entries(branches ?? {})) {
+    const start = anchor ? items.findIndex((item) => item.id === anchor) + 1 : 0;
+    if (branch.versions.length < 2 || (anchor && !start)) continue;
+    const prompt = items.find((item, at) => at >= start && item.role === 'user');
+    if (prompt) found[prompt.id] = { anchor, active: branch.active, count: branch.versions.length };
+  }
+  return found;
 }
 
 /** Copies text; also on plain-HTTP addresses, where the clipboard API is missing. */

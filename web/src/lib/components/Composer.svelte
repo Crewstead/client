@@ -26,7 +26,8 @@
     controls,
     place,
     modelLabel = 'Test model',
-    unavailable = 'Turn on test replies in Settings to continue.',
+    /** The prompt box's hint while no model can be used here; the chat page names why. */
+    unavailable = 'Ask anything, or describe a task…',
     context,
     usage,
     editLast,

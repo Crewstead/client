@@ -1,0 +1,62 @@
+/* The chat's pinned messages, under its heading: one shows, a click goes to it. */
+.pinned-bar {
+  border-bottom: 1px solid var(--line-subtle);
+}
+.pinned-inner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 800px;
+  margin: auto;
+  padding: 6px 28px 6px 32px;
+}
+/* One mark per pin, the shown one lit; with many they get thin. */
+.pinned-marks {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  align-self: stretch;
+  width: 2px;
+  padding: 3px 0;
+}
+.pinned-marks > i {
+  flex: 1;
+  min-height: 1px;
+  border-radius: 1px;
+  background: var(--line);
+}
+.pinned-marks > i.current {
+  background: var(--accent);
+}
+.pinned-text {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-sm);
+  text-align: left;
+  cursor: pointer;
+}
+.pinned-text small {
+  color: var(--accent);
+  font-size: var(--text-xs);
+  font-weight: 550;
+}
+.pinned-text span {
+  overflow: hidden;
+  color: var(--muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pinned-text:hover span {
+  color: var(--text);
+}
+@media (max-width: 700px) {
+  .pinned-inner {
+    padding: 6px 12px 6px 16px;
+  }
+}

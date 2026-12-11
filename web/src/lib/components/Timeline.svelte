@@ -28,7 +28,7 @@
   import PromptActions from './versions/PromptActions.svelte';
   import PromptEditor from './versions/PromptEditor.svelte';
   import TurnActions from './versions/TurnActions.svelte';
-  import type { ChatActions, Versions } from './versions/chat-actions.ts';
+  import { promptVersions, type ChatActions } from './versions/chat-actions.ts';
   import '@crewstead/ui/message-actions.css';
   import '@crewstead/ui/mentions.css';
   import '@crewstead/ui/scheduled-run.css';
@@ -39,6 +39,7 @@
     decide,
     running = false,
     focus,
+    focusAt,
     editing = $bindable(),
     earlier = 0,
     loadEarlier,
@@ -52,6 +53,8 @@
     running?: boolean;
     /** A message to scroll to and mark once, e.g. one a search found. */
     focus?: string | undefined;
+    /** Changes to scroll to `focus` again (a pinned message, picked once more). */
+    focusAt?: number | undefined;
     decide: (id: string, decision: 'approve' | 'reject' | 'approve-all') => Promise<boolean>;
     /** The prompt being edited. */
     editing?: string | undefined;
@@ -112,18 +115,7 @@
     );
     if (at >= 0 && entries.length - at > drawn) drawn = entries.length - at + 5;
   });
-  // Each prompt that has versions: the first prompt after where they are kept (notices come first).
-  const versions = $derived.by(() => {
-    const found: Record<string, Versions> = {};
-    for (const [anchor, branch] of Object.entries(branches ?? {})) {
-      const start = anchor ? items.findIndex((item) => item.id === anchor) + 1 : 0;
-      if (branch.versions.length < 2 || (anchor && !start)) continue;
-      const prompt = items.find((item, at) => at >= start && item.role === 'user');
-      if (prompt)
-        found[prompt.id] = { anchor, active: branch.active, count: branch.versions.length };
-    }
-    return found;
-  });
+  const versions = $derived(promptVersions(items, branches));
   const lastTurn = $derived(items.at(-1)?.id);
   // The model's questions waiting for the owner: the chat's latest item, while nothing runs.
   const waiting = $derived.by(() => {
@@ -162,8 +154,9 @@
   // Shows the message asked for once it is drawn, instead of the newest messages.
   let focused = '';
   $effect(() => {
-    if (!focus || focused === focus || !items.some((item) => item.id === focus)) return;
-    focused = focus;
+    const key = `${focus}:${focusAt ?? ''}`;
+    if (!focus || focused === key || !items.some((item) => item.id === focus)) return;
+    focused = key;
     nearBottom = false;
     setTimeout(() => {
       const node = viewport?.querySelector<HTMLElement>(`[data-item-id="${CSS.escape(focus)}"]`);
@@ -244,7 +237,12 @@
               {...entry.ms !== undefined ? { ms: entry.ms } : {}}
               {...entry.tokensPerSecond ? { speed: entry.tokensPerSecond } : {}}
             />
-            <TurnActions text={entry.turn.answer} lastId={entry.turn.lastId} {actions} />
+            <TurnActions
+              text={entry.turn.answer}
+              lastId={entry.turn.lastId}
+              pinId={entry.turn.pinId}
+              {actions}
+            />
           </div>
         {:else}<WorkedFor
             {...entry.ms !== undefined ? { ms: entry.ms } : {}}

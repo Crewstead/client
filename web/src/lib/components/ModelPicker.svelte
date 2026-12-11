@@ -11,6 +11,7 @@
     disabled = false,
     effort = false,
     effortChoice = $bindable('auto'),
+    loading = false,
   }: {
     models: Model[];
     value: string;
@@ -19,6 +20,8 @@
     effort?: boolean;
     /** The effort picked: the chat's own, or for a new chat the one picked last. */
     effortChoice?: EffortChoice;
+    /** The workspace's models have not arrived yet. */
+    loading?: boolean;
   } = $props();
   const model = $derived(models.find((model) => model.id === value));
   const label = $derived(model?.label);
@@ -33,7 +36,9 @@
 </script>
 
 <!-- While a message sends it stays as it is, only not clickable, so nothing in the box jumps. -->
-{#if models.length > 1 || effort}
+{#if loading && !models.length}
+  <span class="model-label loading" role="status">Loading models…</span>
+{:else if models.length > 1 || effort}
   <button
     type="button"
     bind:this={trigger}

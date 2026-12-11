@@ -20,6 +20,10 @@
   display: inline-block;
   padding: 6px 4px;
 }
+/* Before the workspace's models arrive. */
+.model-label.loading {
+  color: var(--faint);
+}
 .approval-picker.mode-auto > summary {
   color: var(--text);
 }
