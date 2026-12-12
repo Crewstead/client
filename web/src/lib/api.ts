@@ -93,3 +93,10 @@ export const getEarlier = (id: string, context: ContextId, before: string, limit
     `${scoped(`/sessions/${id}/earlier`, context)}&before=${encodeURIComponent(before)}` +
       (limit ? `&limit=${limit}` : ''),
   );
+
+/** The size at which `modelId` has chats summarized (`/autocompact`); null for the usual. */
+export const setAutocompact = (context: ContextId, modelId: string, tokens: number | null) =>
+  request<{ label: string }>('/autocompact', {
+    method: 'PUT',
+    body: JSON.stringify({ context, modelId, tokens }),
+  });
