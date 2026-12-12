@@ -84,7 +84,7 @@
   margin: 0 0 32px;
 }
 /* A reply's text and the tools it then uses read as one step. */
-.message:not(.user-message):has(+ .tool-row) {
+.message:not(.user-message):has(+ :is(.tool-row, .tool-lines)) {
   margin-bottom: 14px;
 }
 .message-content {

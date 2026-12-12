@@ -13,15 +13,18 @@
   import { marked, markMentions } from '#lib/mentions.ts';
   import { useMentions } from '#lib/mention-list.svelte.ts';
   import ToolRow from './ToolRow.svelte';
+  import ToolLines from './ToolLines.svelte';
   import QuestionCard from './QuestionCard.svelte';
   import QuestionNudge from './QuestionNudge.svelte';
   import { QuestionDraft } from './question-draft.svelte.ts';
   import Attachments from './attachments/Attachments.svelte';
-  import ExploredGroup from './ExploredGroup.svelte';
   import ChangedFiles from './ChangedFiles.svelte';
   import PlanSteps from './PlanSteps.svelte';
   import WorkedFor from './WorkedFor.svelte';
   import { timelineEntries } from './timeline-entries.ts';
+  import { entryId, holds, joinLines } from './timeline-lines.ts';
+  import { useWorkspace } from '#lib/workspace.svelte.ts';
+  import { activeModules, toolViewFor } from '#lib/modules/registry.ts';
   import { watchReport } from './watch-report.ts';
   import WatchNotice from './WatchNotice.svelte';
   import NoticeDivider from './NoticeDivider.svelte';
@@ -71,7 +74,14 @@
   // hundreds of replies at once took seconds. Past the loaded messages, earlier ones are loaded.
   const FIRST = 40;
   const MORE = 40;
-  const entries = $derived(timelineEntries(items, running));
+  const workspace = useWorkspace();
+  const modules = $derived(activeModules(workspace.catalog?.modules));
+  const entries = $derived(
+    joinLines(
+      timelineEntries(items, running),
+      (item) => item.toolName === QUESTION_TOOL || !!toolViewFor(modules, item.toolName),
+    ),
+  );
   let drawn = $state(FIRST);
   const shown = $derived(entries.length > drawn ? entries.slice(-drawn) : entries);
   let top = $state<HTMLDivElement>();
@@ -108,11 +118,7 @@
   $effect(() => {
     if (!focus) return;
     if (earlier && !items.some((item) => item.id === focus)) void loadEarlier?.();
-    const at = entries.findIndex((entry) =>
-      entry.kind === 'item'
-        ? entry.item.id === focus
-        : entry.kind === 'explored' && entry.items.some((item) => item.id === focus),
-    );
+    const at = entries.findIndex((entry) => holds(entry, focus));
     if (at >= 0 && entries.length - at > drawn) drawn = entries.length - at + 5;
   });
   const versions = $derived(promptVersions(items, branches));
@@ -147,7 +153,8 @@
     if (event.type === 'touchmove' && y > touchY) nearBottom = false;
     touchY = y;
   }
-  function bottom() {
+  /** Also when the owner sends a message, wherever they had scrolled to. */
+  export function bottom() {
     viewport.scrollTop = viewport.scrollHeight;
     nearBottom = true;
   }
@@ -223,10 +230,8 @@
     {#if !items.length}<div class="conversation-welcome">
         <h2>Start a chat</h2>
       </div>{/if}
-    {#each shown as entry (entry.kind === 'item' ? entry.item.id : entry.id)}
-      {#if entry.kind === 'explored'}<div class="tool-row">
-          <ExploredGroup items={entry.items} />
-        </div>
+    {#each shown as entry (entryId(entry))}
+      {#if entry.kind === 'lines'}<ToolLines entries={entry.entries} {chat} {decide} />
       {:else if entry.kind === 'worked'}
         {#if entry.turn && actions}<div
             class="turn-footer"

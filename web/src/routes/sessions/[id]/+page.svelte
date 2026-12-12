@@ -15,7 +15,7 @@
   import ChatTitle from '#lib/components/ChatTitle.svelte';
   import ChatPlace from '#lib/components/ChatPlace.svelte';
   import ChatStats from '#lib/components/ChatStats.svelte';
-  import type { Command } from '#lib/commands.ts';
+  import { chatCommands } from '#lib/commands.ts';
   import { goto } from '$app/navigation';
   import ChatPanel from '#lib/components/panel/ChatPanel.svelte';
   import { chatPanel } from '#lib/chat-panel.svelte.ts';
@@ -92,20 +92,19 @@
   const projects = $derived(workspace.catalog?.projects ?? []);
   let stats = $state<ReturnType<typeof ChatStats>>();
   let composer = $state<ReturnType<typeof Composer>>();
-  const commands: Command[] = [
-    { name: 'compact', hint: 'Summarize earlier messages to free up the model’s context' },
-    { name: 'continue', hint: 'Carry on where the last reply stopped' },
-    { name: 'stats', run: () => stats?.open() },
-    {
-      name: 'rename',
-      args: '<name>',
-      run: async (title) => {
-        if (conversation.session)
-          await workspace.setPreferences(conversation.session.id, { title: title.slice(0, 100) });
-      },
+  let timeline = $state<ReturnType<typeof Timeline>>();
+  /** What was sent, and the reply to it, show at the chat's end. */
+  const shown = <T,>(sent: T) => {
+    timeline?.bottom();
+    return sent;
+  };
+  const commands = chatCommands({
+    stats: () => stats?.open(),
+    newChat: () => goto(resolve('/new')),
+    rename: async (title) => {
+      if (conversation.session) await workspace.setPreferences(conversation.session.id, { title });
     },
-    { name: 'new', run: () => goto(resolve('/new')) },
-  ];
+  });
   /** The model and place picked below, for messages, retries and edits alike. */
   const choices = () => ({
     modelId: chosen,
@@ -124,8 +123,10 @@
       );
     },
     again: (itemId, text) =>
-      conversation.again(itemId, workspace.context, { ...(text ? { text } : {}), ...choices() }),
-    answer: (text) => conversation.send(text, workspace.context, choices()),
+      shown(
+        conversation.again(itemId, workspace.context, { ...(text ? { text } : {}), ...choices() }),
+      ),
+    answer: (text) => shown(conversation.send(text, workspace.context, choices())),
     version: (anchor, version) => conversation.version(anchor, version, workspace.context),
     fork: async (itemId) => {
       const id = await conversation.fork(itemId, workspace.context);
@@ -282,6 +283,7 @@
       {#if conversation.error}<div class="error-banner" role="alert">{conversation.error}</div>{/if}
       <!-- Each chat starts drawn from its latest messages. -->
       {#key session.id}<Timeline
+          bind:this={timeline}
           items={session.items}
           earlier={conversation.earlier}
           loadEarlier={(count) => conversation.loadEarlier(count)}
@@ -315,9 +317,9 @@
           sending={conversation.sending}
           bind:this={composer}
           send={(text, attachments) =>
-            conversation.send(text, workspace.context, { ...choices(), attachments })}
+            shown(conversation.send(text, workspace.context, { ...choices(), attachments }))}
           queue={(text, attachments) =>
-            conversation.queue(text, workspace.context, { ...choices(), attachments })}
+            shown(conversation.queue(text, workspace.context, { ...choices(), attachments }))}
           images={!!model?.images}
           stop={() => conversation.command(`/sessions/${session.id}/stop`, workspace.context)}
           {commands}

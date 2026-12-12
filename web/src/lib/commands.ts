@@ -24,3 +24,18 @@ export function suggestCommands(text: string, commands: readonly Command[]) {
   if (typed === undefined) return [];
   return commands.filter((command) => command.name.startsWith(typed));
 }
+
+/** A chat's commands: the hub's own, and those the chat page runs. */
+export function chatCommands(page: {
+  stats: () => void;
+  rename: (title: string) => Promise<void>;
+  newChat: () => Promise<void>;
+}): Command[] {
+  return [
+    { name: 'compact', hint: 'Summarize earlier messages to free up the model’s context' },
+    { name: 'continue', hint: 'Carry on where the last reply stopped' },
+    { name: 'stats', run: page.stats },
+    { name: 'rename', args: '<name>', run: (title) => page.rename(title.slice(0, 100)) },
+    { name: 'new', run: page.newChat },
+  ];
+}
