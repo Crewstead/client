@@ -60,6 +60,7 @@
     context?: {
       used: number;
       window?: number;
+      compactAt?: number | undefined;
       /** All tokens this chat has used so far, over every model. */
       total?: number;
       /** Opens the chat's statistics. */
@@ -85,11 +86,7 @@
   }
   let text = $state('');
   let failure = $state('');
-  /** What a command reports it did. */
-  let said = $state('');
-  $effect(() => {
-    if (text) said = '';
-  });
+
   let initialized = $state(false);
   let input: HTMLTextAreaElement;
   const pending = new PendingFiles();
@@ -186,14 +183,15 @@
         return;
       }
       failure = '';
-      said = '';
       const original = text;
+      // A command that cannot be done leaves its text in the box.
+      let done: unknown;
       try {
-        said = (await invoked.command.run(invoked.argument)) ?? '';
-      } catch (error) {
-        failure = error instanceof Error ? error.message : String(error);
-        return;
+        done = await invoked.command.run(invoked.argument);
+      } catch {
+        done = false;
       }
+      if (done === false) return;
       if (text === original) text = '';
       return;
     }
@@ -380,7 +378,7 @@
     </form>
   </div>
   {#if failure}<p class="composer-caption failed" role="alert">{failure}</p>
-  {:else if said}<p class="composer-caption" role="status">{said}</p>{/if}
+  {/if}
   {#if hasImages && !images}<p class="composer-caption" role="status">
       This model can’t see images; it gets their names only.
     </p>{/if}

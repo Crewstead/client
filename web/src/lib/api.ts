@@ -32,6 +32,8 @@ export interface Catalog {
     lastModelId?: string;
     /** How the left panel lists chats; the defaults until the owner changes them. */
     listView?: ListView;
+    /** Where the owner's `/autocompact` has a model's chats summarized, in tokens, by model. */
+    autocompact?: Record<string, number>;
   };
 }
 
@@ -93,10 +95,3 @@ export const getEarlier = (id: string, context: ContextId, before: string, limit
     `${scoped(`/sessions/${id}/earlier`, context)}&before=${encodeURIComponent(before)}` +
       (limit ? `&limit=${limit}` : ''),
   );
-
-/** The size at which `modelId` has chats summarized (`/autocompact`); null for the usual. */
-export const setAutocompact = (context: ContextId, modelId: string, tokens: number | null) =>
-  request<{ label: string }>('/autocompact', {
-    method: 'PUT',
-    body: JSON.stringify({ context, modelId, tokens }),
-  });
