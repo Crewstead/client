@@ -104,6 +104,18 @@ export class Workspace {
     void this.setPreferences(id, { effort }).catch(() => {});
   }
 
+  /** Where `modelId` has chats summarized (`/autocompact`), in tokens; null for its usual share. */
+  async autocompact(modelId: string, tokens: number | null) {
+    await request('/autocompact', {
+      method: 'PUT',
+      body: JSON.stringify({ context: this.context, modelId, tokens }),
+    });
+    const preferences = this.catalog?.preferences;
+    if (!preferences) return;
+    const { [modelId]: _old, ...others } = preferences.autocompact ?? {};
+    preferences.autocompact = tokens ? { ...others, [modelId]: tokens } : others;
+  }
+
   async setPreferences(
     id: string,
     patch: Partial<Pick<Session, 'pinned' | 'archived' | 'title' | 'modelId' | 'approvalMode'>> & {

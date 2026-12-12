@@ -16,7 +16,6 @@
   import ChatPlace from '#lib/components/ChatPlace.svelte';
   import ChatStats from '#lib/components/ChatStats.svelte';
   import { chatCommands } from '#lib/commands.ts';
-  import { setAutocompact } from '#lib/api.ts';
   import { goto } from '$app/navigation';
   import ChatPanel from '#lib/components/panel/ChatPanel.svelte';
   import { chatPanel } from '#lib/chat-panel.svelte.ts';
@@ -102,7 +101,7 @@
   const commands = chatCommands({
     stats: () => stats?.open(),
     newChat: () => goto(resolve('/new')),
-    autocompact: (tokens) => setAutocompact(workspace.context, chosen, tokens),
+    autocompact: (tokens) => workspace.autocompact(chosen, tokens),
     rename: async (title) => {
       if (conversation.session) await workspace.setPreferences(conversation.session.id, { title });
     },
@@ -329,6 +328,7 @@
             ? {
                 used: session.contextUsed,
                 ...(model?.contextTokens ? { window: model.contextTokens } : {}),
+                compactAt: workspace.catalog?.preferences.autocompact?.[chosen],
                 total: chatTokens,
                 details: () => stats?.open(),
               }

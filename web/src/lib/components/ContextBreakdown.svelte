@@ -8,7 +8,14 @@
     parts,
     used,
     window: size,
-  }: { parts?: ContextParts; used: number; window: number } = $props();
+    compactAt,
+  }: {
+    parts?: ContextParts;
+    used: number;
+    window: number;
+    compactAt?: number | undefined;
+  } = $props();
+  const summarizes = $derived(compactAt ?? Math.round(size * SUMMARY_SHARE));
   const rows = $derived.by(() => {
     if (!parts) return [];
     return [
@@ -54,18 +61,14 @@
 <section class="context-breakdown" aria-label="What fills the context">
   <p class="context-summary">
     <strong>{compact(used)}</strong> of {compact(size)} used
-    <span
-      >· {percent(used, size)} · summarizes itself at {compact(
-        Math.round(size * SUMMARY_SHARE),
-      )}</span
-    >
+    <span>· {percent(used, size)} · summarizes itself at {compact(summarizes)}</span>
   </p>
   <div class="context-stack" aria-hidden="true">
     {#if rows.length}
       {#each rows as row (row.key)}<i data-part={row.key} style:width={width(row.tokens)}
         ></i>{/each}
     {:else}<i data-part="messages" style:width={width(used)}></i>{/if}
-    <b style:left={`${SUMMARY_SHARE * 100}%`}></b>
+    <b style:left={`${Math.min(1, summarizes / size) * 100}%`}></b>
   </div>
   {#if rows.length}
     <!-- Parts beside the largest pieces, so the panel stays short. -->

@@ -8,8 +8,8 @@ export interface Command {
   hint?: string;
   /** Shown after the name, e.g. "<name>"; the command then needs that text. */
   args?: string;
-  /** May return a line to show under the box, e.g. what it set. */
-  run?: (argument: string) => void | string | Promise<void | string>;
+  /** Returns false, or fails, when it could not be done: its text then stays in the box. */
+  run?: (argument: string) => void | boolean | Promise<void | boolean>;
 }
 
 /** The command a message invokes, with what follows its name. */
@@ -32,7 +32,7 @@ export function chatCommands(page: {
   rename: (title: string) => Promise<void>;
   newChat: () => Promise<void>;
   /** Sets the size at which the chat's model has chats summarized; null for the usual. */
-  autocompact: (tokens: number | null) => Promise<{ label: string }>;
+  autocompact: (tokens: number | null) => Promise<unknown>;
 }): Command[] {
   return [
     { name: 'compact', hint: 'Summarize earlier messages to free up the model’s context' },
@@ -46,14 +46,8 @@ export function chatCommands(page: {
       hint: 'Summarize chats with this model at this size, e.g. 400K; off for the usual',
       run: (size) => {
         const tokens = readTokens(size);
-        if (tokens === undefined) throw new Error('Write a size like 400K or 1M, or off.');
-        return page
-          .autocompact(tokens)
-          .then(({ label }) =>
-            tokens
-              ? `${label} summarizes chats at ${tokens.toLocaleString()} tokens`
-              : `${label} summarizes chats near its limit`,
-          );
+        if (tokens === undefined) return false;
+        return page.autocompact(tokens).then(() => true);
       },
     },
   ];

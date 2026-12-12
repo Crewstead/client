@@ -8,7 +8,16 @@
     window: size = DEFAULT_WINDOW,
     total,
     details,
-  }: { used: number; window?: number; total?: number; details?: () => void } = $props();
+    compactAt,
+  }: {
+    used: number;
+    window?: number;
+    total?: number;
+    details?: () => void;
+    /** Where the owner's `/autocompact` has the chat summarized, when set. */
+    compactAt?: number | undefined;
+  } = $props();
+  const summarizes = $derived(compactAt ?? Math.round(size * SUMMARY_SHARE));
   const share = $derived(Math.min(1, used / size));
   const shown = $derived(percent(used, size));
   const id = $props.id();
@@ -41,13 +50,14 @@
   <span class="context-card" id={`${id}-card`} role="tooltip">
     <strong>Context {shown} full</strong>
     <span class="context-bar" aria-hidden="true"
-      ><i style:width={`${share * 100}%`}></i><b style:left={`${SUMMARY_SHARE * 100}%`}></b></span
+      ><i style:width={`${share * 100}%`}></i><b
+        style:left={`${Math.min(1, summarizes / size) * 100}%`}
+      ></b></span
     >
     <span class="context-row"><span>Used by the last reply</span><span>{compact(used)}</span></span>
     <span class="context-row"><span>Model’s window</span><span>{compact(size)}</span></span>
     <span class="context-row"
-      ><span>Summarizes itself at</span><span>{compact(Math.round(size * SUMMARY_SHARE))}</span
-      ></span
+      ><span>Summarizes itself at</span><span>{compact(summarizes)}</span></span
     >
     {#if total}<span class="context-row"
         ><span>Tokens in this chat</span><span>{compact(total)}</span></span

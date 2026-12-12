@@ -106,6 +106,7 @@
       parts={session.contextParts}
       used={session.contextUsed}
       window={contextWindow ?? 128_000}
+      compactAt={workspace.catalog?.preferences.autocompact?.[session.modelId]}
     />{/if}
   <!-- Four cards: a total each, and what it is made of, one figure a line. -->
   <div class="stats-grid">
