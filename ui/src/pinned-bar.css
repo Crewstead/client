@@ -1,14 +1,16 @@
 /* The chat's pinned messages, under its heading: one shows, a click goes to it. */
 .pinned-bar {
+  /* A shade apart from the heading above, so it reads as the chat's own strip, not the heading's. */
+  background: color-mix(in srgb, var(--surface) 70%, transparent);
+  border-top: 1px solid var(--line-subtle);
   border-bottom: 1px solid var(--line-subtle);
 }
 .pinned-inner {
   display: flex;
   align-items: center;
   gap: 10px;
-  max-width: 800px;
-  margin: auto;
-  padding: 6px 28px 6px 32px;
+  /* From the heading's edges, like the chat's title above it and its buttons on the right. */
+  padding: 6px 28px;
 }
 /* One mark per pin, the shown one lit; with many they get thin. */
 .pinned-marks {
@@ -57,6 +59,6 @@
 }
 @media (max-width: 700px) {
   .pinned-inner {
-    padding: 6px 12px 6px 16px;
+    padding: 6px 16px;
   }
 }
