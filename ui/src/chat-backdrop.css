@@ -50,28 +50,21 @@
   backdrop-filter: blur(16px);
   text-shadow: none;
 }
-/* Tool lines sit on the same surface as replies; lines that follow each other share one. */
-.conversation-main[style*='--backdrop'] .tool-row:has(> :is(.tool-line, .explored)) {
-  margin-inline: -18px;
+/* Tool lines sit on the same surface as replies; lines that follow each other share one: a surface
+   of its own blurs only what is behind it, so separate ones showed seams. */
+.conversation-main[style*='--backdrop'] .tool-lines {
+  margin: 0 -18px 6px;
   padding: 5px 16px;
   border-radius: 14px;
   background: color-mix(in srgb, var(--bg) 80%, transparent);
   backdrop-filter: blur(16px);
   text-shadow: none;
 }
-.conversation-main[style*='--backdrop']
-  .tool-row:has(> :is(.tool-line, .explored)):has(+ .tool-row > :is(.tool-line, .explored)) {
-  margin-bottom: 0;
-  padding-bottom: 1px;
-  border-end-start-radius: 0;
-  border-end-end-radius: 0;
+.conversation-main[style*='--backdrop'] .tool-lines > .tool-row {
+  margin-bottom: 2px;
 }
-.conversation-main[style*='--backdrop']
-  .tool-row:has(> :is(.tool-line, .explored))
-  + .tool-row:has(> :is(.tool-line, .explored)) {
-  padding-top: 1px;
-  border-start-start-radius: 0;
-  border-start-end-radius: 0;
+.conversation-main[style*='--backdrop'] .tool-lines > .tool-row:last-child {
+  margin-bottom: 0;
 }
 /* The prompt box's fade (conversation.css) would paint a band of plain colour across the picture. */
 .conversation-main[style*='--backdrop']:not(:has(.terminal-drawer)) .timeline ~ .composer-area {

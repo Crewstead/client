@@ -13,6 +13,7 @@
   import DiffView from './DiffView.svelte';
   import SudoPassword from './SudoPassword.svelte';
   import ToolLine from './ToolLine.svelte';
+  import { isToolLine } from './timeline-lines.ts';
   import { metaFor } from './tool-meta.ts';
   import { commandSummary, resultSummary } from './tool-result.ts';
   let {
@@ -119,9 +120,7 @@
   }
 </script>
 
-{#if (meta.kind === 'read' && !item.approvalId) || ((meta.kind === 'chat' || meta.kind === 'command') && !asking)}<ToolLine
-    {item}
-  />{:else}<article
+{#if isToolLine(item, asking)}<ToolLine {item} />{:else}<article
     class="tool-card"
     data-status={item.status}
     aria-label={note ? 'Request to write a note' : `Request: ${meta.title}`}
