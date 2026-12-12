@@ -103,9 +103,9 @@
     <span
       >{session.title}{#if meta}<small class="chat-meta">{meta}</small>{/if}</span
     >
-    {#if session.pinned}<Pin size={12} class="pin-marker" aria-label="Pinned" />{/if}
+    {#if session.pinned}<Pin size={14} class="pin-marker" aria-label="Pinned" />{/if}
     {#if fold && !fold.open}<ChevronRight
-        size={13}
+        size={14}
         class="fold-marker"
         aria-label={`${fold.count} side chats hidden`}
       />{/if}

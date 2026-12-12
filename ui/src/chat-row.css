@@ -65,7 +65,7 @@
 .fold-marker {
   flex-shrink: 0;
   margin-left: auto;
-  color: var(--faint);
+  color: var(--muted);
 }
 .pin-marker + .fold-marker {
   margin-left: 2px;

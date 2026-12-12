@@ -14,6 +14,7 @@
   import { useMentions } from '#lib/mention-list.svelte.ts';
   import ToolRow from './ToolRow.svelte';
   import ToolLines from './ToolLines.svelte';
+  import { passWheel, scrollLog } from './timeline-scroll.ts';
   import QuestionCard from './QuestionCard.svelte';
   import QuestionNudge from './QuestionNudge.svelte';
   import { QuestionDraft } from './question-draft.svelte.ts';
@@ -200,7 +201,8 @@
     const watcher = new ResizeObserver(() => nearBottom && follow());
     watcher.observe(content);
     watcher.observe(viewport);
-    return () => watcher.disconnect();
+    const unlog = scrollLog(viewport, content);
+    return () => (watcher.disconnect(), unlog());
   });
 </script>
 
@@ -389,6 +391,9 @@
     {/each}
   </div>
 </div>
-{#if !nearBottom}<button class="jump-button button subtle" onclick={bottom}
+{#if !nearBottom}<button
+    class="jump-button button subtle"
+    onclick={bottom}
+    onwheel={(event) => passWheel(event, viewport, wheel)}
     ><ArrowDown size={14} /> Latest messages</button
   >{/if}
