@@ -358,3 +358,7 @@
 .panel-subagents .chat-state.done {
   background: var(--faint);
 }
+/* Stop, as in the message box: a filled square, red when about to be pressed. */
+.panel-stop:hover {
+  color: var(--danger);
+}
