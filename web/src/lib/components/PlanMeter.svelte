@@ -51,12 +51,12 @@
             >{window.reached ? 'Limit reached' : `${window.used}% used`}</span
           ></span
         >
-        <span class="plan-bar" aria-hidden="true"
+        <span class="plan-usage-bar" aria-hidden="true"
           ><i style:width={`${Math.min(window.used, 100)}%`}></i></span
         >
         {#if window.resets}<small>{window.resets}</small>{/if}
       </span>
     {/each}
-    <small class="plan-note">As of the last reply, {ago(limits.checkedAt, now)}.</small>
+    <small class="plan-checked">As of the last reply, {ago(limits.checkedAt, now)}.</small>
   </span>
 </span>

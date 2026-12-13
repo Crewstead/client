@@ -14,7 +14,7 @@
   import { useMentions } from '#lib/mention-list.svelte.ts';
   import ToolRow from './ToolRow.svelte';
   import ToolLines from './ToolLines.svelte';
-  import { scrollLog } from './timeline-scroll.ts';
+  import { scrollLog, showItem } from './timeline-scroll.ts';
   import QuestionCard from './QuestionCard.svelte';
   import QuestionNudge from './QuestionNudge.svelte';
   import { QuestionDraft } from './question-draft.svelte.ts';
@@ -169,9 +169,7 @@
     setTimeout(() => {
       const node = viewport?.querySelector<HTMLElement>(`[data-item-id="${CSS.escape(focus)}"]`);
       if (!node) return;
-      // A message taller than the view shows from its start; a shorter one in the middle.
-      const tall = node.offsetHeight > viewport.clientHeight * 0.8;
-      node.scrollIntoView({ block: tall ? 'start' : 'center' });
+      showItem(viewport, node);
       // The message's own bubble is marked, not the whole row.
       const marked = node.querySelector<HTMLElement>('.message-content, summary') ?? node;
       marked.classList.add('found-item');

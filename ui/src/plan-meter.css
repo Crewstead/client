@@ -38,7 +38,7 @@
   width: 16px;
 }
 .plan-bars i,
-.plan-bar {
+.plan-usage-bar {
   position: relative;
   display: block;
   overflow: hidden;
@@ -49,18 +49,18 @@
   height: 3px;
 }
 .plan-bars b,
-.plan-bar i {
+.plan-usage-bar i {
   position: absolute;
   inset: 0 auto 0 0;
   border-radius: inherit;
   background: var(--muted);
 }
 .plan-bars .high b,
-.plan-window.high .plan-bar i {
+.plan-window.high .plan-usage-bar i {
   background: var(--amber);
 }
 .plan-bars .full b,
-.plan-window.full .plan-bar i {
+.plan-window.full .plan-usage-bar i {
   background: var(--danger);
 }
 /* Opens above on hover or keyboard focus, and stays open after a tap. */
@@ -107,14 +107,14 @@
 .plan-window.full .plan-row > span:last-child {
   color: var(--danger);
 }
-.plan-bar {
+.plan-usage-bar {
   height: 6px;
   border-radius: 3px;
 }
 .plan-card small {
   color: var(--faint);
 }
-.plan-card .plan-note {
+.plan-card .plan-checked {
   padding-top: 8px;
   border-top: 1px solid var(--line-subtle);
 }

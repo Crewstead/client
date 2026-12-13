@@ -136,24 +136,24 @@
 .plan-dialog-head .dialog-title > svg {
   color: var(--muted);
 }
-.plan-progress {
+.steps-progress {
   display: flex;
   gap: 12px;
   align-items: center;
   margin: 10px 0 14px;
 }
-.plan-progress .plan-count {
+.steps-progress .plan-count {
   margin: 0;
   white-space: nowrap;
 }
-.plan-bar {
+.steps-bar {
   flex: 1;
   height: 4px;
   overflow: hidden;
   border-radius: 2px;
   background: var(--line);
 }
-.plan-bar > span {
+.steps-bar > span {
   display: block;
   height: 100%;
   border-radius: inherit;

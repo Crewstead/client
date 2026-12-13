@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { ChevronRight, Circle, CircleCheck, CircleDot, ListChecks, X } from '@lucide/svelte';
+  import { ChevronRight, Circle, CircleCheck, CircleDot, ListChecks } from '@lucide/svelte';
   import { untrack } from 'svelte';
   import type { PlanStep } from '@crewstead/core/protocol';
   import { closeOutside } from '#lib/close-outside.ts';
@@ -76,13 +76,10 @@
         <h2 id={`${id}-title`} class="dialog-title">
           <ListChecks size={18} aria-hidden="true" />Steps
         </h2>
-        <button class="icon-button" aria-label="Close" onclick={() => (shown = false)}
-          ><X size={16} /></button
-        >
       </header>
-      <div class="plan-progress">
+      <div class="steps-progress">
         <span class="plan-count">{done} of {steps.length} done</span>
-        <div class="plan-bar" aria-hidden="true">
+        <div class="steps-bar" aria-hidden="true">
           <span style:width={`${(done / steps.length) * 100}%`}></span>
         </div>
       </div>
