@@ -19,6 +19,7 @@ import { serveInterface } from './local-interface.ts';
 import { createTray } from './tray.ts';
 import { createWindow, stayOn } from './window.ts';
 import { BrowserTabs } from './browser-tabs.ts';
+import { servePreviews } from './browser-preview.ts';
 import { SiteData } from './site-data/index.ts';
 import { openReturn, PORT } from './oauth-return.ts';
 
@@ -207,6 +208,19 @@ ipcMain.handle('computer-setting', async (event, key: unknown, on: unknown) => {
   }
 });
 
+/**
+ * The tab a chat's browser shows now (its `tab`, else its current one), when that browser is on this
+ * computer: the hub names one "<computer>:<key on that computer>".
+ */
+async function currentTab(key: string, tab: unknown) {
+  const here = readConfig(machineHome())?.machineId;
+  if (!here || !key.startsWith(`${here}:`)) return undefined;
+  const which = { key: key.slice(here.length + 1), tab: typeof tab === 'string' ? tab : undefined };
+  const target = await computer.ask('browser-current', which).catch(() => undefined);
+  return typeof target === 'string' ? target : undefined;
+}
+servePreviews(fromHub, () => tabs, currentTab);
+
 // The Browser panel: the page leaves room for a chat's browser and asks for it there. The service says
 // which tab is that browser's current one, when the browser is on this computer.
 ipcMain.handle('browser-show', async (event, key: unknown, bounds: unknown, tab: unknown) => {
@@ -214,11 +228,7 @@ ipcMain.handle('browser-show', async (event, key: unknown, bounds: unknown, tab:
   const box = bounds as Rectangle;
   if (![box?.x, box?.y, box?.width, box?.height].every((value) => Number.isFinite(value)))
     return false;
-  // The hub names a browser "<computer>:<key on that computer>"; only this computer's are here.
-  const here = readConfig(machineHome())?.machineId;
-  if (!here || !key.startsWith(`${here}:`)) return false;
-  const which = { key: key.slice(here.length + 1), tab: typeof tab === 'string' ? tab : undefined };
-  const target = await computer.ask('browser-current', which).catch(() => undefined);
+  const target = await currentTab(key, tab);
   // The page measures in its own pixels; the window lays views out in its, which zoom changes.
   const zoom = window.webContents.getZoomFactor();
   const scaled = {
@@ -227,7 +237,7 @@ ipcMain.handle('browser-show', async (event, key: unknown, bounds: unknown, tab:
     width: box.width * zoom,
     height: box.height * zoom,
   };
-  return tabs.show(typeof target === 'string' ? target : undefined, scaled);
+  return tabs.show(target, scaled);
 });
 ipcMain.handle('browser-hide', (event) => {
   if (fromHub(event)) void tabs?.show(undefined);

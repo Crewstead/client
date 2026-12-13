@@ -5,7 +5,8 @@
   import { Zoom } from './zoom.svelte.ts';
   import '@crewstead/ui/live-zoom.css';
   import { apiUrl, withAccount } from '#lib/auth/connection.ts';
-  import { canEmbed, embedTab } from '#lib/desktop/browser-panel.ts';
+  import { untrack } from 'svelte';
+  import { canEmbed, embedTab, watchTab } from '#lib/desktop/browser-panel.ts';
   let {
     base,
     sessionKey,
@@ -38,15 +39,19 @@
   // Each frame is decoded off screen and drawn over the last one only when ready, so nothing blinks;
   // a frame that arrives while one is decoding replaces it.
   let decoding = false;
-  let waiting: { data: string; at?: number } | undefined;
+  let waiting: { data: string | Blob; at?: number } | undefined;
   /** How far behind the browser the last drawn frame was, in milliseconds (shown on hover). */
   let behind = $state(0);
-  async function draw(data: string, at?: number) {
+  /** Draws a JPEG, base64 (from the hub) or as it is (from the app). */
+  async function draw(data: string | Blob, at?: number) {
     if (decoding) return void (waiting = { data, at });
     decoding = true;
     try {
       // The browser decodes the JPEG itself, off the main thread.
-      const blob = await (await fetch(`data:image/jpeg;base64,${data}`)).blob();
+      const blob =
+        typeof data === 'string'
+          ? await (await fetch(`data:image/jpeg;base64,${data}`)).blob()
+          : data;
       const bitmap = await createImageBitmap(blob);
       if (canvas) {
         if (canvas.width !== bitmap.width || canvas.height !== bitmap.height) {
@@ -68,24 +73,38 @@
   }
   let cursor = $state<{ x: number; y: number; kind: 'click' | 'type'; seq: number }>();
   let failed = $state(false);
-  // In the desktop app, a browser of this computer is the app's own: its real tab lies over this
-  // spot, and no pictures are streamed. Undefined while the app is asked.
+  // In the desktop app, a browser of this computer is the app's own. The full view lays its real tab
+  // over this spot ('tab'); a preview shows pictures the app sends of it ('picture'), which keep the
+  // rounded frame and take no clicks. Otherwise pictures come from the hub ('hub'). Undefined while the
+  // app is asked.
   let screen = $state<HTMLDivElement>();
   // On a phone the page is small: pinch, double tap or the buttons zoom into it.
   const zoom = new Zoom(
     () => screen,
     () => control,
   );
-  let embedded = $state<boolean | undefined>(canEmbed() ? undefined : false);
+  let via = $state<'tab' | 'picture' | 'hub' | undefined>(canEmbed() ? undefined : 'hub');
+  const embedded = $derived(via === 'tab');
   $effect(() => {
-    if (!screen || embedded === false) return;
-    return embedTab(screen, sessionKey, tab, (on) => (embedded = embedded ?? on));
+    if (!screen || untrack(() => via) === 'hub') return;
+    const found = (on: boolean, kind: 'tab' | 'picture') => (via = via ?? (on ? kind : 'hub'));
+    if (fill) return embedTab(screen, sessionKey, tab, (on) => found(on, 'tab'));
+    return watchTab(
+      sessionKey,
+      tab,
+      screen.clientWidth,
+      (data, width, height) => {
+        if (frame?.width !== width || frame?.height !== height) frame = { width, height };
+        void draw(new Blob([data as Uint8Array<ArrayBuffer>], { type: 'image/jpeg' }));
+      },
+      (on) => found(on, 'picture'),
+    );
   });
   $effect(() => {
-    if (embedded !== undefined) onembedded?.(embedded);
+    if (via !== undefined) onembedded?.(embedded);
   });
   $effect(() => {
-    if (embedded !== false) return;
+    if (via !== 'hub') return;
     const source = new EventSource(
       withAccount(
         apiUrl(`${base}/${encodeURIComponent(sessionKey)}/stream${tab ? `?tab=${tab}` : ''}`),

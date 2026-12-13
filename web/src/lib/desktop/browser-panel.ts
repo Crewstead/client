@@ -6,6 +6,12 @@ interface PanelBridge {
     tab?: string,
   ): Promise<boolean>;
   hide(): Promise<void>;
+  watch(
+    key: string,
+    tab: string | undefined,
+    width: number,
+    frame: (data: Uint8Array, width: number, height: number) => void,
+  ): Promise<(() => void) | undefined>;
 }
 
 const bridge = () =>
@@ -82,5 +88,37 @@ export function embedTab(
     dialogs.disconnect();
     clearInterval(timer);
     void panel.hide();
+  };
+}
+
+/**
+ * A live picture of the app's tab of a browser (`key`, its `tab` or the current one), `width` page
+ * pixels wide, sent by the app straight to this window: for a preview, which stays a picture that
+ * keeps its frame and takes no clicks. `shown` hears false when the browser is on another computer.
+ */
+export function watchTab(
+  key: string,
+  tab: string | undefined,
+  width: number,
+  frame: (data: Uint8Array, width: number, height: number) => void,
+  shown: (on: boolean) => void,
+) {
+  const panel = bridge();
+  if (!panel) return () => {};
+  let stop: (() => void) | undefined;
+  let stopped = false;
+  void panel
+    .watch(key, tab, Math.round(width * devicePixelRatio), frame)
+    .catch(() => undefined)
+    .then((end) => {
+      if (stopped) end?.();
+      else {
+        stop = end;
+        shown(!!end);
+      }
+    });
+  return () => {
+    stopped = true;
+    stop?.();
   };
 }
