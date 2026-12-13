@@ -141,9 +141,11 @@
     pin: async (itemId, pinned) => {
       const id = conversation.session?.id;
       if (!id) return;
-      await workspace.setPreferences(id, { pin: { itemId, pinned } }).catch((error) => {
+      // The hub answers with the chat's pins at once; its event follows once saved.
+      const pins = await workspace.pinMessage(id, itemId, pinned).catch((error) => {
         conversation.error = error instanceof Error ? error.message : 'The pin was not saved.';
       });
+      if (pins && conversation.session?.id === id) conversation.session.pins = pins;
     },
   };
   const chatTokens = $derived(

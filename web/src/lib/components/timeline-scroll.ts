@@ -1,19 +1,4 @@
 /**
- * The wheel over something drawn on top of the chat (its "Latest messages" button) scrolls the chat,
- * as if the button were not there.
- */
-export function passWheel(
-  event: WheelEvent,
-  viewport: HTMLElement,
-  wheel: (e: WheelEvent) => void,
-) {
-  wheel(event);
-  const line = event.deltaMode === WheelEvent.DOM_DELTA_LINE ? 16 : 1;
-  const page = event.deltaMode === WheelEvent.DOM_DELTA_PAGE ? viewport.clientHeight : 1;
-  viewport.scrollBy({ top: event.deltaY * line * page });
-}
-
-/**
  * A diagnostic log for a chat that jumps up and down every frame while it ends in questions: the
  * chat's last few hundred scrolls and size changes, with what the pointer is over. When the scroll
  * turns back and forth six times within a second, or the chat changes size twenty times, they are

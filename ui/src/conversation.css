@@ -80,6 +80,12 @@
      under the box's tab row, where the chat fades out). */
   padding: 24px 32px 48px;
 }
+/* The browser skips drawing chat entries off screen; the last few, which grow and ask, always draw.
+   An entry with focus (an open menu) draws whole too: skipped drawing would clip its menu. */
+.timeline-content > :not(:nth-last-child(-n + 3), :focus-within, :has([aria-expanded='true'])) {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 120px;
+}
 .message {
   margin: 0 0 32px;
 }
@@ -121,12 +127,19 @@
   font-size: 22px;
   font-weight: 500;
 }
+/* Sticks to the chat's bottom edge, above the prompt box's tab row; no height of its own, so showing it
+   moves nothing. */
+.jump-dock {
+  position: sticky;
+  bottom: 43px;
+  z-index: 5;
+  display: flex;
+  justify-content: center;
+  height: 0;
+}
 .jump-button {
   position: absolute;
-  bottom: 180px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 5;
+  bottom: 0;
   box-shadow: 0 4px 20px #0004;
 }
 @media (max-width: 700px) {

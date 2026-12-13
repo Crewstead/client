@@ -14,7 +14,7 @@
   import { useMentions } from '#lib/mention-list.svelte.ts';
   import ToolRow from './ToolRow.svelte';
   import ToolLines from './ToolLines.svelte';
-  import { passWheel, scrollLog } from './timeline-scroll.ts';
+  import { scrollLog } from './timeline-scroll.ts';
   import QuestionCard from './QuestionCard.svelte';
   import QuestionNudge from './QuestionNudge.svelte';
   import { QuestionDraft } from './question-draft.svelte.ts';
@@ -390,10 +390,10 @@
       {/if}
     {/each}
   </div>
+  <!-- Inside the scroller, so the wheel over it scrolls the chat as over any message. -->
+  {#if !nearBottom}<div class="jump-dock">
+      <button class="jump-button button subtle" onclick={bottom}
+        ><ArrowDown size={14} /> Latest messages</button
+      >
+    </div>{/if}
 </div>
-{#if !nearBottom}<button
-    class="jump-button button subtle"
-    onclick={bottom}
-    onwheel={(event) => passWheel(event, viewport, wheel)}
-    ><ArrowDown size={14} /> Latest messages</button
-  >{/if}
