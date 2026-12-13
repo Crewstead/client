@@ -101,6 +101,23 @@ export class BrowserTabs {
     return quality >= 100 ? image.toPNG() : image.toJPEG(quality);
   }
 
+  /**
+   * The whole page as a sharp JPEG at most `width` pixels wide, for a preview drawn in the window
+   * itself; its `width` and `height` are the page's. Undefined when the tab is gone or not drawn.
+   */
+  async preview(target: string, width: number) {
+    const view = await this.find(target);
+    if (!view) return undefined;
+    const image = await view.webContents.capturePage(undefined, {
+      stayHidden: true,
+      stayAwake: true,
+    });
+    if (image.isEmpty()) return undefined;
+    const size = image.getSize();
+    const scaled = size.width > width ? image.resize({ width, quality: 'best' }) : image;
+    return { data: scaled.toJPEG(92), width: size.width, height: size.height };
+  }
+
   private add(view: WebContentsView) {
     const contents = view.webContents;
     view.setVisible(false);

@@ -193,6 +193,9 @@
 }
 /* The picture's frame: it keeps the fitted size while the picture is zoomed and dragged inside it. */
 .image-viewer-frame {
+  /* As wide as the picture, and in the middle when the header is wider than a small one. */
+  width: fit-content;
+  margin: 0 auto;
   overflow: hidden;
   touch-action: none;
   cursor: zoom-in;

@@ -37,6 +37,31 @@ contextBridge.exposeInMainWorld('crewsteadDesktop', {
       tab?: string,
     ) => ipcRenderer.invoke('browser-show', key, bounds, tab) as Promise<boolean>,
     hide: () => ipcRenderer.invoke('browser-hide') as Promise<void>,
+    /**
+     * A live picture of that browser instead, `width` pixels wide at most: `frame` hears each JPEG
+     * and the page's size. Resolves a stop, or undefined when that browser is not on this computer.
+     */
+    watch: async (
+      key: string,
+      tab: string | undefined,
+      width: number,
+      frame: (data: Uint8Array, width: number, height: number) => void,
+    ) => {
+      const id = (await ipcRenderer.invoke('browser-watch', key, tab, width)) as number | undefined;
+      if (id === undefined) return undefined;
+      const forward = (
+        _event: unknown,
+        from: number,
+        shot: { data: Uint8Array; width: number; height: number },
+      ) => {
+        if (from === id) frame(shot.data, shot.width, shot.height);
+      };
+      ipcRenderer.on('browser-frame', forward);
+      return () => {
+        ipcRenderer.off('browser-frame', forward);
+        void ipcRenderer.invoke('browser-unwatch', id);
+      };
+    },
   },
   /**
    * Settings → Browser: the browser's sites (`kept`, `remove`), and importing chosen sites' cookies
