@@ -235,3 +235,7 @@
   white-space: pre-wrap;
   text-align: left;
 }
+/* Over the whole screen it sits on the app's own colour, not the browser's black. */
+.md-live-html:fullscreen {
+  background: var(--bg);
+}

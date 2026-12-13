@@ -54,6 +54,10 @@
       `${base}${bridge}${html}`,
   );
   let frame = $state<HTMLIFrameElement>();
+  /** Shows the page over the whole screen; Esc brings it back. */
+  export function fullscreen() {
+    void frame?.requestFullscreen().catch(() => {});
+  }
   let height = $state(160);
   function heard(event: MessageEvent) {
     if (!frame || event.source !== frame.contentWindow || !event.data?.crewstead) return;

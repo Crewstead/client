@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Check, Code, Copy, Eye, Play } from '@lucide/svelte';
+  import { Check, Code, Copy, Eye, Maximize2, Play } from '@lucide/svelte';
   import { copyText } from '#lib/clipboard.ts';
   import { useTerminals } from '#lib/terminals/terminals.svelte.ts';
   import { highlight, type CodeLine } from './highlight.ts';
@@ -32,6 +32,7 @@
     return () => (current = false);
   });
   let asCode = $state(false);
+  let live = $state<LiveHtml>();
   let copied = $state(false);
   let running = $state(false);
   let failed = $state('');
@@ -58,6 +59,12 @@
               size={13}
             /> Code{/if}</button
         >{/if}
+      {#if kind === 'html' && shown && !asCode}<button
+          class="md-copy"
+          onclick={() => live?.fullscreen()}
+          aria-label="Full screen"
+          title="Full screen"><Maximize2 size={13} /></button
+        >{/if}
       {#if runnable}<button
           class="md-copy"
           class:failed
@@ -72,7 +79,7 @@
       </button>
     </span>
   </figcaption>
-  {#if shown && !asCode}{#if kind === 'html'}<LiveHtml html={text} />{:else}<div
+  {#if shown && !asCode}{#if kind === 'html'}<LiveHtml bind:this={live} html={text} />{:else}<div
         class="md-diagram-box"
       >
         <MermaidDiagram {text} />
