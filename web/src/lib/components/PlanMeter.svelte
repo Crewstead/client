@@ -52,12 +52,11 @@
           ></span
         >
         <span class="plan-usage-bar" aria-hidden="true"
-          ><i style:width={`${Math.min(window.used, 100)}%`}></i>{#if window.now}<b
+          ><i style:width={`${Math.min(window.used, 100)}%`}></i>{#if window.now !== undefined}<b
               class="plan-now-tick"
-              style:left={`${window.now.share}%`}
+              style:left={`${window.now}%`}
             ></b>{/if}</span
         >
-        {#if window.now}<small class="plan-now">Now: {window.now.text}</small>{/if}
         {#if window.resets}<small>{window.resets}</small>{/if}
       </span>
     {/each}
