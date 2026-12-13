@@ -103,12 +103,13 @@
     <span
       >{session.title}{#if meta}<small class="chat-meta">{meta}</small>{/if}</span
     >
-    {#if session.pinned}<Pin size={14} class="pin-marker" aria-label="Pinned" />{/if}
+    <!-- The pin last, so it keeps to the edge whether or not the row has an arrow. -->
     {#if fold && !fold.open}<ChevronRight
         size={14}
         class="fold-marker"
         aria-label={`${fold.count} side chats hidden`}
       />{/if}
+    {#if session.pinned}<Pin size={14} class="pin-marker" aria-label="Pinned" />{/if}
     {#if session.status === 'running'}<i class="chat-state working" title="Working"
         ><span class="sr-only">Working</span></i
       >{:else if session.status === 'awaiting_approval'}<i

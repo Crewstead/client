@@ -67,7 +67,7 @@
   margin-left: auto;
   color: var(--muted);
 }
-.pin-marker + .fold-marker {
+.fold-marker + .pin-marker {
   margin-left: 2px;
 }
 /* A state dot after the pin or the arrow sits beside them: two auto margins would split the space.

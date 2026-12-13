@@ -12,6 +12,8 @@
     match?: string;
     lines: number;
     reports: number;
+    /** How it ended, once it has: the hub keeps it a while so its output can still be read. */
+    ended?: string;
   };
   let { session }: { session: Session } = $props();
   const workspace = useWorkspace();
@@ -36,7 +38,7 @@
     void load();
   });
   $effect(() => {
-    if (!watches.length) return;
+    if (!watches.some((watch) => !watch.ended)) return;
     const timer = setInterval(load, 5_000);
     return () => clearInterval(timer);
   });
@@ -59,13 +61,18 @@
   >
     <ul class="panel-list panel-watches">
       {#each watches as watch (watch.id)}
-        <li title={watch.command} data-working>
+        <li
+          title={watch.ended ? `${watch.command}\nEnded: ${watch.ended}` : watch.command}
+          data-working={!watch.ended || undefined}
+        >
           <span class="panel-subagent-text">
             <span class="panel-subagent-title">{watch.label}</span>
             <small
               >{watch.lines} line{watch.lines === 1 ? '' : 's'}{watch.match
                 ? ` matching /${watch.match}/`
-                : ''} · {watch.reports} report{watch.reports === 1 ? '' : 's'}</small
+                : ''} · {watch.reports} report{watch.reports === 1 ? '' : 's'}{watch.ended
+                ? ' · ended'
+                : ''}</small
             >
           </span>
           {#if terminals?.find(watch.id)}<button
@@ -74,12 +81,12 @@
               title="Open its terminal"
               onclick={() => terminals.show(watch.id)}><SquareTerminal size={13} /></button
             >{/if}
-          <button
-            class="icon-button"
-            aria-label={`Stop watch ${watch.label}`}
-            title="Stop"
-            onclick={() => stop(watch.id)}><Square size={13} /></button
-          >
+          {#if !watch.ended}<button
+              class="icon-button panel-stop"
+              aria-label={`Stop watch ${watch.label}`}
+              title="Stop"
+              onclick={() => stop(watch.id)}><Square size={10} fill="currentColor" /></button
+            >{/if}
         </li>
       {/each}
     </ul>
