@@ -13,6 +13,8 @@ export interface ShownWindow {
   /** "Resets in 1 h 26 min", "Resets Fri 12:00", or "Reset since" once past. */
   resets: string;
   reset: boolean;
+  /** Where now is in the window, when its reset and length are known. */
+  now?: { share: number; text: string };
 }
 
 const level = (window: PlanWindow, used: number): Level =>
@@ -30,6 +32,35 @@ export function resetsIn(at: Date, now: Date): string {
   return `Resets ${day} ${time}`;
 }
 
+/**
+ * How long a window is, in minutes, from the label the hub gives it ("5-hour", "Weekly · Opus",
+ * "300-minute"); the hub reports no length of its own.
+ */
+export function windowMinutes(label: string): number | undefined {
+  if (label.startsWith('Weekly')) return 10_080;
+  const match = /^(\d+)-(hour|minute)$/.exec(label);
+  return match ? Number(match[1]) * (match[2] === 'hour' ? 60 : 1) : undefined;
+}
+
+const span = (minutes: number) =>
+  minutes < 60
+    ? `${minutes} min`
+    : `${Math.floor(minutes / 60)} hr${minutes % 60 ? ` ${minutes % 60} min` : ''}`;
+
+/**
+ * How far into its window now is: the share for the tick on the bar and the line under it ("32 min
+ * of 5 hr", "day 2 of 7"). The window started its length before it resets.
+ */
+export function windowNow(at: Date, minutes: number, now: Date) {
+  const passed = Math.floor((now.getTime() - at.getTime()) / 60_000) + minutes;
+  if (passed < 0 || passed > minutes) return undefined;
+  const text =
+    minutes >= 2_880
+      ? `day ${Math.min(Math.floor(passed / 1_440) + 1, minutes / 1_440)} of ${minutes / 1_440}`
+      : `${span(passed)} of ${span(minutes)}`;
+  return { share: (passed / minutes) * 100, text };
+}
+
 /** The windows to show, the short one first; one that reset since counts as empty again. */
 export function shownWindows(limits: PlanLimits, now = new Date()): ShownWindow[] {
   const order = { session: 0, week: 1, other: 2 };
@@ -39,6 +70,8 @@ export function shownWindows(limits: PlanLimits, now = new Date()): ShownWindow[
       const at = window.resetsAt ? new Date(window.resetsAt) : undefined;
       const reset = !!at && at <= now;
       const used = reset ? 0 : Math.round(window.usedPercent);
+      const minutes = windowMinutes(window.label);
+      const into = at && minutes && !reset ? windowNow(at, minutes, now) : undefined;
       return {
         label: window.label,
         used,
@@ -46,6 +79,7 @@ export function shownWindows(limits: PlanLimits, now = new Date()): ShownWindow[
         reached: !reset && (!!window.reached || used >= 100),
         resets: at ? resetsIn(at, now) : '',
         reset,
+        ...(into ? { now: into } : {}),
       };
     });
 }
