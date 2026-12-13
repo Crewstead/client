@@ -354,3 +354,7 @@
   flex: 1;
   min-width: 0;
 }
+/* A subagent that has finished is grey: only a working one stands out, in amber. */
+.panel-subagents .chat-state.done {
+  background: var(--faint);
+}

@@ -1,5 +1,12 @@
 <script lang="ts">
-  let { html }: { html: string } = $props();
+  let {
+    html,
+    fill = false,
+  }: {
+    html: string;
+    /** Takes its box's whole height (the expanded view) instead of the page's own. */
+    fill?: boolean;
+  } = $props();
   const CDNS = 'https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://unpkg.com';
   /**
    * The page runs in a sandbox with no origin (nothing of the hub's is reachable) and may load only
@@ -54,10 +61,6 @@
       `${base}${bridge}${html}`,
   );
   let frame = $state<HTMLIFrameElement>();
-  /** Shows the page over the whole screen; Esc brings it back. */
-  export function fullscreen() {
-    void frame?.requestFullscreen().catch(() => {});
-  }
   let height = $state(160);
   function heard(event: MessageEvent) {
     if (!frame || event.source !== frame.contentWindow || !event.data?.crewstead) return;
@@ -78,5 +81,5 @@
   title="Page from the reply"
   sandbox="allow-scripts allow-forms"
   srcdoc={page}
-  style:height={`${height}px`}
+  style:height={fill ? '100%' : `${height}px`}
 ></iframe>

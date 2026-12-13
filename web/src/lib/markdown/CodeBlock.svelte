@@ -1,8 +1,9 @@
 <script lang="ts">
-  import { Check, Code, Copy, Eye, Maximize2, Play } from '@lucide/svelte';
+  import { Check, Code, Copy, Eye, Maximize2, Play, X } from '@lucide/svelte';
   import { copyText } from '#lib/clipboard.ts';
   import { useTerminals } from '#lib/terminals/terminals.svelte.ts';
   import { highlight, type CodeLine } from './highlight.ts';
+  import { closeOutside } from '#lib/close-outside.ts';
   import LiveHtml from './LiveHtml.svelte';
   import MermaidDiagram from './MermaidDiagram.svelte';
   let {
@@ -32,7 +33,7 @@
     return () => (current = false);
   });
   let asCode = $state(false);
-  let live = $state<LiveHtml>();
+  let expanded = $state(false);
   let copied = $state(false);
   let running = $state(false);
   let failed = $state('');
@@ -61,9 +62,9 @@
         >{/if}
       {#if kind === 'html' && shown && !asCode}<button
           class="md-copy"
-          onclick={() => live?.fullscreen()}
-          aria-label="Full screen"
-          title="Full screen"><Maximize2 size={13} /></button
+          onclick={() => (expanded = true)}
+          aria-label="Expand"
+          title="Expand"><Maximize2 size={13} /></button
         >{/if}
       {#if runnable}<button
           class="md-copy"
@@ -79,7 +80,7 @@
       </button>
     </span>
   </figcaption>
-  {#if shown && !asCode}{#if kind === 'html'}<LiveHtml bind:this={live} html={text} />{:else}<div
+  {#if shown && !asCode}{#if kind === 'html'}<LiveHtml html={text} />{:else}<div
         class="md-diagram-box"
       >
         <MermaidDiagram {text} />
@@ -93,3 +94,18 @@
       ></pre>
   {:else}<pre><code>{text}</code></pre>{/if}
 </figure>
+{#if expanded}<dialog
+    {@attach closeOutside}
+    {@attach (node) => node.showModal()}
+    class="md-page-dialog"
+    aria-label="Page from the reply"
+    onclose={() => (expanded = false)}
+  >
+    <header class="md-page-head">
+      <span>{language || 'html'}</span>
+      <button class="icon-button" aria-label="Close" onclick={() => (expanded = false)}
+        ><X size={16} /></button
+      >
+    </header>
+    <div class="md-page-body"><LiveHtml html={text} fill /></div>
+  </dialog>{/if}

@@ -1,5 +1,6 @@
 <script lang="ts">
   import { ChevronRight, Circle, CircleCheck, CircleDot, ListChecks, X } from '@lucide/svelte';
+  import { untrack } from 'svelte';
   import type { PlanStep } from '@crewstead/core/protocol';
   import { closeOutside } from '#lib/close-outside.ts';
   import '@crewstead/ui/dialogs.css';
@@ -88,7 +89,14 @@
       <div class="plan-steps">{@render list()}</div>
     </dialog>{/if}
 {:else}
-  <details class="plan-steps" class:docked open={!finished}>
+  <!-- Open or folded only at first: after that it stays as the owner left it, as the chat goes on. -->
+  <details
+    class="plan-steps"
+    class:docked
+    {@attach (node) => {
+      node.open = untrack(() => !finished);
+    }}
+  >
     <summary
       ><ListChecks size={14} aria-hidden="true" /><span>Steps</span><span class="plan-count"
         >{done} of {steps.length} done</span
