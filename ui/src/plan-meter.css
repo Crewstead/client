@@ -41,11 +41,11 @@
 .plan-usage-bar {
   position: relative;
   display: block;
-  overflow: hidden;
   border-radius: 2px;
   background: var(--line);
 }
 .plan-bars i {
+  overflow: hidden;
   height: 3px;
 }
 .plan-bars b,
@@ -110,6 +110,16 @@
 .plan-usage-bar {
   height: 6px;
   border-radius: 3px;
+}
+/* How much of the window has passed: a fill past the tick is using faster than the window allows. */
+.plan-usage-bar .plan-now-tick {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  width: 2px;
+  margin-left: -1px;
+  border-radius: 1px;
+  background: var(--text);
 }
 .plan-card small {
   color: var(--faint);
