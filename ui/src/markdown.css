@@ -235,7 +235,39 @@
   white-space: pre-wrap;
   text-align: left;
 }
-/* Over the whole screen it sits on the app's own colour, not the browser's black. */
-.md-live-html:fullscreen {
+/* A page from a reply opened large: nearly the whole window, over the app. */
+.md-page-dialog {
+  position: fixed;
+  inset: 24px;
+  width: auto;
+  max-width: none;
+  height: auto;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid #46515e;
+  border-radius: 12px;
   background: var(--bg);
+}
+.md-page-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+.md-page-dialog::backdrop {
+  background: #050709b8;
+}
+.md-page-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 8px 6px 14px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+.md-page-body {
+  flex: 1;
+  min-height: 0;
 }

@@ -56,10 +56,19 @@
 .composer-above:empty {
   display: none;
 }
+/* A card inside the box, a shade darker, so the steps read apart from the text being written. */
+.composer-above {
+  margin: 6px 6px 0;
+  overflow: hidden;
+  border-radius: 9px;
+  background: #1e2027;
+}
+.composer-above > :is(.queued, .plan-steps.docked) + :is(.queued, .plan-steps.docked) {
+  border-top: 1px solid var(--line-subtle);
+}
 .composer-above > :is(.queued, .plan-steps.docked) {
   margin: 0;
   border: 0;
-  border-bottom: 1px solid var(--line-subtle);
   border-radius: 0;
   background: transparent;
 }
