@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { pinMessage } from '#lib/pins.ts';
   import { resolve } from '$app/paths';
   import { onDestroy, onMount } from 'svelte';
   import { page } from '$app/state';
@@ -138,15 +139,7 @@
     get pinned() {
       return new Set(conversation.session?.pins?.map((pin) => pin.id));
     },
-    pin: async (itemId, pinned) => {
-      const id = conversation.session?.id;
-      if (!id) return;
-      // The hub answers with the chat's pins at once; its event follows once saved.
-      const pins = await workspace.pinMessage(id, itemId, pinned).catch((error) => {
-        conversation.error = error instanceof Error ? error.message : 'The pin was not saved.';
-      });
-      if (pins && conversation.session?.id === id) conversation.session.pins = pins;
-    },
+    pin: (itemId, pinned) => pinMessage(conversation, workspace, itemId, pinned),
   };
   const chatTokens = $derived(
     Object.values(conversation.session?.usage ?? {}).reduce(
