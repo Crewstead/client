@@ -164,6 +164,15 @@ export class Workspace {
       };
   }
 
+  /** Pins one of a chat's messages, or takes its pin off; the hub answers with the chat's pins. */
+  async pinMessage(id: string, itemId: string, pinned: boolean) {
+    const updated = await request<Pick<Session, 'pins'>>(scoped(`/sessions/${id}`, this.context), {
+      method: 'PATCH',
+      body: JSON.stringify({ pin: { itemId, pinned } }),
+    });
+    return updated.pins ?? [];
+  }
+
   /** A chat open here got a new name (written by its model): the list shows it at once. */
   retitle(id: string, title: string) {
     if (this.sessions.some((session) => session.id === id && session.title !== title))
