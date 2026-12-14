@@ -86,8 +86,12 @@ export function ago(at: string, now = new Date()) {
 }
 
 /** Whose plan a model's limits are, as the card names it. */
-export const planName = (provider: string) =>
-  provider === 'claude-code' ? 'Claude' : provider === 'chatgpt' ? 'ChatGPT' : provider;
+const PLANS: Record<string, string> = {
+  'claude-code': 'Claude',
+  chatgpt: 'ChatGPT',
+  antigravity: 'Google AI',
+};
+export const planName = (provider: string) => PLANS[provider] ?? provider;
 
 /** What the message box shows for a model: its plan's limits, when it has any. */
 export const usageOf = (model: Model | undefined) =>

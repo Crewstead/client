@@ -120,6 +120,7 @@ export class Workspace {
     id: string,
     patch: Partial<Pick<Session, 'pinned' | 'archived' | 'title' | 'modelId' | 'approvalMode'>> & {
       reviewModelId?: string | null;
+      compactModelId?: string | null;
       effort?: Effort | null;
       /** Pins one of the chat's messages, or takes its pin off. */
       pin?: { itemId: string; pinned: boolean };

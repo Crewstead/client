@@ -77,20 +77,12 @@
     animation: none;
   }
 }
-/* Docked above the prompt box while its turn runs: a long list scrolls instead of growing. */
+/* Docked above the prompt box while its turn runs: one line with its current step, the rest in a dialog. */
 .plan-steps.docked {
   margin: 0 0 8px;
   border-color: var(--line-subtle);
   border-radius: 12px;
 }
-.plan-steps.docked > summary {
-  padding: 8px 14px;
-}
-.plan-steps.docked ol {
-  max-height: 30vh;
-  overflow-y: auto;
-}
-/* A long list docked above the prompt box: one line with its current step, the rest in a dialog. */
 .plan-line {
   display: flex;
   gap: 10px;

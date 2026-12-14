@@ -25,5 +25,13 @@ export const machinesClient: ClientModule = {
         'Crewstead runs Claude Code on your own computer, signed in with your own Claude account, for your Personal chats. It uses your Claude plan and its limits; only you can use it.',
       load: () => import('./ConnectComputer.svelte'),
     },
+    {
+      id: 'antigravity',
+      label: 'Gemini (Antigravity)',
+      hint: 'Runs on your computer and uses your Google AI plan',
+      description:
+        'Crewstead runs Google’s Antigravity CLI on your own computer, signed in with your own Google account, for your Personal chats. It uses your Google AI plan and its limits; only you can use it. Google allows it only as the chat’s own agent: it never names chats, summarizes them or reviews actions.',
+      load: () => import('./ConnectAntigravity.svelte'),
+    },
   ],
 };

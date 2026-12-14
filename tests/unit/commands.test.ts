@@ -3,7 +3,12 @@ import { matchCommand, suggestCommands } from '../../web/src/lib/commands.ts';
 
 const commands = [
   { name: 'compact', hint: 'Summarize' },
-  { name: 'rename', hint: 'Rename', args: '<name>', run: () => {} },
+  {
+    name: 'rename',
+    hint: 'Rename',
+    options: [{ name: 'name', hint: 'New name', required: true }],
+    run: () => {},
+  },
   { name: 'new', hint: 'New', run: () => {} },
 ];
 
@@ -22,7 +27,7 @@ describe('slash commands', () => {
   it('matches whole names only and passes on the rest', () => {
     expect(matchCommand('/rename  Pricing notes ', commands)).toMatchObject({
       command: { name: 'rename' },
-      argument: 'Pricing notes',
+      values: { name: 'Pricing notes' },
     });
     expect(matchCommand('/renamed', commands)).toBeUndefined();
     expect(matchCommand('/tool read_file {}', commands)).toBeUndefined();

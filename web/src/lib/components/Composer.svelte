@@ -1,20 +1,21 @@
 <script lang="ts">
   import { ArrowUp, ListEnd, MicOff, Paperclip, Square } from '@lucide/svelte';
-  import { onMount } from 'svelte';
+  import { onMount, tick } from 'svelte';
   import type { Snippet } from 'svelte';
   import ApprovalPicker from './ApprovalPicker.svelte';
-  import ContextMeter from './ContextMeter.svelte';
-  import PlanMeter from './PlanMeter.svelte';
+  import ComposerTabs from './ComposerTabs.svelte';
   import type { ApprovalMode, PlanLimits } from '@crewstead/core/protocol';
+  import CommandLine from './CommandLine.svelte';
   import CommandMenu from './CommandMenu.svelte';
   import AttachmentTray from './attachments/AttachmentTray.svelte';
-  import { matchCommand, suggestCommands, type Command } from '#lib/commands.ts';
+  import { matchCommand, required, runCommand, suggestCommands } from '#lib/commands.ts';
+  import type { Command, MenuItem } from '#lib/commands.ts';
+  import { CommandDraft } from '#lib/command-draft.svelte.ts';
   import { insertMention, marked, markMentions, mentionAt } from '#lib/mentions.ts';
   import { useMentions } from '#lib/mention-list.svelte.ts';
   import { PendingFiles } from '#lib/pending-files.svelte.ts';
   import '@crewstead/ui/composer.css';
   import '@crewstead/ui/mentions.css';
-  import '@crewstead/ui/composer-tabs.css';
   let {
     draftKey,
     busy,
@@ -85,6 +86,8 @@
     queueMicrotask(() => input?.focus());
   }
   let text = $state('');
+  /** A command chosen from the menu, with its options, in place of the text. */
+  let invoking = $state<CommandDraft>();
   let failure = $state('');
 
   let initialized = $state(false);
@@ -94,7 +97,9 @@
   let dragging = $state(false);
   const hasImages = $derived(pending.files.some((file) => file.preview));
   const ready = $derived(
-    (!!text.trim() || pending.ids.length > 0) && !pending.uploading && !pending.failed,
+    (!!text.trim() || !!invoking || pending.ids.length > 0) &&
+      !pending.uploading &&
+      !pending.failed,
   );
   function attach(files: Iterable<File>) {
     failure = pending.add(files);
@@ -127,7 +132,7 @@
     if (marks && input) marks.scrollTop = input.scrollTop;
   });
   const mention = $derived(text === dismissed ? undefined : mentionAt(text, caret));
-  const options: Command[] = $derived(
+  const options: (Command & MenuItem)[] = $derived(
     suggestions.length
       ? suggestions
       : mention
@@ -140,12 +145,17 @@
   });
   const track = () => (caret = input?.selectionStart ?? text.length);
   function complete(command: Command) {
+    if (suggestions.length && command.options?.length) {
+      invoking = new CommandDraft(command);
+      text = '';
+      return;
+    }
     if (!suggestions.length && mention) {
       const next = insertMention(text, mention, caret, command.name);
       text = next.text;
       caret = next.caret;
       queueMicrotask(() => input?.setSelectionRange(next.caret, next.caret));
-    } else text = `/${command.name}${command.args ? ' ' : ''}`;
+    } else text = `/${command.name}`;
     input?.focus();
   }
   onMount(() => {
@@ -176,24 +186,29 @@
   async function submit(event?: SubmitEvent) {
     event?.preventDefault();
     // Commands that act in the app run here, even while a reply is being written.
-    const invoked = matchCommand(text, commands);
+    const draft = invoking;
+    const invoked = draft
+      ? { command: draft.command, values: draft.values }
+      : matchCommand(text, commands);
     if (invoked?.command.run) {
-      if (invoked.command.args && !invoked.argument) {
-        failure = `Add ${invoked.command.args} after /${invoked.command.name}.`;
+      const original = text;
+      const result = await runCommand(invoked.command, invoked.values);
+      failure = result.failure ?? '';
+      // A command that cannot be done stays in the box.
+      const done = 'failure' in result ? false : result.done;
+      if (done === false || invoking !== draft) return;
+      // The box takes the caret back from the command's fields.
+      if (draft) void tick().then(() => input?.focus());
+      invoking = undefined;
+      // A command may stand for a message, e.g. /compact after its model is set.
+      if (typeof done !== 'string') {
+        if (text === original) text = '';
         return;
       }
-      failure = '';
-      const original = text;
-      // A command that cannot be done leaves its text in the box.
-      let done: unknown;
-      try {
-        done = await invoked.command.run(invoked.argument);
-      } catch {
-        done = false;
-      }
-      if (done === false) return;
-      if (text === original) text = '';
-      return;
+      text = done;
+    } else if (draft) {
+      invoking = undefined;
+      text = `/${draft.command.name}`;
     }
     if (!ready || (busy && !queue) || !connected || !enabled || paused || sending) return;
     const original = text;
@@ -230,7 +245,8 @@
         return;
       }
       // Tab or Enter completes the name; Enter on a finished name without arguments runs it.
-      const finished = !!suggestions.length && text === `/${chosen.name}` && !chosen.args;
+      const finished =
+        !!suggestions.length && text === `/${chosen.name}` && !required(chosen).length;
       if (event.key === 'Tab' || (event.key === 'Enter' && !event.shiftKey && !finished)) {
         event.preventDefault();
         complete(chosen);
@@ -258,21 +274,7 @@
 
 <div class="composer-area">
   <div class="composer-frame">
-    <!-- Tabs on the box's top edge: where the chat works on the left, how much it has used on the right. -->
-    <div class="composer-tabs">
-      {#if place}<div class="composer-tab composer-place">{@render place()}</div>{/if}
-      <!-- Always there: before the first reply reports anything, an empty ring says so. -->
-      <div class="composer-tab composer-meters">
-        {#if usage}<PlanMeter {...usage} />{/if}
-        {#if context?.used}<ContextMeter {...context} used={context.used} />{:else}<span
-            class="context-meter placeholder"
-            title="How full the model’s context is, after the first reply"
-            ><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"
-              ><circle cx="8" cy="8" r="6" class="track" /></svg
-            ><span>0%</span></span
-          >{/if}
-      </div>
-    </div>
+    <ComposerTabs {place} {usage} {context} />
     <form
       class="composer"
       class:dragging
@@ -298,7 +300,17 @@
       {#if above}<div class="composer-above">{@render above()}</div>{/if}
       {#if pending.files.length}<AttachmentTray {pending} />{/if}
       <label class="sr-only" for="message">Message</label>
-      <div class="composer-field">
+      {#if invoking}<CommandLine
+          draft={invoking}
+          {menuId}
+          run={() => void submit()}
+          leave={() => {
+            text = `/${invoking!.command.name}`;
+            invoking = undefined;
+            void tick().then(() => input?.focus());
+          }}
+        />{/if}
+      <div class="composer-field" hidden={!!invoking}>
         {#if highlighted.includes('<mark')}<div
             class="mention-marks"
             aria-hidden="true"
@@ -310,7 +322,7 @@
           aria-expanded={options.length > 0}
           aria-controls={menuId}
           aria-autocomplete="list"
-          aria-activedescendant={options.length ? `${menuId}-${options[active]?.name}` : undefined}
+          aria-activedescendant={options.length ? `${menuId}-${active}` : undefined}
           bind:this={input}
           bind:value={text}
           onkeydown={keydown}

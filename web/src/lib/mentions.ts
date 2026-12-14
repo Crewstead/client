@@ -13,7 +13,7 @@ export function insertMention(text: string, at: { start: number }, caret: number
   return { text: text.slice(0, at.start) + inserted + rest, caret: at.start + inserted.length };
 }
 
-const escape = (text: string) =>
+export const escape = (text: string) =>
   text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 
 /**

@@ -6,6 +6,7 @@
   import { useWorkspace } from '#lib/workspace.svelte.ts';
   import { chatStats, compact } from './chat-stats.ts';
   import ContextBreakdown from './ContextBreakdown.svelte';
+  import SummarizerPicker from './SummarizerPicker.svelte';
   import '@crewstead/ui/dialogs.css';
   import '@crewstead/ui/stats.css';
   let {
@@ -108,6 +109,7 @@
       window={contextWindow ?? 128_000}
       compactAt={workspace.catalog?.preferences.autocompact?.[session.modelId]}
     />{/if}
+  <SummarizerPicker {session} {models} />
   <!-- Four cards: a total each, and what it is made of, one figure a line. -->
   <div class="stats-grid">
     <section aria-label="Messages">

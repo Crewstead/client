@@ -1,23 +1,16 @@
-import { randomUUID } from 'node:crypto';
 import { hostname } from 'node:os';
 import { serverEvents } from '@crewstead/core/provider-kit';
 import {
-  DEFAULT_CLAUDE_ACCOUNT,
   type MachineActionResult,
-  type MachineChunk,
   type MachineCommand,
   type MachineHello,
   type MachineReport,
   type PlanLimits,
   isPlanFileAction,
 } from '@crewstead/core/protocol';
-import { detectClaudeCode, runClaude } from './claude.ts';
-import {
-  accountEnvironment,
-  accountFor,
-  accountStatuses,
-  claudeAccountAction,
-} from './claude-accounts.ts';
+import { detectClaudeCode } from './claude.ts';
+import { accountStatuses, claudeAccountAction } from './claude-accounts.ts';
+import { agyAccountAction, agyHello } from './agy-accounts.ts';
 import { computerHello, terminalsOn } from './computer.ts';
 import { readConfig, writeConfig, type MachineConfig } from './config.ts';
 import { listFolders, projectAction } from './folders.ts';
@@ -31,17 +24,8 @@ import { listProjects } from './projects.ts';
 import { ProjectIcons, sendIcons, watchIcons } from './project-icons.ts';
 import { watchClaudeAccounts } from './claude-sign-in-end.ts';
 import type { ToolHost } from './tools/run.ts';
-import type { ToolAnswer } from './claude.ts';
+import { busy, execute, MAX_REPLIES, type ActiveRun } from './run-link.ts';
 
-/** A reply in progress, and the tool calls it is waiting on (by call id). */
-interface ActiveRun {
-  controller: AbortController;
-  waiting: Map<string, (answer: ToolAnswer) => void>;
-  /** An approval check, which may run beside the reply it checks. */
-  review: boolean;
-}
-
-const FLUSH_MS = 100;
 const RETRY_MAX_MS = 30_000;
 /** How long an attempt may take to reach the hub before it starts over. */
 const CONNECT_MS = 60_000;
@@ -52,6 +36,8 @@ export const DAEMON_VERSION = '0.1.0';
 export interface LinkOptions {
   config: MachineConfig;
   claude: string;
+  /** The `agy` program (Antigravity); none: not offered. */
+  agy?: string;
   work: string;
   log: (line: string) => void;
   signal: AbortSignal;
@@ -153,6 +139,7 @@ async function linkOnce(options: LinkOptions, connected: () => void) {
     name: process.env.CREWSTEAD_HOSTED === '1' ? 'Hub' : hostname().slice(0, 80) || 'Computer',
     version: DAEMON_VERSION,
     claudeCode: await claudeHello(),
+    antigravity: options.agy ? await agyHello(options.agy, options.tools.home) : null,
     projects: await icons.mark(listProjects(options.tools.home)),
     sandbox: options.tools.sandbox,
     // Without its sandbox users, Windows keeps commands from writing outside the project only.
@@ -184,7 +171,13 @@ async function linkOnce(options: LinkOptions, connected: () => void) {
     () => reported,
     sendHello,
   );
-  const unwatchAccounts = watchClaudeAccounts(claudeHello, sendHello);
+  const unwatchAccounts = watchClaudeAccounts(
+    async () => [
+      await claudeHello(),
+      options.agy ? await agyHello(options.agy, options.tools.home) : null,
+    ],
+    sendHello,
+  );
   const projects = projectCommands(
     options.tools,
     async (result) => {
@@ -232,7 +225,17 @@ async function linkOnce(options: LinkOptions, connected: () => void) {
         answer = { requestId: command.requestId, ...(await planFiles(options.tools.home, action)) };
       else if (isLocalImageAction(action))
         answer = { requestId: command.requestId, ...(await localImages(action)) };
-      else if (action.kind.startsWith('claude_')) {
+      else if (action.kind.startsWith('agy_')) {
+        if (!options.agy) throw new Error('Antigravity is not offered on this computer.');
+        await agyAccountAction(
+          options.agy,
+          options.tools.home,
+          action as Parameters<typeof agyAccountAction>[2],
+          sendHello,
+        );
+        await announce().catch(() => {});
+        answer = { requestId: command.requestId };
+      } else if (action.kind.startsWith('claude_')) {
         await claudeAccountAction(
           options.claude,
           options.tools.home,
@@ -320,65 +323,4 @@ async function linkOnce(options: LinkOptions, connected: () => void) {
     await Promise.race([closed, new Promise((done) => setTimeout(done, CLOSE_MS).unref())]);
   }
   throw new Error('the hub closed the connection');
-}
-
-/**
- * A few replies at once (a chat may prompt another while its own reply waits on that tool call), each
- * its own Claude Code process, plus as many approval checks beside them.
- */
-export const MAX_REPLIES = 8;
-function busy(runs: Map<string, ActiveRun>, command: Extract<MachineCommand, { type: 'run' }>) {
-  const active = [...runs.values()].filter((run) => run.review === !!command.review);
-  return active.length >= MAX_REPLIES;
-}
-
-/**
- * Runs one reply, sending output in small batches so the hub sees it while it is written. A hub tool
- * call is sent with `paused`; the model waits until the hub answers with a `tool_result` command.
- */
-async function execute(
-  options: LinkOptions,
-  run: Extract<MachineCommand, { type: 'run' }>,
-  report: (body: MachineReport) => Promise<unknown>,
-  active: ActiveRun,
-  /** Tells the hub the account's usage limits (older hubs ignore it). */
-  limits: (body: { account: string; limits: PlanLimits }) => Promise<unknown>,
-) {
-  const signal = active.controller.signal;
-  let pending: MachineChunk[] = [];
-  let sending = Promise.resolve<unknown>(undefined);
-  const flush = (end?: { done?: boolean; paused?: boolean; error?: string }) => {
-    const chunks = pending;
-    pending = [];
-    sending = sending.then(() => report({ runId: run.runId, chunks, ...end }));
-    return sending;
-  };
-  const timer = setInterval(() => pending.length && void flush(), FLUSH_MS);
-  try {
-    const onToolCall = (name: string, args: string) => {
-      const callId = randomUUID();
-      pending.push({ type: 'tool_call', callId, name, arguments: args });
-      void flush({ paused: true });
-      return new Promise<ToolAnswer>((resolve) => active.waiting.set(callId, resolve));
-    };
-    signal.addEventListener('abort', () => {
-      for (const resolve of active.waiting.values()) resolve({ text: 'Stopped.', isError: true });
-    });
-    await runClaude(
-      options.claude,
-      options.work,
-      run,
-      (chunk) => pending.push(chunk),
-      signal,
-      onToolCall,
-      accountEnvironment(accountFor(options.tools.home, run.account)),
-      (found) => void limits({ account: run.account ?? DEFAULT_CLAUDE_ACCOUNT, limits: found }),
-    );
-    clearInterval(timer);
-    await flush({ done: true });
-  } catch (error) {
-    clearInterval(timer);
-    if (signal.aborted) return;
-    await flush({ error: error instanceof Error ? error.message : 'Claude Code failed.' });
-  }
 }

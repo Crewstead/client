@@ -1,33 +1,36 @@
 <script lang="ts">
   import type { ClaudeAccount, MachineView } from '@crewstead/core/protocol';
   import RowMenu, { type MenuItem } from '#lib/components/RowMenu.svelte';
-  import { claudeAccounts } from './api.ts';
+  import type { Program } from './programs.ts';
   let {
+    program,
     machine,
     account,
     rename,
     act,
   }: {
+    program: Program;
     machine: MachineView;
     account: ClaudeAccount;
     rename: () => void;
     /** Runs a change, then reloads the list (showing any error). */
     act: (action: () => Promise<unknown>) => Promise<void>;
   } = $props();
-  const models = $derived(machine.claudeCode?.models.map((model) => model.label).join(', ') ?? '');
-  // The hub's own Claude Code has no browser: its sign-in page opens here, and its code is pasted here.
+  const models = $derived(program.models(machine, account).join(', '));
+  // Without a browser there (the hub's own service, or Antigravity anywhere), its sign-in page opens
+  // here, and its code is pasted here.
   let code = $state('');
   let sending = $state(false);
   async function sendCode() {
     if (!code.trim()) return;
     sending = true;
-    await act(() => claudeAccounts.code(machine.id, account.id, code.trim()));
+    await act(() => program.api.code(machine.id, account.id, code.trim()));
     code = '';
     sending = false;
   }
   const detail = $derived(
     account.signingIn
-      ? machine.hosted
+      ? program.pastes(machine)
         ? 'Signing in'
         : `Waiting for the sign-in in the browser on ${machine.name}`
       : account.signedIn
@@ -40,7 +43,7 @@
     {
       label: account.signedIn ? 'Sign in again' : 'Sign in',
       disabled: account.signingIn,
-      run: () => act(() => claudeAccounts.login(machine.id, account.id)),
+      run: () => act(() => program.api.login(machine.id, account.id)),
     },
     { label: 'Rename', run: rename },
     {
@@ -49,7 +52,7 @@
         account.usual && !machine.hosted
           ? 'Remove? Claude Code stays signed in'
           : 'Remove and sign out?',
-      run: () => act(() => claudeAccounts.remove(machine.id, account.id)),
+      run: () => act(() => program.api.remove(machine.id, account.id)),
     },
   ]);
 </script>
@@ -64,7 +67,7 @@
     >
   </span>
   <RowMenu label={`Settings for ${account.name}`} title={account.name} {items} />
-  {#if machine.hosted && account.signingIn}
+  {#if program.pastes(machine) && account.signingIn}
     <form
       class="claude-account-code"
       onsubmit={(event) => {
@@ -73,16 +76,16 @@
       }}
     >
       {#if account.signInLink}
-        <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- Anthropic's page -->
+        <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- the provider's page -->
         <a href={account.signInLink} class="button subtle small" target="_blank" rel="noreferrer"
-          >Open Claude sign-in</a
+          >Open {program.service} sign-in</a
         >
       {:else}<span class="button subtle small" aria-disabled="true">Preparing the sign-in…</span
         >{/if}
       <input
         bind:value={code}
-        aria-label="Code from Claude"
-        placeholder="Paste the code from Claude"
+        aria-label={`Code from ${program.service}`}
+        placeholder={`Paste the code from ${program.service}`}
         autocomplete="off"
         spellcheck="false"
         disabled={!account.signInLink || sending}

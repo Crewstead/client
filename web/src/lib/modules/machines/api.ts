@@ -53,6 +53,29 @@ export const claudeAccounts = {
     request(`/machines/${machineId}/claude-accounts/${account}`, { method: 'DELETE' }),
 };
 
+/** Antigravity accounts on one computer: each signs in by pasting the code from Google's page. */
+export const agyAccounts = {
+  add: (machineId: string, name: string) =>
+    request(`/machines/${machineId}/agy-accounts`, {
+      method: 'POST',
+      body: JSON.stringify({ name }),
+    }),
+  login: (machineId: string, account: string) =>
+    request(`/machines/${machineId}/agy-accounts/${account}/login`, { method: 'POST' }),
+  code: (machineId: string, account: string, code: string) =>
+    request(`/machines/${machineId}/agy-accounts/${account}/code`, {
+      method: 'POST',
+      body: JSON.stringify({ code }),
+    }),
+  rename: (machineId: string, account: string, name: string) =>
+    request(`/machines/${machineId}/agy-accounts/${account}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ name }),
+    }),
+  remove: (machineId: string, account: string) =>
+    request(`/machines/${machineId}/agy-accounts/${account}`, { method: 'DELETE' }),
+};
+
 /** A computer's state in a few words: "Online", or "Offline · last seen 3 h ago". */
 export function machineState(machine: MachineView, now = new Date()) {
   if (machine.online) return 'Online';
