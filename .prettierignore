@@ -7,4 +7,5 @@ docs
 playwright-report
 test-results
 desktop/dist
+desktop/dist-portable
 desktop/build
