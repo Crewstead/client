@@ -33,7 +33,8 @@ const run = promisify(execFile);
 /** The `agy` program to run: the one on PATH unless HUB_AGY_BIN names another. */
 export const agyBinary = (env = process.env) => env.HUB_AGY_BIN || 'agy';
 
-export const agyAccounts = (home: string): StoredAgyAccount[] => readConfig(home)?.agyAccounts ?? [];
+export const agyAccounts = (home: string): StoredAgyAccount[] =>
+  readConfig(home)?.agyAccounts ?? [];
 
 /** `agy`'s environment for one account: its folder as home. */
 export const agyAccountEnvironment = (account: StoredAgyAccount) =>

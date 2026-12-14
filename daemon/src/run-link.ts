@@ -28,7 +28,10 @@ const FLUSH_MS = 100;
  * its own Claude Code process, plus as many approval checks beside them.
  */
 export const MAX_REPLIES = 8;
-export function busy(runs: Map<string, ActiveRun>, command: Extract<MachineCommand, { type: 'run' }>) {
+export function busy(
+  runs: Map<string, ActiveRun>,
+  command: Extract<MachineCommand, { type: 'run' }>,
+) {
   const active = [...runs.values()].filter((run) => run.review === !!command.review);
   return active.length >= MAX_REPLIES;
 }
