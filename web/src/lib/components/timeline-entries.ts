@@ -102,7 +102,13 @@ export function timelineEntries(items: TimelineItem[], running: boolean): Timeli
       (sum, item) => (item?.workedMs === undefined ? sum : (sum ?? 0) + item.workedMs),
       undefined,
     );
-    if (asked?.role === 'user')
+    // A prompt nothing answered (stopped before a word, or sent on) needs no footer: its own retry is on it.
+    const answered = turn.some(
+      (item, at) =>
+        at > 0 &&
+        (item.role !== 'assistant' || item.text || item.reasoning || item.attachments?.length),
+    );
+    if (asked?.role === 'user' && (answered || !finished))
       entries.push({
         kind: 'worked',
         id: `worked-${asked.id}`,

@@ -155,7 +155,16 @@ export class Conversation {
       if (update.cursor <= this.cursor) return;
       this.cursor = update.cursor;
       this.streamed.show();
-      applyChatUpdate(this.session, update.event, (item) => this.upsert(item));
+      const change = update.event;
+      // A version from a prompt above the loaded messages: every loaded one was after it.
+      if (
+        change.type === 'session.version' &&
+        change.anchor &&
+        this.earlier &&
+        !this.session.items.some((item) => item.id === change.anchor)
+      )
+        this.session.items = [...change.items];
+      applyChatUpdate(this.session, change, (item) => this.upsert(item));
       // The whole chat came: every message of it is here now.
       if (update.event.type === 'session.items') this.earlier = 0;
     });

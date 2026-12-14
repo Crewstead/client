@@ -9,8 +9,8 @@ importers:
   .:
     devDependencies:
       '@crewstead/core':
-        specifier: git+ssh://git@github.com/Crewstead/core.git#v0.1.68
-        version: git+ssh://git@github.com/Crewstead/core.git#51e0585f625729f75b4ad48098d1538475e1530f
+        specifier: git+ssh://git@github.com/Crewstead/core.git#v0.1.69
+        version: git+ssh://git@github.com/Crewstead/core.git#7ad03f0a3aa04d51214e3d82513ec189e444a50f
       '@eslint/js':
         specifier: 10.0.1
         version: 10.0.1(eslint@10.13.0(jiti@2.7.0))
@@ -93,8 +93,8 @@ importers:
   web:
     dependencies:
       '@crewstead/core':
-        specifier: git+ssh://git@github.com/Crewstead/core.git#v0.1.68
-        version: git+ssh://git@github.com/Crewstead/core.git#51e0585f625729f75b4ad48098d1538475e1530f
+        specifier: git+ssh://git@github.com/Crewstead/core.git#v0.1.69
+        version: git+ssh://git@github.com/Crewstead/core.git#7ad03f0a3aa04d51214e3d82513ec189e444a50f
       '@crewstead/ui':
         specifier: workspace:*
         version: link:../ui
@@ -179,6 +179,11 @@ packages:
 
   '@crewstead/core@git+ssh://git@github.com/Crewstead/core.git#51e0585f625729f75b4ad48098d1538475e1530f':
     resolution: {commit: 51e0585f625729f75b4ad48098d1538475e1530f, repo: git@github.com:Crewstead/core.git, type: git}
+    version: 0.1.0
+    engines: {node: '>=24.16.0 <25'}
+
+  '@crewstead/core@git+ssh://git@github.com/Crewstead/core.git#7ad03f0a3aa04d51214e3d82513ec189e444a50f':
+    resolution: {commit: 7ad03f0a3aa04d51214e3d82513ec189e444a50f, repo: git@github.com:Crewstead/core.git, type: git}
     version: 0.1.0
     engines: {node: '>=24.16.0 <25'}
 
@@ -2904,6 +2909,13 @@ snapshots:
   '@chevrotain/utils@13.2.0': {}
 
   '@crewstead/core@git+ssh://git@github.com/Crewstead/core.git#51e0585f625729f75b4ad48098d1538475e1530f':
+    dependencies:
+      acorn: 8.19.0
+      playwright-core: 1.64.1
+      yaml: 2.9.1
+      zod: 4.6.7
+
+  '@crewstead/core@git+ssh://git@github.com/Crewstead/core.git#7ad03f0a3aa04d51214e3d82513ec189e444a50f':
     dependencies:
       acorn: 8.19.0
       playwright-core: 1.64.1
