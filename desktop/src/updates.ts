@@ -1,5 +1,6 @@
 import { app, dialog } from 'electron';
 import electronUpdater from 'electron-updater';
+import { portable } from './portable.ts';
 
 const HOURS = 6;
 
@@ -20,6 +21,7 @@ export interface UpdateState {
 
 const supported = () =>
   app.isPackaged &&
+  !portable &&
   process.platform !== 'darwin' &&
   (process.platform !== 'linux' || !!process.env.APPIMAGE);
 
@@ -80,8 +82,10 @@ export async function checkNow() {
   if (!state.supported)
     return tell(
       `This is Crewstead ${state.version}.`,
-      'Updates install themselves in the Linux AppImage and on Windows. Here, download the newest ' +
-        'version from github.com/Crewstead/client/releases.',
+      (portable
+        ? 'This portable copy does not update itself.'
+        : 'Updates install themselves in the Linux AppImage and on Windows; here they do not.') +
+        ' Download the newest version from github.com/Crewstead/client/releases.',
     );
   const found = await check();
   if (found.ready) {

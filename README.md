@@ -14,9 +14,12 @@ Planned here too: a mobile app. See `docs/plan/28-distribution.md` in the server
 
 ## The desktop app
 
-Each release has installers: `Crewstead-<version>-linux-x86_64.AppImage` (one portable file),
+Each release has installers: `Crewstead-<version>-linux-x86_64.AppImage` (one file),
 `Crewstead-<version>-win-x64.exe` (installs for you, no admin rights) and `.dmg` files for Macs
-(Apple silicon and Intel). They are not signed yet: Windows warns once (More info → Run anyway),
+(Apple silicon and Intel). For Linux and Windows there is also `…-portable.AppImage` and
+`…-portable.exe`: one file that installs nothing, keeps its settings and sign-ins in a `Crewstead Data`
+folder beside it, does not start with the computer and does not update itself; delete both and
+nothing is left. They are not signed yet: Windows warns once (More info → Run anyway),
 macOS asks you to open it with right-click → Open.
 
 On first start it asks for your hub's address, then you sign in. It then asks once whether chats may

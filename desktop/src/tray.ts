@@ -1,4 +1,5 @@
-import { app, Menu, Tray, type MenuItemConstructorOptions } from 'electron';
+import { app, Menu, Tray, type MenuItem, type MenuItemConstructorOptions } from 'electron';
+import { portable } from './portable.ts';
 import type { ComputerState } from './computer.ts';
 
 const states: Record<ComputerState, string> = {
@@ -53,12 +54,16 @@ export function createTray(icon: string, actions: TrayActions) {
         { label: states[state], enabled: false },
         ...computer,
         { type: 'separator' },
-        {
-          label: 'Start with the computer',
-          type: 'checkbox',
-          checked: autostart,
-          click: (item) => actions.autostart(item.checked),
-        },
+        ...(portable
+          ? []
+          : [
+              {
+                label: 'Start with the computer',
+                type: 'checkbox' as const,
+                checked: autostart,
+                click: (item: MenuItem) => actions.autostart(item.checked),
+              },
+            ]),
         { label: 'Use another hub…', click: actions.changeHub },
         {
           label: ready

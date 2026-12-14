@@ -1,3 +1,5 @@
+// First: a portable build moves the app's folders before anything uses them.
+import { portable } from './portable.ts';
 import { app, dialog, ipcMain, Notification, type BrowserWindow, type Rectangle } from 'electron';
 import { join } from 'node:path';
 import { computerSettings } from '../../daemon/src/computer.ts';
@@ -84,7 +86,7 @@ function refreshTray() {
   tray?.update(
     updateState().ready,
     computer.state,
-    readSettings().autostart !== false,
+    !portable && readSettings().autostart !== false,
     computerSettings(machineHome()).enabled,
   );
 }
@@ -328,8 +330,11 @@ void app.whenReady().then(() => {
     checkUpdates: () => void checkNow(),
     quit: () => app.quit(),
   });
-  setAutostart(readSettings().autostart !== false);
-  addToLauncher(join(assets, 'icon-256.png'));
+  // A portable build leaves nothing on the computer: no start with it, no launcher entry.
+  if (!portable) {
+    setAutostart(readSettings().autostart !== false);
+    addToLauncher(join(assets, 'icon-256.png'));
+  }
   openHub();
   // Only a connection made for this app's hub; a computer connected elsewhere is asked first.
   // After any service an earlier run left behind has stopped: one computer, one link to the hub.

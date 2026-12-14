@@ -4,6 +4,7 @@ import { hostname } from 'node:os';
 import { join } from 'node:path';
 import { appLink, type AppLink, type Handler } from '../../daemon/src/app-link.ts';
 import { machineHome, readConfig } from '../../daemon/src/config.ts';
+import { serviceEnv } from './portable.ts';
 import { stopLeftoverServices } from './leftovers.ts';
 
 export type ComputerState = 'off' | 'connecting' | 'connected' | 'removed';
@@ -88,7 +89,7 @@ export class Computer {
   command(args: string[]) {
     return new Promise<string>((resolve, reject) => {
       const child = spawn(process.execPath, [serviceMain(), ...args], {
-        env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' },
+        env: { ...serviceEnv(), ELECTRON_RUN_AS_NODE: '1' },
       });
       let output = '';
       child.stdout.on('data', (chunk) => (output += chunk));
@@ -118,7 +119,7 @@ export class Computer {
     const child = spawn(process.execPath, [serviceMain(), ...args], {
       // Its standard input stays open while this app runs; the service stops once it closes.
       env: {
-        ...process.env,
+        ...serviceEnv(),
         ...env,
         ELECTRON_RUN_AS_NODE: '1',
         CREWSTEAD_APP_PIPE: '1',

@@ -10,6 +10,7 @@ export default [
       '**/.svelte-kit/**',
       '**/build/**',
       '**/dist/**',
+      '**/dist-portable/**',
       '**/.data/**',
       '**/test-results/**',
       '**/playwright-report/**',

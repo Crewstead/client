@@ -180,6 +180,8 @@ jobs:
         working-directory: desktop
         run: npm pkg set "version=${GITHUB_REF_NAME#v}"
       - run: pnpm --filter @crewstead/desktop dist
+      # Linux and Windows: also one file that installs nothing and keeps its data beside it.
+      - run: pnpm --filter @crewstead/desktop dist:portable
       - name: Add the installers to the release
         shell: bash
         env:
@@ -188,6 +190,7 @@ jobs:
           shopt -s nullglob
           # The installers, and what the apps' updater reads (latest*.yml, block maps).
           gh release upload "$GITHUB_REF_NAME" desktop/dist/Crewstead-*.{AppImage,exe,dmg} \
+            desktop/dist-portable/Crewstead-*.{AppImage,exe} \
             desktop/dist/latest*.yml desktop/dist/*.blockmap --clobber
 
   # Every installer is there: the release goes public. A failed build leaves it a draft, so the
