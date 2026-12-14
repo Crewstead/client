@@ -75,10 +75,6 @@
   .card-footer .option-picker > summary {
     width: 100%;
   }
-  .card-footer .option-picker .dropdown-panel {
-    left: 0;
-    right: auto;
-  }
 }
 .settings-card > ul > li.link-row {
   padding: 0;

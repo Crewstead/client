@@ -19,11 +19,23 @@
     /** The option whose choices these are. */
     header?: { name: string; hint: string } | undefined;
   } = $props();
+  let list = $state<HTMLUListElement>();
+  // The chosen row stays in view as the arrow keys move past the list's edge.
+  $effect(() => {
+    if (active < 0) return;
+    list?.querySelector(`#${CSS.escape(`${id}-${active}`)}`)?.scrollIntoView({ block: 'nearest' });
+  });
 </script>
 
 <!-- Suggestions while a command is typed; the prompt keeps focus and the arrow keys move here.
      An option's name ends its choices, next to the box, so it stays in view however many there are. -->
-<ul class="command-menu" {id} role="listbox" aria-label={prefix === '@' ? 'Mentions' : 'Commands'}>
+<ul
+  class="command-menu"
+  bind:this={list}
+  {id}
+  role="listbox"
+  aria-label={prefix === '@' ? 'Mentions' : 'Commands'}
+>
   {#each commands as command, index (command.name)}
     <li
       id={`${id}-${index}`}
