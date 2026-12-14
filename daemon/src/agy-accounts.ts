@@ -28,6 +28,8 @@ const MAX_ACCOUNTS = 10;
 const LINK = /https:\/\/accounts\.google\.com\/\S+/;
 const signingIn = new Map<string, ChildProcess>();
 const links = new Map<string, string>();
+/** How the last sign-in ended when it failed: `agy`'s last line, e.g. "couldn't log in: …". */
+const failures = new Map<string, string>();
 const run = promisify(execFile);
 
 /** The `agy` program to run: the one on PATH unless HUB_AGY_BIN names another. */
@@ -71,6 +73,7 @@ async function status(binary: string, account: StoredAgyAccount): Promise<AgyAcc
     ...(email ? { email: email.slice(0, 200) } : {}),
     signingIn: signingIn.has(account.id),
     ...(links.has(account.id) ? { signInLink: links.get(account.id)! } : {}),
+    ...(!email && failures.has(account.id) ? { signInError: failures.get(account.id)! } : {}),
     models: models.slice(0, 40),
   };
 }
@@ -98,6 +101,7 @@ export async function agyAccountLimits(binary: string, account: StoredAgyAccount
 function login(binary: string, account: StoredAgyAccount, changed: () => void) {
   signingIn.get(account.id)?.kill();
   links.delete(account.id);
+  failures.delete(account.id);
   const child = spawn(binary, agyLoginArgs(), {
     cwd: account.folder,
     env: { ...agyAccountEnvironment(account), BROWSER: 'true' },
@@ -121,8 +125,13 @@ function login(binary: string, account: StoredAgyAccount, changed: () => void) {
   }
   signingIn.set(account.id, child);
   const timer = setTimeout(() => child.kill(), LOGIN_MS);
-  const done = () => {
+  const done = (code?: number | null | Error) => {
     clearTimeout(timer);
+    // Ended on its own with a failure (not stopped here): its last line says why.
+    if (typeof code === 'number' && code !== 0) {
+      const last = printed.trim().split('\n').at(-1)?.trim();
+      if (last) failures.set(account.id, last.slice(0, 300));
+    }
     if (signingIn.get(account.id) === child) {
       signingIn.delete(account.id);
       links.delete(account.id);

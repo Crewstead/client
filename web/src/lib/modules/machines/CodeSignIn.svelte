@@ -57,7 +57,9 @@
   $effect(() => {
     if (sent && account && !account.signingIn && !account.signedIn) {
       sent = false;
-      error = 'That code did not work. Open the sign-in again and paste the new code.';
+      error =
+        account.signInError ??
+        'That code did not work. Open the sign-in again and paste the new code.';
     }
   });
   onMount(() => {
