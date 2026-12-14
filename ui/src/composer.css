@@ -200,53 +200,6 @@
   color: var(--muted);
   line-height: 1.5;
 }
-/* Slash-command suggestions, above the prompt. */
-.command-menu {
-  position: absolute;
-  right: 0;
-  bottom: calc(100% + 8px);
-  left: 0;
-  z-index: 12;
-  max-height: 260px;
-  margin: 0;
-  padding: 5px;
-  overflow-y: auto;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--surface-raised);
-  box-shadow: 0 8px 24px #0003;
-  list-style: none;
-}
-.command-menu li {
-  display: grid;
-  grid-template-columns: 11em minmax(0, 1fr);
-  gap: 14px;
-  align-items: baseline;
-  padding: 8px 10px;
-  border-radius: 6px;
-  cursor: pointer;
-}
-.command-menu li.active {
-  background: var(--surface-hover);
-}
-.command-name {
-  flex-shrink: 0;
-  color: var(--text);
-  font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace;
-  font-size: 13px;
-}
-.command-name small {
-  margin-left: 6px;
-  color: var(--muted);
-}
-.command-hint {
-  min-width: 0;
-  overflow: hidden;
-  color: var(--muted);
-  font-size: 12px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
 /* Messages waiting for the running reply, just above the box. */
 .queued {
   margin: 0 0 8px;

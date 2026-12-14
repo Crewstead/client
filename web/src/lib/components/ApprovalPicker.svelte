@@ -42,7 +42,10 @@
   const chosen = $derived(approvalModes.find((option) => option.value === mode)!);
   const icons = { ask: ShieldQuestion, auto: ShieldCheck, all: ShieldAlert };
   const Icon = $derived(icons[mode]);
-  const models = $derived(workspace.catalog?.models ?? []);
+  // Antigravity models write only their own chat's replies, never reviews.
+  const models = $derived(
+    (workspace.catalog?.models ?? []).filter((model) => model.provider !== 'antigravity'),
+  );
   // A reviewer no longer offered here is left out: the chat's own model reviews instead.
   const reviewer = $derived(
     models.find(

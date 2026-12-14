@@ -19,9 +19,7 @@
   // Once the turn ended nothing is in progress any more: a step left so shows as not done.
   const status = (step: PlanStep) =>
     !docked && step.status === 'in_progress' ? 'pending' : step.status;
-  // A long list above the prompt box takes one line, its current step; all of it opens in a dialog.
-  const LONG = 4;
-  const short = $derived(docked && steps.length > LONG);
+  // Above the prompt box the list takes one line, its current step; all of it opens in a dialog.
   const current = $derived(
     steps.find((step) => step.status === 'in_progress') ??
       steps.find((step) => step.status !== 'completed') ??
@@ -45,7 +43,7 @@
 {/snippet}
 
 <!-- The model's step list for this turn, as it last kept it with plan_update. -->
-{#if short}
+{#if docked}
   <button
     type="button"
     class="plan-steps docked plan-line"
@@ -89,7 +87,6 @@
   <!-- Open or folded only at first: after that it stays as the owner left it, as the chat goes on. -->
   <details
     class="plan-steps"
-    class:docked
     {@attach (node) => {
       node.open = untrack(() => !finished);
     }}

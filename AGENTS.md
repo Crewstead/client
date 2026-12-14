@@ -24,6 +24,11 @@ This file does not appoint an agent lead or authorize additional agents.
   file, the date the sign-in ends (`claudeAiOauth.refreshTokenExpiresAt` in `.credentials.json`), to warn
   before it ends. Never the tokens or anything else in it; nothing is copied or stored, only that date is
   reported. Not on macOS (Keychain). See `docs/plan/10-backends.md` "Claude Code".
+  Owner update (2026-12-14): the computer service, and the hub's Claude Code service for the operator
+  only, may also run Google's official, unmodified Antigravity CLI (`agy`) the same way, as a Personal-only
+  model signed in by its owner through Google's own flow, with its own tools denied and the hub's tools
+  through MCP. Never read, copy or store its sign-in; never for organisation models or other members; never
+  for one-shot calls such as auto-review or titles. See `docs/plan/37-antigravity.md`.
 - Use supported direct provider integrations. Existing CLI auth files must stay untouched and are not app credentials.
 - Keep optional modules removable through explicit interfaces and lifecycle contracts; read `docs/plan/22-modularity.md`.
 - No application-level conversation encryption, custom vault, or recovery-key implementation now.

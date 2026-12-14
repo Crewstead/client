@@ -1,0 +1,170 @@
+/*
+ * Slash commands, laid out as Discord's: a chosen command (CommandLine.svelte) is its name and one
+ * field per option, in the textarea's place and height; the menu (CommandMenu.svelte) lists commands,
+ * a command's options, or an option's choices under its name.
+ */
+.command-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-height: 48px;
+  padding: 10px 16px 0;
+  font-size: var(--text-reading);
+  cursor: text;
+}
+.command-chip {
+  margin-right: 2px;
+  color: var(--text);
+  font-weight: 600;
+  line-height: 28px;
+}
+.command-field {
+  display: inline-flex;
+  align-items: stretch;
+  max-width: 100%;
+  height: 28px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface-raised);
+  cursor: text;
+}
+.command-field.active {
+  border-color: #686c7c;
+}
+.command-field > span:first-child {
+  display: flex;
+  align-items: center;
+  padding: 0 8px;
+  background: var(--surface-hover);
+  color: var(--muted);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+.command-field input,
+.command-rest {
+  min-width: 1ch;
+  height: 26px;
+  min-height: 0;
+  margin: 0;
+  padding: 0 8px;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-base);
+  outline: none;
+}
+.command-field input {
+  field-sizing: content;
+}
+.command-rest {
+  flex: 1;
+  min-width: 4ch;
+  padding: 0 2px;
+}
+/* Just above the box, as wide as it, in place of its tabs, which keep their room meanwhile. */
+.composer-frame:has(.command-menu) .composer-tabs {
+  visibility: hidden;
+}
+.command-menu {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 8px);
+  left: 0;
+  z-index: 12;
+  max-height: 300px;
+  margin: 0;
+  padding: 6px;
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface-raised);
+  box-shadow: 0 8px 24px #0004;
+  list-style: none;
+}
+.command-menu li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 36px;
+  padding: 0 10px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.command-menu li.active {
+  background: var(--surface-hover);
+}
+/* An option's name and what it is, under its choices; it stays in view while they scroll. */
+.command-menu li.command-header {
+  position: sticky;
+  bottom: -6px;
+  min-height: 0;
+  margin: 4px -6px -6px;
+  padding: 8px 16px 10px;
+  border-top: 1px solid var(--line-subtle);
+  border-radius: 0;
+  background: var(--surface-raised);
+  cursor: default;
+}
+.command-name {
+  flex-shrink: 0;
+  color: var(--text);
+  font-size: var(--text-base);
+  font-weight: 600;
+}
+.command-name small {
+  margin-left: 6px;
+  color: var(--muted);
+  font-weight: 400;
+}
+.command-hint {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.command-choice {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text);
+  font-size: var(--text-base);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* A command's current choice, at the row's end. */
+.command-value {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 2px;
+  margin-left: auto;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+}
+.command-menu li.choice svg {
+  flex-shrink: 0;
+  color: var(--muted);
+}
+/* A sent command in the chat, as it was given: its name and options (UserText.svelte). */
+.sent-command {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.sent-command .command-field {
+  height: auto;
+  min-height: 26px;
+  overflow: visible;
+}
+.command-value-text {
+  padding: 0 8px;
+  color: var(--text);
+  font-size: var(--text-base);
+}

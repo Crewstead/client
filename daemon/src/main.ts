@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { createInterface } from 'node:readline/promises';
 import { appBrowser } from './app-browser.ts';
+import { agyBinary } from './agy-accounts.ts';
 import { claudeBinary } from './claude.ts';
 import {
   computerCommand,
@@ -212,6 +213,7 @@ async function run(home: string) {
     await keepLinked({
       config,
       claude: claudeBinary(),
+      agy: agyBinary(),
       work: workFolder(home),
       log: (line) => log(`[crewstead] ${line}`),
       tools: {

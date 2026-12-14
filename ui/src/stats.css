@@ -180,3 +180,16 @@
     padding: 12px;
   }
 }
+
+/* Which model writes the chat's summaries. */
+.summarizer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+.summarizer-error {
+  color: var(--danger);
+}

@@ -17,6 +17,7 @@
   import ChatPlace from '#lib/components/ChatPlace.svelte';
   import ChatStats from '#lib/components/ChatStats.svelte';
   import { chatCommands } from '#lib/commands.ts';
+  import { summarizeWith, summarizerChoices } from '#lib/summarizers.ts';
   import { goto } from '$app/navigation';
   import ChatPanel from '#lib/components/panel/ChatPanel.svelte';
   import { chatPanel } from '#lib/chat-panel.svelte.ts';
@@ -103,6 +104,8 @@
     stats: () => stats?.open(),
     newChat: () => goto(resolve('/new')),
     autocompact: (tokens) => workspace.autocompact(chosen, tokens),
+    summarizers: () => summarizerChoices(models, conversation.session),
+    summarizeWith: (name) => summarizeWith(workspace, models, conversation.session, name),
     rename: async (title) => {
       if (conversation.session) await workspace.setPreferences(conversation.session.id, { title });
     },

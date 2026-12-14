@@ -1,15 +1,17 @@
 <script lang="ts">
   import { closeOutside } from '#lib/close-outside.ts';
   import type { ClaudeAccount, MachineView } from '@crewstead/core/protocol';
-  import { claudeAccounts } from './api.ts';
+  import type { Program } from './programs.ts';
   import '@crewstead/ui/dialogs.css';
   import '@crewstead/ui/skills.css';
   import '@crewstead/ui/claude-accounts.css';
   let {
+    program,
     machine,
     account,
     close,
   }: {
+    program: Program;
     machine: MachineView;
     /** The account to rename; adding a new one when absent. */
     account?: ClaudeAccount;
@@ -27,8 +29,8 @@
     busy = true;
     error = '';
     try {
-      if (account) await claudeAccounts.rename(machine.id, account.id, name);
-      else await claudeAccounts.add(machine.id, name, 'new');
+      if (account) await program.api.rename(machine.id, account.id, name);
+      else await program.api.add(machine.id, name);
       saved = true;
       (event.target as HTMLElement).closest('dialog')?.close();
     } catch (cause) {
@@ -48,7 +50,7 @@
 >
   <form onsubmit={submit}>
     <h2 id={`${id}-title`} class="dialog-title">
-      {account ? `Rename ${account.name}` : `Add a Claude account on ${machine.name}`}
+      {account ? `Rename ${account.name}` : `Add a ${program.service} account on ${machine.name}`}
     </h2>
     <label class="skill-field"
       >Name
@@ -60,7 +62,10 @@
         autocomplete="off"
         disabled={busy}
       />
-      <small>Shown with its models, e.g. “Claude Code Opus · {name || 'Work'}”.</small>
+      <small
+        >Shown with its models, e.g. “{program.key === 'agy' ? 'Gemini 4 Neon' : 'Claude Code Opus'} ·
+        {name || 'Work'}”.</small
+      >
     </label>
     {#if error}<p class="error-banner" role="alert">{error}</p>{/if}
     <div class="dialog-actions">

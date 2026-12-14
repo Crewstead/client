@@ -6,8 +6,13 @@
   import { serverUrl } from '#lib/auth/connection.ts';
   import { copyText } from '#lib/clipboard.ts';
   import { claudeAccounts, machines } from './api.ts';
-  import HubSignIn from './HubSignIn.svelte';
-  let { close, opened }: { close: () => void; opened?: () => void } = $props();
+  import CodeSignIn from './CodeSignIn.svelte';
+  import { claudeProgram, type Program } from './programs.ts';
+  let {
+    close,
+    opened,
+    program = claudeProgram,
+  }: { close: () => void; opened?: () => void; program?: Program } = $props();
   const id = $props.id();
   /** The desktop app, when this page is in it. */
   const app = (
@@ -19,18 +24,25 @@
     }
   ).crewsteadDesktop;
   let dialog = $state<HTMLDialogElement>();
-  /** Where Claude Code runs: the hub's own service (docs/plan/30), or a computer. */
+  /** Where it runs: the hub's own service (docs/plan/30), or a computer. */
   let where = $state<'hub' | 'computer'>('computer');
-  /** The hub's own Claude Code service, when this hub has one for its owner. */
+  /** The hub's own service, when this hub has one for its owner with this program. */
   let hub = $state<MachineView>();
-  let hubSignIn = $state<ReturnType<typeof HubSignIn>>();
+  let codeSignIn = $state<ReturnType<typeof CodeSignIn>>();
   let code = $state('');
   let sent = $state(false);
-  const hubSignedIn = $derived(!!hub?.claudeCode?.accounts?.[0]?.signedIn);
-  /** The computer to use: this one when the app here is connected, else a connected one with Claude Code. */
+  const hubSignedIn = $derived(!!(hub && program.of(hub)?.accounts[0]?.signedIn));
+  /** The computer to use: this one when the app here is connected, else a connected one with the program. */
   let here = $state<MachineView>();
   // Crewstead's own sign-in there (its own folder); the terminal's `claude` sign-in is never used.
-  const ownAccount = $derived(here?.claudeCode?.accounts?.find((account) => !account.usual));
+  const ownAccount = $derived(
+    here ? program.of(here)?.accounts.find((account) => !account.usual) : undefined,
+  );
+  /** Signed in by pasting the code from the provider's page, here in the dialog. */
+  const pasting = $derived(
+    where === 'hub' ? !!hub : !!(here && program.of(here) && program.pastes(here)),
+  );
+  const signedIn = $derived(where === 'hub' ? hubSignedIn : !!ownAccount?.signedIn);
   const added = $derived(ownAccount?.signedIn ? ownAccount : undefined);
   const signing = $derived(!!ownAccount?.signingIn);
   /** A computer without the app (a server): connected with a command and a one-time token. */
@@ -47,7 +59,9 @@
     setTimeout(() => (copied = ''), 1500);
   }
   async function findHub(first = false) {
-    hub = (await machines.list().catch(() => [])).find((machine) => machine.hosted);
+    hub = (await machines.list().catch(() => [])).find(
+      (machine) => machine.hosted && !!program.of(machine),
+    );
     if (first && hub) where = 'hub';
   }
   async function findHere() {
@@ -55,7 +69,7 @@
     const mine = await app?.thisComputer?.().catch(() => undefined);
     here =
       list.find((machine) => machine.id === mine) ??
-      list.find((machine) => !machine.hosted && machine.online && machine.claudeCode);
+      list.find((machine) => !machine.hosted && machine.online && !!program.of(machine));
   }
   /** Signs Crewstead in to Claude Code there, apart from the terminal's: its page opens on that computer. */
   async function signIn() {
@@ -63,8 +77,8 @@
     busy = true;
     error = '';
     try {
-      if (ownAccount) await claudeAccounts.login(here.id, ownAccount.id);
-      else await claudeAccounts.add(here.id, 'Claude', 'new');
+      if (ownAccount) await program.api.login(here.id, ownAccount.id);
+      else await program.api.add(here.id, program.service);
       await findHere();
     } catch (cause) {
       error = cause instanceof Error ? cause.message : 'Could not start the sign-in.';
@@ -89,7 +103,7 @@
     close();
   }
   onMount(() => {
-    // Shown once it knows where Claude Code can run, so it opens on the right choice, not jumping.
+    // Shown once it knows where it can run, so it opens on the right choice, not jumping.
     void Promise.all([findHub(true), findHere()]).then(() => {
       dialog?.showModal();
       opened?.();
@@ -114,8 +128,8 @@
   aria-labelledby={`${id}-title`}
   onclose={finish}
 >
-  <h2 id={`${id}-title`} class="dialog-title">Connect Claude Code</h2>
-  <div class="runs-on-choices" role="radiogroup" aria-label="Where Claude Code runs">
+  <h2 id={`${id}-title`} class="dialog-title">Connect {program.name}</h2>
+  <div class="runs-on-choices" role="radiogroup" aria-label={`Where ${program.name} runs`}>
     <button
       type="button"
       class="runs-on-choice"
@@ -136,17 +150,38 @@
       aria-checked={where === 'computer'}
       onclick={() => (where = 'computer')}
       ><Monitor size={18} /><span
-        ><strong>On a computer</strong><small>Where Claude Code is signed in</small></span
+        ><strong>On a computer</strong><small>Where {program.name} is installed</small></span
       ></button
     >
   </div>
   <div class="runs-on-steps">
     {#if where === 'hub' && hub}
-      <HubSignIn bind:this={hubSignIn} machine={hub} bind:code bind:sent />
+      <CodeSignIn
+        bind:this={codeSignIn}
+        {program}
+        machine={hub}
+        begin={() =>
+          program.key === 'claude'
+            ? claudeAccounts
+                .add(hub!.id, 'Hub', 'usual')
+                .then(() => claudeAccounts.login(hub!.id, 'default'))
+            : program.api.add(hub!.id, program.service)}
+        bind:code
+        bind:sent
+      />
+    {:else if here && pasting}
+      <CodeSignIn
+        bind:this={codeSignIn}
+        {program}
+        machine={here}
+        begin={() => program.api.add(here!.id, program.service)}
+        bind:code
+        bind:sent
+      />
     {:else if here}
       <p role={added ? 'status' : undefined}>
-        {!here.claudeCode
-          ? `Install Claude Code on ${here.name} and sign in there (run claude once).`
+        {!program.of(here)
+          ? program.install(here.name)
           : added
             ? `Claude Code on ${here.name} is connected${added.email ? ` as ${added.email}` : ''}. Its models are in your list.`
             : signing
@@ -186,7 +221,7 @@
       </ol>
       {#if created}<p role="status">
           {online
-            ? 'Connected. Its Claude Code models are in your list.'
+            ? `Connected. Its ${program.name} models are in your list.`
             : 'Waiting for it to connect…'}
         </p>{/if}
     {:else if app?.useComputer}
@@ -197,15 +232,15 @@
   </div>
   {#if error}<p class="error-banner" role="alert">{error}</p>{/if}
   <div class="dialog-actions">
-    {#if where === 'hub' && hub}
-      {#if hubSignedIn}
+    {#if pasting}
+      {#if signedIn}
         <button class="button primary" onclick={() => dialog?.close()}>Done</button>
       {:else}
         <button class="button subtle" onclick={() => dialog?.close()}>Cancel</button>
         <button
           class="button primary"
           disabled={!code.trim() || sent}
-          onclick={() => void hubSignIn?.connect()}>{sent ? 'Connecting…' : 'Connect'}</button
+          onclick={() => void codeSignIn?.connect()}>{sent ? 'Connecting…' : 'Connect'}</button
         >
       {/if}
     {:else}
@@ -214,7 +249,7 @@
           >{manual ? 'Use the app instead' : 'A server without the app'}</button
         >
       {/if}
-      {#if here?.claudeCode && !added}
+      {#if here && program.of(here) && !added}
         <button class="button subtle" onclick={() => dialog?.close()}>Cancel</button>
         <button class="button primary" disabled={busy || signing} onclick={signIn}
           >{signing ? 'Signing in…' : 'Sign in'}</button

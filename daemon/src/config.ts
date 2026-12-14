@@ -23,6 +23,8 @@ export interface MachineConfig {
   terminals?: boolean;
   /** Claude Code accounts here; absent: just the usual sign-in (claude-accounts.ts). */
   claudeAccounts?: { id: string; name: string; folder: string | null }[];
+  /** Antigravity accounts here, each a folder this service made (agy-accounts.ts). */
+  agyAccounts?: { id: string; name: string; folder: string }[];
 }
 
 /** The daemon's own folder; never Claude Code's or any other tool's configuration. */

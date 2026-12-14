@@ -10,7 +10,7 @@
     type TimelineItem,
   } from '@crewstead/core/protocol';
   import Markdown from '#lib/markdown/Markdown.svelte';
-  import { marked, markMentions } from '#lib/mentions.ts';
+  import UserText from './UserText.svelte';
   import { useMentions } from '#lib/mention-list.svelte.ts';
   import ToolRow from './ToolRow.svelte';
   import ToolLines from './ToolLines.svelte';
@@ -368,11 +368,7 @@
                   {#if item.text}<div class="message-text markdown">
                       <Markdown text={item.text} item={item.id} />
                     </div>{/if}
-                {:else if item.text}<!-- Known @mentions (skills…) show as marks; the text is escaped. -->
-                  <div
-                    class="message-text"
-                    use:marked={markMentions(item.text, mentions.names)}
-                  ></div>{/if}
+                {:else if item.text}<UserText text={item.text} names={mentions.names} />{/if}
                 {#if item.status === 'interrupted'}<small class="muted-text">Stopped</small
                   >{/if}{#if item.result}<div class="error-banner" role="alert">
                     {item.result}
