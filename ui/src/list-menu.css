@@ -31,10 +31,6 @@
   display: none;
 }
 @media (max-width: 700px) {
-  .list-menu > .dropdown-panel {
-    right: -4px;
-    left: auto;
-  }
   .list-menu .dropdown-panel.list-menu-sub {
     position: static;
     margin: 2px 0 4px 12px;

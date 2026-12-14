@@ -78,6 +78,7 @@
   margin: 0;
   padding: 6px;
   overflow-y: auto;
+  scroll-padding-block: 6px;
   border: 1px solid var(--line);
   border-radius: 10px;
   background: var(--surface-raised);
@@ -96,7 +97,11 @@
 .command-menu li.active {
   background: var(--surface-hover);
 }
-/* An option's name and what it is, under its choices; it stays in view while they scroll. */
+/* An option's name and what it is, under its choices; it stays in view while they scroll, and a row
+   scrolled to stops above it. */
+.command-menu:has(.command-header) {
+  scroll-padding-bottom: 48px;
+}
 .command-menu li.command-header {
   position: sticky;
   bottom: -6px;

@@ -38,19 +38,14 @@
   min-width: 200px;
   max-width: min(360px, calc(100vw - 24px));
 }
-.dropdown-panel.end {
-  right: 0;
-  left: auto;
-}
-/* Opening upward: asked for (the prompt box's pickers), or for lack of room below (keep-in-view.ts). */
-.dropdown-panel.up,
-.dropdown-panel.opens-up {
-  top: auto;
-  bottom: calc(100% + 6px);
-}
-.dropdown-panel.opens-down {
-  top: calc(100% + 6px);
-  bottom: auto;
+/* A dropdown's own panel is a popover over everything, placed at its trigger by keep-in-view.ts
+   (above it when `up`, lined up with its end when `end`). Panels nested in it stay absolute. */
+.dropdown > .dropdown-panel {
+  position: fixed;
+  inset: auto;
+  top: var(--panel-top, 0);
+  left: var(--panel-left, 0);
+  overflow: visible;
 }
 /* Filling its field's width (form pickers), the list scrolling when long. */
 .dropdown.wide,
@@ -58,8 +53,7 @@
   width: 100%;
 }
 .dropdown.wide > .dropdown-panel {
-  right: 0;
-  width: 100%;
+  width: var(--trigger-width, 100%);
   max-height: 320px;
   overflow-y: auto;
 }
@@ -122,8 +116,10 @@
 }
 /* What the item leads to, at its end (e.g. "Same as chat ›"). */
 .menu-value {
-  flex: none;
-  max-width: 50%;
+  /* Whole when the panel has room (it grows to fit, up to its maximum), else cut short. */
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 70%;
   overflow: hidden;
   color: var(--muted);
   font-size: var(--text-xs);

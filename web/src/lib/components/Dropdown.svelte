@@ -70,7 +70,7 @@
   class:wide
   bind:open
   bind:this={details}
-  use:keepInView={'.dropdown-panel'}
+  use:keepInView
   ontoggle={() => {
     const panel = details?.querySelector<HTMLElement>('.dropdown-panel');
     if (open && panel) opened?.(panel);
@@ -91,6 +91,7 @@
     class="dropdown-panel {panelClass}"
     class:end={align === 'end'}
     class:up
+    popover="manual"
     {role}
     aria-label={panelLabel}
   >
