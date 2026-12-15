@@ -218,6 +218,14 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.tool-line.hosted > summary {
+  color: var(--muted);
+  cursor: default;
+}
+.tool-line.hosted span.tool-line-chevron {
+  flex: none;
+  width: 13px;
+}
 .tool-line[open] .tool-line-chevron {
   transform: rotate(90deg);
 }

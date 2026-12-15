@@ -40,11 +40,16 @@
 </script>
 
 <!-- Reading, listing and searching need no approval; they show as one line that opens to the result. -->
-<details class="tool-line" data-status={item.status}>
-  <summary
-    ><ChevronRight size={13} class="tool-line-chevron" /><Icon size={14} /><span
-      class="tool-line-text">{item.text}</span
-    >{#if status}<span class="tool-status" class:failed={ran?.failed}>{status}</span>{/if}</summary
+<!-- A search the model's provider ran itself has nothing to open: the line alone, in its place. -->
+<details class="tool-line" class:hosted={item.hosted} data-status={item.status}>
+  <summary onclick={(event) => item.hosted && event.preventDefault()}
+    >{#if item.hosted}<span class="tool-line-chevron" aria-hidden="true"></span>{:else}<ChevronRight
+        size={13}
+        class="tool-line-chevron"
+      />{/if}<Icon size={14} /><span class="tool-line-text">{item.text}</span>{#if status}<span
+        class="tool-status"
+        class:failed={ran?.failed}>{status}</span
+      >{/if}</summary
   >
   {#if review}<p class="tool-line-review">
       Auto-review {review.outcome}{review.risk ? ` · ${review.risk} risk` : ''}: {review.rationale}
