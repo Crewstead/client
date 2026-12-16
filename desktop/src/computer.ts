@@ -12,7 +12,7 @@ export type ComputerState = 'off' | 'connecting' | 'connected' | 'removed';
 const STOPPED_FOR_GOOD = 3;
 
 /** The bundled computer service, outside the app archive so other programs can run its helpers. */
-function serviceMain() {
+export function serviceMain() {
   const root = app.getAppPath().replace(/app\.asar$/, 'app.asar.unpacked');
   return join(root, 'build', 'daemon', 'main.mjs');
 }

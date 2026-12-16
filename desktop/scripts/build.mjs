@@ -13,7 +13,7 @@ rmSync(out, { recursive: true, force: true });
 const common = { bundle: true, platform: 'node', target: 'node24', logLevel: 'warning' };
 await build({
   ...common,
-  entryPoints: { main: resolve(root, 'src/main.ts'), preload: resolve(root, 'src/preload.cts') },
+  entryPoints: { main: resolve(root, 'src/start.ts'), preload: resolve(root, 'src/preload.cts') },
   outdir: out,
   outExtension: { '.js': '.cjs' },
   format: 'cjs',
