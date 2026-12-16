@@ -9,8 +9,8 @@ importers:
   .:
     devDependencies:
       '@crewstead/core':
-        specifier: git+ssh://git@github.com/Crewstead/core.git#v0.1.72
-        version: git+ssh://git@github.com/Crewstead/core.git#912625eadb0c54176669632d56a685f76dcb5725
+        specifier: git+ssh://git@github.com/Crewstead/core.git#v0.1.73
+        version: git+ssh://git@github.com/Crewstead/core.git#c62a6554ea8a9330a2af867f61f50206ad00fbde
       '@eslint/js':
         specifier: 10.0.1
         version: 10.0.1(eslint@10.13.0(jiti@2.7.0))
@@ -93,8 +93,8 @@ importers:
   web:
     dependencies:
       '@crewstead/core':
-        specifier: git+ssh://git@github.com/Crewstead/core.git#v0.1.72
-        version: git+ssh://git@github.com/Crewstead/core.git#912625eadb0c54176669632d56a685f76dcb5725
+        specifier: git+ssh://git@github.com/Crewstead/core.git#v0.1.73
+        version: git+ssh://git@github.com/Crewstead/core.git#c62a6554ea8a9330a2af867f61f50206ad00fbde
       '@crewstead/ui':
         specifier: workspace:*
         version: link:../ui
@@ -182,8 +182,8 @@ packages:
     version: 0.1.0
     engines: {node: '>=24.16.0 <25'}
 
-  '@crewstead/core@git+ssh://git@github.com/Crewstead/core.git#912625eadb0c54176669632d56a685f76dcb5725':
-    resolution: {commit: 912625eadb0c54176669632d56a685f76dcb5725, repo: git@github.com:Crewstead/core.git, type: git}
+  '@crewstead/core@git+ssh://git@github.com/Crewstead/core.git#c62a6554ea8a9330a2af867f61f50206ad00fbde':
+    resolution: {commit: c62a6554ea8a9330a2af867f61f50206ad00fbde, repo: git@github.com:Crewstead/core.git, type: git}
     version: 0.1.0
     engines: {node: '>=24.16.0 <25'}
 
@@ -2915,7 +2915,7 @@ snapshots:
       yaml: 2.9.1
       zod: 4.6.7
 
-  '@crewstead/core@git+ssh://git@github.com/Crewstead/core.git#912625eadb0c54176669632d56a685f76dcb5725':
+  '@crewstead/core@git+ssh://git@github.com/Crewstead/core.git#c62a6554ea8a9330a2af867f61f50206ad00fbde':
     dependencies:
       acorn: 8.19.0
       playwright-core: 1.64.1

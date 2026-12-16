@@ -29,6 +29,9 @@ This file does not appoint an agent lead or authorize additional agents.
   model signed in by its owner through Google's own flow, with its own tools denied and the hub's tools
   through MCP. Never read, copy or store its sign-in; never for organisation models or other members; never
   for one-shot calls such as auto-review or titles. See `docs/plan/37-antigravity.md`.
+  Owner update (2026-12-15): Claude Code's own `WebSearch` may stay on in runs with the hub's tools (it
+  finds pages, never opens them); every other Claude Code tool, `WebFetch` included, stays off. Its
+  searches show as done `web_search` lines. See `docs/plan/26-web-search.md`.
 - Use supported direct provider integrations. Existing CLI auth files must stay untouched and are not app credentials.
 - Keep optional modules removable through explicit interfaces and lifecycle contracts; read `docs/plan/22-modularity.md`.
 - No application-level conversation encryption, custom vault, or recovery-key implementation now.
