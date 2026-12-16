@@ -31,7 +31,14 @@ export function runHeadless(args: string[]): never {
   // Done here, before Electron sets up drawing, so no screen is ever needed. Where it can (not on
   // Windows), this process becomes the service itself: signals such as a service manager's stop then
   // reach it as they would a checkout's. Elsewhere it is waited for.
-  const env = { ...serviceEnv(), ELECTRON_RUN_AS_NODE: '1' };
+  const env = {
+    ...serviceEnv(),
+    ELECTRON_RUN_AS_NODE: '1',
+    CREWSTEAD_COMMAND: 'Crewstead --headless',
+  };
+  // Connecting stays in this terminal: a checkout's `connect` would install its own background service,
+  // whose command runs the checkout, not this app.
+  if (args[0] === 'connect' && !args.includes('--foreground')) args = [...args, '--foreground'];
   const argv = [serviceMain(), ...args];
   if (process.platform !== 'win32' && process.execve)
     process.execve(process.execPath, [process.execPath, ...argv], env as Record<string, string>);

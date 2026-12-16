@@ -9,8 +9,7 @@
   import ProjectRow from './ProjectRow.svelte';
   import WholeComputerRow from './WholeComputerRow.svelte';
   import TerminalsRow from './TerminalsRow.svelte';
-  import ConnectComputer from './ConnectComputer.svelte';
-  import StrayChats from './StrayChats.svelte';
+  import AddComputer from './AddComputer.svelte';
   import '@crewstead/ui/settings-cards.css';
   import '@crewstead/ui/providers.css';
   import '@crewstead/ui/projects.css';
@@ -59,14 +58,15 @@
 <section class="settings-section" aria-label="Projects">
   <SettingsHeading page title="Projects">
     Folders and computers chats can work in.
-    {#snippet action()}{#if desktop?.addProject}<button
+    {#snippet action()}<button class="button subtle small" onclick={() => (connecting = true)}
+        ><Monitor size={14} aria-hidden="true" />Connect a computer</button
+      >{#if desktop?.addProject}<button
           class="button subtle small"
           disabled={adding}
           onclick={addProject}><Plus size={14} aria-hidden="true" />Add project</button
         >{/if}{/snippet}
   </SettingsHeading>
   {#if error}<p class="error-banner" role="alert">{error}</p>{/if}
-  {#if loaded}<StrayChats {list} />{/if}
   {#if !loaded}
     <div class="settings-card"><LoadingRows label="Loading your computers" rows={3} /></div>
   {/if}
@@ -135,11 +135,7 @@
   {#if loaded && !computers.length}
     <EmptyState
       text="No computers yet. Sign in to this hub in the Crewstead app on a computer and let chats use it, or connect one here."
-    >
-      {#snippet action()}<button class="button subtle small" onclick={() => (connecting = true)}
-          >Connect a computer</button
-        >{/snippet}
-    </EmptyState>
+    />
   {/if}
   {#if loaded && computers.length}
     <p class="settings-footnote">
@@ -155,7 +151,7 @@
     </p>
   {/if}
 </section>
-{#if connecting}<ConnectComputer
+{#if connecting}<AddComputer
     close={() => {
       connecting = false;
       void load();
