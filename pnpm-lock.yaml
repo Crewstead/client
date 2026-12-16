@@ -9,8 +9,8 @@ importers:
   .:
     devDependencies:
       '@crewstead/core':
-        specifier: git+ssh://git@github.com/Crewstead/core.git#v0.1.73
-        version: git+ssh://git@github.com/Crewstead/core.git#c62a6554ea8a9330a2af867f61f50206ad00fbde
+        specifier: git+ssh://git@github.com/Crewstead/core.git#v0.1.74
+        version: git+ssh://git@github.com/Crewstead/core.git#cb569396c60f997bef015ec16f7134083a077061
       '@eslint/js':
         specifier: 10.0.1
         version: 10.0.1(eslint@10.13.0(jiti@2.7.0))
@@ -93,8 +93,8 @@ importers:
   web:
     dependencies:
       '@crewstead/core':
-        specifier: git+ssh://git@github.com/Crewstead/core.git#v0.1.73
-        version: git+ssh://git@github.com/Crewstead/core.git#c62a6554ea8a9330a2af867f61f50206ad00fbde
+        specifier: git+ssh://git@github.com/Crewstead/core.git#v0.1.74
+        version: git+ssh://git@github.com/Crewstead/core.git#cb569396c60f997bef015ec16f7134083a077061
       '@crewstead/ui':
         specifier: workspace:*
         version: link:../ui
@@ -110,6 +110,9 @@ importers:
       '@xterm/xterm':
         specifier: 6.0.0
         version: 6.0.0
+      '@xyflow/svelte':
+        specifier: 2.1.0
+        version: 2.1.0(svelte@5.57.3(@typescript-eslint/types@8.72.1))
       katex:
         specifier: 0.19.1
         version: 0.19.1
@@ -182,8 +185,8 @@ packages:
     version: 0.1.0
     engines: {node: '>=24.16.0 <25'}
 
-  '@crewstead/core@git+ssh://git@github.com/Crewstead/core.git#c62a6554ea8a9330a2af867f61f50206ad00fbde':
-    resolution: {commit: c62a6554ea8a9330a2af867f61f50206ad00fbde, repo: git@github.com:Crewstead/core.git, type: git}
+  '@crewstead/core@git+ssh://git@github.com/Crewstead/core.git#cb569396c60f997bef015ec16f7134083a077061':
+    resolution: {commit: cb569396c60f997bef015ec16f7134083a077061, repo: git@github.com:Crewstead/core.git, type: git}
     version: 0.1.0
     engines: {node: '>=24.16.0 <25'}
 
@@ -664,6 +667,11 @@ packages:
   '@standard-schema/spec@1.1.0':
     resolution: {integrity: sha512-l2aFy5jALhniG5HgqrD6jXLi/rUWrKvqN/qJx6yoJsgKhblVd+iqqU4RCXavm/jPityDo5TCvKMnpjKnOriy0w==}
 
+  '@svelte-put/shortcut@4.2.1':
+    resolution: {integrity: sha512-a6DBclDvX/ILfqU3vXOgzwHJZ88FRPjnx+L4STjWBJKVW/EHaBniIfGfMXwJySVAo3FUoTO/K2s0p6bVTl8GeA==}
+    peerDependencies:
+      svelte: '>=5.0.0'
+
   '@sveltejs/acorn-typescript@1.0.13':
     resolution: {integrity: sha512-wgKggnhZVL9Bfx1OaKKTrYY9BFRk6C8UAkQNUcIv1+llzYrIqy+RZm5HPKzn0NpEBvTVhTqB4kQyllZywsRBRQ==}
     peerDependencies:
@@ -948,6 +956,16 @@ packages:
 
   '@xterm/xterm@6.0.0':
     resolution: {integrity: sha512-TQwDdQGtwwDt+2cgKDLn0IRaSxYu1tSUjgKarSDkUM0ZNiSRXFpjxEsvc/Zgc5kq5omJ+V0a8/kIM2WD3sMOYg==}
+
+  '@xyflow/svelte@2.1.0':
+    resolution: {integrity: sha512-Tqf6Ix+tfmS7pQq+MtYQVmdLsbqEYcEtVYdhzLRSnvCkfrbJd4ecuLkhFvHHMWQircGEUmEAj96eeFaw1gMQ1Q==}
+    engines: {node: '>=20'}
+    peerDependencies:
+      svelte: ^5.25.0
+
+  '@xyflow/system@1.0.2':
+    resolution: {integrity: sha512-hy/Od6wdhHF7k5zQ1emTmgzTxZtT4ub1um2SXmOa1+I281l2Hgt1fcwYIR8H5+8/5bpep2FE1P39MWlEUg7XXA==}
+    engines: {node: '>=20'}
 
   abbrev@4.0.0:
     resolution: {integrity: sha512-a1wflyaL0tHtJSmLSOVybYhy22vRih4eduhhrkcjgrWGnRfrZtovJ2FRjxuTtkkj47O/baf0R86QU5OuYpz8fA==}
@@ -2915,7 +2933,7 @@ snapshots:
       yaml: 2.9.1
       zod: 4.6.7
 
-  '@crewstead/core@git+ssh://git@github.com/Crewstead/core.git#c62a6554ea8a9330a2af867f61f50206ad00fbde':
+  '@crewstead/core@git+ssh://git@github.com/Crewstead/core.git#cb569396c60f997bef015ec16f7134083a077061':
     dependencies:
       acorn: 8.19.0
       playwright-core: 1.64.1
@@ -3325,6 +3343,10 @@ snapshots:
 
   '@standard-schema/spec@1.1.0': {}
 
+  '@svelte-put/shortcut@4.2.1(svelte@5.57.3(@typescript-eslint/types@8.72.1))':
+    dependencies:
+      svelte: 5.57.3(@typescript-eslint/types@8.72.1)
+
   '@sveltejs/acorn-typescript@1.0.13(acorn@8.19.0)':
     dependencies:
       acorn: 8.19.0
@@ -3662,6 +3684,24 @@ snapshots:
   '@xterm/addon-fit@0.11.0': {}
 
   '@xterm/xterm@6.0.0': {}
+
+  '@xyflow/svelte@2.1.0(svelte@5.57.3(@typescript-eslint/types@8.72.1))':
+    dependencies:
+      '@svelte-put/shortcut': 4.2.1(svelte@5.57.3(@typescript-eslint/types@8.72.1))
+      '@xyflow/system': 1.0.2
+      svelte: 5.57.3(@typescript-eslint/types@8.72.1)
+
+  '@xyflow/system@1.0.2':
+    dependencies:
+      '@types/d3-drag': 3.0.7
+      '@types/d3-interpolate': 3.0.4
+      '@types/d3-selection': 3.0.12
+      '@types/d3-transition': 3.0.9
+      '@types/d3-zoom': 3.0.9
+      d3-drag: 3.0.1
+      d3-interpolate: 3.0.2
+      d3-selection: 3.0.1
+      d3-zoom: 3.0.1
 
   abbrev@4.0.0: {}
 

@@ -2,7 +2,7 @@
   import { onDestroy, tick } from 'svelte';
   import { resolve } from '$app/paths';
   import { page } from '$app/state';
-  import { ArrowDown, Bot, ChevronRight, Clock, ListCollapse } from '@lucide/svelte';
+  import { ArrowDown, Bot, ChevronRight, ListCollapse } from '@lucide/svelte';
   import {
     QUESTION_TOOL,
     questionsOf,
@@ -29,13 +29,13 @@
   import { watchReport } from './watch-report.ts';
   import WatchNotice from './WatchNotice.svelte';
   import NoticeDivider from './NoticeDivider.svelte';
+  import HubPrompt from './HubPrompt.svelte';
   import PromptActions from './versions/PromptActions.svelte';
   import PromptEditor from './versions/PromptEditor.svelte';
   import TurnActions from './versions/TurnActions.svelte';
   import { promptVersions, type ChatActions } from './versions/chat-actions.ts';
   import '@crewstead/ui/message-actions.css';
   import '@crewstead/ui/mentions.css';
-  import '@crewstead/ui/scheduled-run.css';
   let {
     items,
     branches,
@@ -277,23 +277,8 @@
           </div>
         {:else if item.role === 'notice' && item.notice}
           <NoticeDivider notice={item.notice} text={item.text} />
-        {:else if item.role === 'user' && item.scheduled}
-          <!-- A scheduled task's prompt, the same each time: one line, opened to read it. -->
-          <details class="summary-divider scheduled-divider" data-item-id={item.id}>
-            <summary
-              ><Clock size={12} aria-hidden="true" /><span
-                >Scheduled task · {item.scheduled.title}<small
-                  >{new Date(item.createdAt).toLocaleString(undefined, {
-                    month: 'short',
-                    day: 'numeric',
-                    hour: '2-digit',
-                    minute: '2-digit',
-                  })}</small
-                ></span
-              ></summary
-            >
-            <div class="summary-text scheduled-prompt">{item.text}</div>
-          </details>
+        {:else if item.role === 'user' && (item.scheduled || item.workflow)}
+          <HubPrompt {item} />
         {:else if item.role === 'summary' && item.status !== 'completed'}
           <!-- While the model writes the summary, and if it could not. -->
           <p
