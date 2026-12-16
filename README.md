@@ -50,6 +50,20 @@ pnpm check && pnpm lint && pnpm test
 The web app is developed through the server: `pnpm dev` in `server` runs the hub and this web app
 together (http://127.0.0.1:4173). `pnpm build` here builds it for `pnpm start` there.
 
+## Run the app without a window
+
+`Crewstead --headless` (the AppImage, the portable file or the installed app) runs only this
+computer's service, in the terminal, with no window or tray and no screen needed:
+
+```bash
+./Crewstead.AppImage --headless connect https://hub.example   # once: paste the token from Settings
+./Crewstead.AppImage --headless                               # later: the saved connection
+```
+
+What follows `--headless` is the service's command line (`help`, `status`, `allow <folder>`, …). To
+start it with the computer, run it from the system's own service manager (a systemd user unit, Task
+Scheduler). Opening the app with its window takes the connection over.
+
 ## Connect a computer without the app
 
 A computer without a screen (a server, a build machine) joins a hub from a checkout of this repository
