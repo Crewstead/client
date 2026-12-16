@@ -317,6 +317,9 @@
           bind:this={composer}
           send={(text, attachments) =>
             shown(conversation.send(text, workspace.context, { ...choices(), attachments }))}
+          resume={session.status === 'interrupted' || session.status === 'failed'
+            ? () => void shown(conversation.send('/continue', workspace.context, choices()))
+            : undefined}
           queue={(text, attachments) =>
             shown(conversation.queue(text, workspace.context, { ...choices(), attachments }))}
           images={!!model?.images}

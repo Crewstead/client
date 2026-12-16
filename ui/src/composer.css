@@ -75,6 +75,21 @@
   background: var(--surface-hover);
   border: 1px solid var(--line);
 }
+.continue-button {
+  height: 32px;
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  color: var(--text);
+  background: var(--surface-hover);
+  font-size: var(--text-sm);
+}
+.continue-button:disabled {
+  opacity: 0.4;
+}
 .composer-caption {
   margin: 10px 4px 0;
   font-size: var(--text-xs);

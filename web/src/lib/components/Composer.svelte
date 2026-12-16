@@ -1,9 +1,10 @@
 <script lang="ts">
-  import { ArrowUp, ListEnd, MicOff, Paperclip, Square } from '@lucide/svelte';
+  import { Paperclip } from '@lucide/svelte';
   import { onMount, tick } from 'svelte';
   import type { Snippet } from 'svelte';
   import ApprovalPicker from './ApprovalPicker.svelte';
   import ComposerTabs from './ComposerTabs.svelte';
+  import ComposerSend from './ComposerSend.svelte';
   import type { ApprovalMode, PlanLimits } from '@crewstead/core/protocol';
   import CommandLine from './CommandLine.svelte';
   import CommandMenu from './CommandMenu.svelte';
@@ -36,6 +37,7 @@
     images = true,
     paused = false,
     queue,
+    resume,
     above,
     chat,
   }: {
@@ -75,6 +77,8 @@
     paused?: boolean;
     /** Sends a message once the running reply ends; without it, nothing is sent while one runs. */
     queue?: (text: string, attachments: string[]) => Promise<boolean>;
+    /** Offered beside send while the last reply stopped or failed: goes on with it. */
+    resume?: (() => void) | undefined;
     /** Shown just above the box, e.g. the messages waiting to be sent. */
     above?: Snippet;
     /** The open chat and its approval mode; a new chat has none yet. */
@@ -357,35 +361,14 @@
           {#if controls}{@render controls()}{:else}<span>{modelLabel}</span>{/if}
           <ApprovalPicker {chat} failed={(message) => (failure = message)} />
         </div>
-        <div class="composer-send">
-          <!-- Voice input has its place here; it does nothing yet. -->
-          <button
-            type="button"
-            class="icon-button composer-mic"
-            aria-label="Voice input is not available yet"
-            title="Voice input is not available yet"
-            aria-disabled="true"><MicOff size={16} /></button
-          >
-          {#if busy && queue && ready}<button
-              class="send-button"
-              type="submit"
-              aria-label="Queue message"
-              title="Send when the reply ends"
-              disabled={!connected || !enabled || paused || sending}><ListEnd size={17} /></button
-            >{/if}
-          {#if busy}<button
-              class="send-button stop"
-              type="button"
-              aria-label="Stop reply"
-              onclick={stop}><Square size={13} fill="currentColor" /></button
-            >{:else}<button
-              class="send-button"
-              type="submit"
-              aria-label="Send message"
-              disabled={!ready || !connected || !enabled || paused || sending}
-              ><ArrowUp size={18} /></button
-            >{/if}
-        </div>
+        <ComposerSend
+          {busy}
+          {ready}
+          blocked={!connected || !enabled || paused || sending}
+          queue={!!queue}
+          {stop}
+          {resume}
+        />
       </div>
     </form>
   </div>
