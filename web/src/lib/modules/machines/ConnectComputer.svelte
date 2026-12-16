@@ -1,10 +1,10 @@
 <script lang="ts">
   import { closeOutside } from '#lib/close-outside.ts';
   import { onMount } from 'svelte';
-  import { Check, Cloud, Copy, Monitor } from '@lucide/svelte';
+  import { Cloud, Monitor } from '@lucide/svelte';
   import type { MachineView } from '@crewstead/core/protocol';
   import { serverUrl } from '#lib/auth/connection.ts';
-  import { copyText } from '#lib/clipboard.ts';
+  import CopyLine from '#lib/components/CopyLine.svelte';
   import { claudeAccounts, machines } from './api.ts';
   import CodeSignIn from './CodeSignIn.svelte';
   import { claudeProgram, type Program } from './programs.ts';
@@ -51,13 +51,7 @@
   let online = $state(false);
   let busy = $state(false);
   let error = $state('');
-  let copied = $state('');
-  const command = `npm run machine -- connect ${serverUrl()}`;
-  async function copy(label: string, text: string) {
-    await copyText(text);
-    copied = label;
-    setTimeout(() => (copied = ''), 1500);
-  }
+  const command = `Crewstead --headless connect ${serverUrl()}`;
   async function findHub(first = false) {
     hub = (await machines.list().catch(() => [])).find(
       (machine) => machine.hosted && !!program.of(machine),
@@ -191,27 +185,13 @@
     {:else if manual}
       <ol class="connect-steps">
         <li>
-          <span>In a Crewstead client checkout on that computer, run:</span>
-          <span class="copy-line"
-            ><code>{command}</code><button
-              class="icon-button"
-              aria-label="Copy command"
-              onclick={() => copy('command', command)}
-              >{#if copied === 'command'}<Check size={14} />{:else}<Copy size={14} />{/if}</button
-            ></span
-          >
+          <span>On that computer, run:</span>
+          <CopyLine text={command} label="Copy command" />
         </li>
         <li>
           <span>When it asks, paste this token. It is shown only once.</span>
           {#if created}
-            <span class="copy-line"
-              ><code class="token">{created.token}</code><button
-                class="icon-button"
-                aria-label="Copy token"
-                onclick={() => copy('token', created!.token)}
-                >{#if copied === 'token'}<Check size={14} />{:else}<Copy size={14} />{/if}</button
-              ></span
-            >
+            <CopyLine text={created.token} label="Copy token" />
           {:else}
             <button class="button subtle small" disabled={busy} onclick={createToken}
               >Show token</button

@@ -31,6 +31,9 @@ import {
 import { Askpass } from './tools/askpass.ts';
 import { commandSandbox, sandboxCommand, sandboxLine } from './command-sandbox.ts';
 
+/** How this service is started here: the app sets it when run with --headless. */
+const CLI = process.env.CREWSTEAD_COMMAND || 'crewstead';
+
 const HELP = `Crewstead on this computer
 
   crewstead connect <hub address>   Connect to a hub (asks for the token from its Settings) and run
@@ -121,7 +124,7 @@ async function main([command = 'status', ...args]: string[]) {
 }
 
 function required(value: string | undefined, usage: string) {
-  if (!value) throw new Error(`Usage: crewstead ${usage}`);
+  if (!value) throw new Error(`Usage: ${CLI} ${usage}`);
   return value;
 }
 
@@ -132,7 +135,7 @@ function status(home: string, { browserInstalled }: BrowserModule) {
   const config = readConfig(home);
   const service = serviceState();
   log(HELP.split('\n')[0]!);
-  log(`  Hub:       ${config ? config.hub : 'not connected (crewstead connect <hub address>)'}`);
+  log(`  Hub:       ${config ? config.hub : `not connected (${CLI} connect <hub address>)`}`);
   log(
     `  Service:   ${
       !service
@@ -158,7 +161,7 @@ function status(home: string, { browserInstalled }: BrowserModule) {
     );
   log(`  Computer:  ${describeComputer(computerSettings(home))}`);
   const folders = listFolders(home);
-  log(`  Allowed:   ${folders.length ? '' : 'none (crewstead allow <folder>)'}`);
+  log(`  Allowed:   ${folders.length ? '' : `none (${CLI} allow <folder>)`}`);
   for (const folder of folders) log(`    ${folder.path}`);
   log('\ncrewstead help lists the commands.');
 }
@@ -184,7 +187,7 @@ async function run(home: string) {
   const config = readConfig(home);
   if (!config) {
     process.exitCode = STOPPED_FOR_GOOD;
-    throw new Error('Not connected yet. Run: crewstead connect <hub address>');
+    throw new Error(`Not connected yet. Run: ${CLI} connect <hub address>`);
   }
   const controller = new AbortController();
   for (const signal of ['SIGINT', 'SIGTERM'] as const)

@@ -56,7 +56,7 @@ together (http://127.0.0.1:4173). `pnpm build` here builds it for `pnpm start` t
 computer's service, in the terminal, with no window or tray and no screen needed:
 
 ```bash
-./Crewstead.AppImage --headless connect https://hub.example   # once: paste the token from Settings
+./Crewstead.AppImage --headless connect https://hub.example   # once: the token from Settings → Projects → Connect a computer
 ./Crewstead.AppImage --headless                               # later: the saved connection
 ```
 
