@@ -1,0 +1,230 @@
+/* Workflows: the editor's canvas and side panel, the run bar over the prompt box, the header picker. */
+.wf-page {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+}
+.wf-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--line-subtle);
+}
+.wf-name {
+  min-width: 0;
+  width: 260px;
+  padding: 6px 8px;
+  font-weight: 600;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 8px;
+}
+.wf-name:hover,
+.wf-name:focus {
+  border-color: var(--line);
+}
+.wf-head-gap {
+  flex: 1;
+}
+.wf-problem {
+  margin: 0;
+  padding: 6px 16px;
+  font-size: var(--text-xs);
+  color: var(--warning);
+  border-bottom: 1px solid var(--line-subtle);
+}
+.wf-body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+.wf-canvas {
+  flex: 1;
+  min-width: 0;
+}
+.wf-side {
+  width: 340px;
+  flex-shrink: 0;
+  padding: 16px;
+  overflow: auto;
+  border-left: 1px solid var(--line-subtle);
+  background: var(--surface);
+}
+.wf-fields {
+  grid-template-columns: max-content minmax(0, 1fr);
+}
+.wf-fields .wf-wide {
+  grid-column: 1 / -1;
+}
+.wf-fields textarea {
+  width: 100%;
+  padding: 8px 10px;
+  resize: vertical;
+  font: inherit;
+  font-size: var(--text-sm);
+}
+.wf-range {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+}
+.wf-range input {
+  width: 64px;
+}
+.wf-remove {
+  margin-top: 18px;
+}
+
+/* Canvas nodes, in the app's colours. */
+.wf-canvas .svelte-flow {
+  --xy-background-color: var(--bg);
+  --xy-node-background-color: transparent;
+  --xy-edge-stroke: var(--faint);
+  --xy-edge-stroke-selected: var(--accent);
+  --xy-edge-label-background-color: var(--surface);
+  --xy-edge-label-color: var(--muted);
+  --xy-handle-background-color: var(--muted);
+  --xy-handle-border-color: var(--bg);
+  --xy-controls-button-background-color: var(--surface);
+  --xy-controls-button-background-color-hover: var(--surface-hover);
+  --xy-controls-button-color: var(--text);
+  --xy-controls-button-border-color: var(--line-subtle);
+}
+.wf-canvas .svelte-flow__node-workflow {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.wf-node {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 210px;
+  padding: 10px 12px;
+  color: var(--text);
+  background: var(--surface-raised);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  font-size: var(--text-sm);
+}
+.wf-node.selected {
+  border-color: var(--accent);
+}
+.wf-wait {
+  border-style: dashed;
+}
+.wf-terminal {
+  flex-direction: row;
+  align-items: center;
+  width: auto;
+  padding: 6px 12px;
+  border-radius: 999px;
+  color: var(--muted);
+}
+.wf-node-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+}
+.wf-node-title > svg {
+  flex-shrink: 0;
+  color: var(--muted);
+}
+.wf-node-prompt {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: var(--text-xs);
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  -webkit-box-orient: vertical;
+}
+.wf-node-outcomes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+/* The run over the prompt box. */
+.wf-run-where {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.wf-run-where strong {
+  color: var(--text);
+  font-weight: 600;
+}
+.wf-run-step {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text);
+}
+.wf-run-where small {
+  color: var(--faint);
+}
+.wf-run-actions,
+.wf-run-buttons {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.wf-run-ask {
+  margin: 4px 0;
+  color: var(--text);
+  font-size: var(--text-sm);
+  white-space: pre-wrap;
+}
+.wf-run-ask.failed {
+  color: var(--danger);
+}
+.wf-run-buttons {
+  flex-wrap: wrap;
+  margin: 4px 0 2px;
+}
+
+/* Choosing and starting one in a chat's header. */
+.wf-pick {
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+}
+.wf-pick button {
+  width: 100%;
+  padding: 8px 10px;
+  text-align: left;
+  border-radius: 8px;
+}
+.wf-pick button:hover:not(:disabled) {
+  background: var(--surface-hover);
+}
+.wf-start {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+}
+.wf-start textarea {
+  width: 100%;
+  padding: 8px 10px;
+  resize: vertical;
+  font: inherit;
+  font-size: var(--text-sm);
+}
+.wf-start-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+}
+.wf-canvas .svelte-flow__attribution {
+  background: transparent;
+}
+.wf-canvas .svelte-flow__attribution a {
+  color: var(--faint);
+}

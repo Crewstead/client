@@ -341,6 +341,7 @@
               session.status === 'running' || session.status === 'awaiting_approval',
             )}
             {#if steps}<PlanSteps {steps} docked />{/if}
+            <ModuleSlot slot="composer-above" props={{ session }} />
             {#if session.queued?.length}<QueuedMessages
                 queued={session.queued}
                 busy={session.status === 'running' || session.status === 'awaiting_approval'}

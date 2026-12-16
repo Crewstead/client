@@ -11,6 +11,7 @@ import { scheduledTasksClient } from './scheduled-tasks/module.ts';
 import { mcpServersClient } from './mcp-servers/module.ts';
 import { planningClient } from './planning/module.ts';
 import { walkthroughsClient } from './walkthroughs/module.ts';
+import { workflowsClient } from './workflows/module.ts';
 import type { ClientModule, ConnectOption, Mention, SlotName } from './types.ts';
 
 /** Composition root for client modules. Removing one means deleting its folder and its line here. */
@@ -27,6 +28,7 @@ const clientModules: ClientModule[] = [
   scheduledTasksClient,
   mcpServersClient,
   walkthroughsClient,
+  workflowsClient,
 ];
 
 /**

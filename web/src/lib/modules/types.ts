@@ -27,6 +27,8 @@ export interface SlotProps {
   'chat-header': { session: Session; extras: Record<string, unknown> };
   /** The plans page (/plans): a project's plans, or one plan when `plan` names its folder. */
   'plan-page': { project: string; plan?: string };
+  /** Over a chat's prompt box, beside its queued messages (a workflow's run). */
+  'composer-above': { session: Session };
   /** The left panel, above the account: something to act on wherever the owner is (a sign-in ending). */
   'sidebar-notices': Record<string, never>;
 }
