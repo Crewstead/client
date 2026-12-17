@@ -51,8 +51,8 @@ importers:
   daemon:
     dependencies:
       '@crewstead/core':
-        specifier: git+ssh://git@github.com/Crewstead/core.git#v0.1.71
-        version: git+ssh://git@github.com/Crewstead/core.git#203e0e1c79a3bf08a2a3cac509309e89c7e580a2
+        specifier: git+ssh://git@github.com/Crewstead/core.git#v0.1.75
+        version: git+ssh://git@github.com/Crewstead/core.git#855e00a02ef5469ab8bc566de483df19ebafd976
     optionalDependencies:
       node-pty:
         specifier: 1.1.0
@@ -179,11 +179,6 @@ packages:
 
   '@chevrotain/utils@13.2.0':
     resolution: {integrity: sha512-SzKYY68rseOrb9KILVzPsl6SjkQtdWw01SRGB5aCVI5kFcHltQsOYV3JB0Ffst72DgkvHCyDQ0NLwxtmCCf97Q==}
-
-  '@crewstead/core@git+ssh://git@github.com/Crewstead/core.git#203e0e1c79a3bf08a2a3cac509309e89c7e580a2':
-    resolution: {commit: 203e0e1c79a3bf08a2a3cac509309e89c7e580a2, repo: git@github.com:Crewstead/core.git, type: git}
-    version: 0.1.0
-    engines: {node: '>=24.16.0 <25'}
 
   '@crewstead/core@git+ssh://git@github.com/Crewstead/core.git#855e00a02ef5469ab8bc566de483df19ebafd976':
     resolution: {commit: 855e00a02ef5469ab8bc566de483df19ebafd976, repo: git@github.com:Crewstead/core.git, type: git}
@@ -2925,13 +2920,6 @@ snapshots:
   '@chevrotain/types@13.2.0': {}
 
   '@chevrotain/utils@13.2.0': {}
-
-  '@crewstead/core@git+ssh://git@github.com/Crewstead/core.git#203e0e1c79a3bf08a2a3cac509309e89c7e580a2':
-    dependencies:
-      acorn: 8.19.0
-      playwright-core: 1.64.1
-      yaml: 2.9.1
-      zod: 4.6.7
 
   '@crewstead/core@git+ssh://git@github.com/Crewstead/core.git#855e00a02ef5469ab8bc566de483df19ebafd976':
     dependencies:
