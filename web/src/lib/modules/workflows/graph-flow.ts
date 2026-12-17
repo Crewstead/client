@@ -37,7 +37,11 @@ export function toFlow(graph: WorkflowGraph): { nodes: FlowNode[]; edges: FlowEd
   };
 }
 
-export function fromFlow(nodes: FlowNode[], edges: FlowEdge[], maxSteps?: number): WorkflowGraph {
+export function fromFlow(
+  nodes: FlowNode[],
+  edges: FlowEdge[],
+  rest: Pick<WorkflowGraph, 'maxSteps' | 'vars'> = {},
+): WorkflowGraph {
   return {
     nodes: nodes.map((flow) => ({
       ...flow.data.node,
@@ -50,7 +54,8 @@ export function fromFlow(nodes: FlowNode[], edges: FlowEdge[], maxSteps?: number
       ...(edge.data?.when ? { when: edge.data.when } : {}),
       ...(edge.data?.max ? { max: edge.data.max } : {}),
     })),
-    ...(maxSteps ? { maxSteps } : {}),
+    ...(rest.maxSteps ? { maxSteps: rest.maxSteps } : {}),
+    ...(rest.vars && Object.keys(rest.vars).length ? { vars: rest.vars } : {}),
   };
 }
 
