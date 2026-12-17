@@ -22,6 +22,7 @@
   import FlowNodeView from './FlowNode.svelte';
   import NodeFields from './NodeFields.svelte';
   import EdgeFields from './EdgeFields.svelte';
+  import VarFields from './VarFields.svelte';
   import {
     edgeLabel,
     freshId,
@@ -47,7 +48,8 @@
   let saved = $state(true);
   let busy = $state(false);
   let confirming = $state(false);
-  const graph = $derived(fromFlow(nodes, edges, workflow?.graph.maxSteps));
+  let vars = $state.raw<Record<string, string>>({});
+  const graph = $derived(fromFlow(nodes, edges, { maxSteps: workflow?.graph.maxSteps, vars }));
   const problems = $derived(graphProblems(graph));
   const node = $derived(nodes.find((flow) => flow.id === selected.node)?.data.node);
   const edge = $derived(edges.find((flow) => flow.id === selected.edge));
@@ -56,6 +58,7 @@
       workflow = await workflows.get(id);
       name = workflow.name;
       ({ nodes, edges } = toFlow(workflow.graph));
+      vars = workflow.graph.vars ?? {};
     } catch (cause) {
       error = cause instanceof Error ? cause.message : 'Could not load the workflow';
     }
@@ -199,6 +202,16 @@
               edited();
             }}
           />{/key}
+      </aside>
+    {:else if workflow}
+      <aside class="wf-side" aria-label="Variables">
+        <VarFields
+          {vars}
+          change={(next) => {
+            vars = next;
+            edited();
+          }}
+        />
       </aside>
     {/if}
   </div>

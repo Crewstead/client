@@ -70,7 +70,7 @@
       </span>
     </header>
     {#if run.status === 'waiting' && at?.kind === 'wait'}
-      <p class="wf-run-ask">{at.prompt}</p>
+      <p class="wf-run-ask">{run.ask ?? at.prompt}</p>
       {#if at.outcomes?.length}<div class="wf-run-buttons">
           {#each at.outcomes as outcome (outcome)}<button
               type="button"
