@@ -17,6 +17,7 @@
     fill = false,
     onembedded,
     send,
+    copy,
   }: {
     base: string;
     sessionKey: string;
@@ -29,6 +30,8 @@
     /** Hears whether the app shows its own tab here, which takes clicks and keys directly. */
     onembedded?: (on: boolean) => void;
     send: (input: LiveInput) => void;
+    /** Copies the page's selected text to the clipboard, then sends `then` (a cut's key). */
+    copy?: (then?: LiveInput) => void;
     /** The session's address and title as they change. */
     onpage: (page: Extract<LiveEvent, { type: 'page' }>) => void;
     onclosed: () => void;
@@ -186,7 +189,12 @@
           >{/if}
       </span>
     {/if}
-    {#if frame && control}<LiveControl width={frame.width} height={frame.height} {send} />{/if}
+    {#if frame && control}<LiveControl
+        width={frame.width}
+        height={frame.height}
+        {send}
+        {copy}
+      />{/if}
   </div>
   {#if frame && !embedded}<div class="live-zoom" role="group" aria-label="Zoom">
       <button class="icon-button" aria-label="Zoom out" onclick={() => zoom.zoomCentre(1 / 1.5)}

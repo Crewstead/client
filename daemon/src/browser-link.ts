@@ -9,13 +9,26 @@ import type {
 type Post = (body: { watchId: string; events: LiveEvent[] }) => Promise<void>;
 type BrowserAction = Extract<
   ProjectAction,
-  { kind: 'browsers' | 'browsers_close' | 'browser_control' | 'browser_input' }
+  {
+    kind:
+      | 'browsers'
+      | 'browsers_close'
+      | 'browser_control'
+      | 'browser_input'
+      | 'browser_navigate'
+      | 'browser_copy';
+  }
 >;
 
+const kinds = new Set<string>([
+  'browsers',
+  'browser_control',
+  'browser_input',
+  'browser_navigate',
+  'browser_copy',
+]);
 export const isBrowserAction = (action: ProjectAction): action is BrowserAction =>
-  action.kind === 'browsers' ||
-  action.kind === 'browser_control' ||
-  action.kind === 'browser_input';
+  kinds.has(action.kind);
 
 /**
  * Watching this computer's browser sessions from the hub. Events go to the hub one request at a
@@ -71,7 +84,14 @@ export function browserLink(pool: BrowserPool | undefined, post: Post) {
       }
       if (!pool.has(action.key)) return { error: 'This browser is not open any more.' };
       if (action.kind === 'browser_input') await pool.input(action.key, action.input, action.tab);
-      else await pool.control(action.key, action.action, action.tab);
+      else if (action.kind === 'browser_navigate')
+        await pool.navigate(action.key, action.url, action.tab);
+      else if (action.kind === 'browser_copy')
+        return { text: await pool.copy(action.key, action.tab) };
+      else {
+        const tab = await pool.control(action.key, action.action, action.tab);
+        return tab ? { tab } : {};
+      }
       return {};
     },
     stop() {
