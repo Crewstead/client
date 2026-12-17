@@ -149,7 +149,7 @@
                 class="live-tab-close"
                 aria-label={`Close the tab ${name.title}`}
                 title="Close this tab"
-                onclick={() => close(session)}><X size={12} /></button
+                onclick={() => close(session)}><X size={14} strokeWidth={2.25} /></button
               >{/if}
           </div>
         {/each}

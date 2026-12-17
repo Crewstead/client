@@ -69,7 +69,7 @@
 }
 /* A phone on its side: in full screen the tabs give their row to the page. */
 @media (max-height: 500px) {
-  .live-window.full > .live-tab-row {
+  .live-window.full > .live-tab-bar {
     display: none;
   }
   .live-window.full .live-screen:not(.fill) {

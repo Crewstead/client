@@ -53,10 +53,6 @@
   right: 0;
   box-shadow: -8px 0 10px -4px var(--tab-row-bg, #1b1c22);
 }
-.live-tab-row.hidden-left > .live-tabs,
-.live-tab-row.hidden-right > .live-tabs {
-  mask-image: none;
-}
 .live-tabs {
   position: relative;
   display: flex;
@@ -67,8 +63,6 @@
   overflow-x: auto;
   overflow-y: hidden;
   scrollbar-width: none;
-  /* Tabs fade at the edge they scroll out of. */
-  mask-image: linear-gradient(to right, #000 calc(100% - 16px), transparent);
 }
 .live-tab {
   position: relative;
@@ -121,8 +115,8 @@
   display: grid;
   flex-shrink: 0;
   place-items: center;
-  width: 18px;
-  height: 18px;
+  width: 20px;
+  height: 20px;
   margin-right: 4px;
   color: var(--muted);
   border-radius: 4px;
@@ -147,8 +141,21 @@
   border: 1px solid var(--line);
   border-radius: 10px;
 }
-.live-window > .live-tab-row {
+.live-tab-bar {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
   margin: 5px 6px 0;
+}
+/* The tabs take only the room they need, so the new-tab button sits right after the last one. */
+.live-tab-bar > .live-tab-row {
+  flex: 0 1 auto;
+}
+.live-new-tab {
+  flex-shrink: 0;
+  width: 26px;
+  height: 26px;
 }
 .live-window > .live-toolbar {
   padding: 6px 8px;
@@ -193,9 +200,15 @@
   background: var(--bg);
   border: 1px solid var(--line-subtle);
   border-radius: 999px;
+  outline: none;
+  min-height: 0;
   font-size: var(--text-sm);
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.live-address:focus {
+  color: var(--text);
+  border-color: var(--muted);
 }
 /* As wide as it can be while the page keeps its proportions and fits the window's height. */
 .live-screen {

@@ -1,14 +1,6 @@
 <script lang="ts">
-  import {
-    ArrowLeft,
-    ArrowRight,
-    ExternalLink,
-    Maximize2,
-    Minimize2,
-    MonitorPlay,
-    MousePointer2,
-    RotateCw,
-  } from '@lucide/svelte';
+  import { MonitorPlay, Plus } from '@lucide/svelte';
+  import { untrack } from 'svelte';
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
   import { page } from '$app/state';
@@ -17,7 +9,7 @@
   import {
     LiveBrowsers,
     liveId as id,
-    tabQuery,
+    livePath,
     liveSources,
     pageName,
     type Watchable,
@@ -26,6 +18,7 @@
   import { useWorkspace } from '#lib/workspace.svelte.ts';
   import LiveScreen from './LiveScreen.svelte';
   import LiveTabs from './LiveTabs.svelte';
+  import LiveToolbar from './LiveToolbar.svelte';
   import '@crewstead/ui/live-browser.css';
   import '@crewstead/ui/live-zoom.css';
   const workspace = useWorkspace();
@@ -73,28 +66,70 @@
   });
   /** Inputs go one after another, so the page gets them in order. */
   let sending = Promise.resolve();
+  const failed = (cause: unknown) => {
+    error = cause instanceof Error ? cause.message : 'The browser did not take that.';
+  };
   function send(session: Watchable, input: LiveInput) {
     sending = sending.then(() =>
-      request(`${session.base}/${encodeURIComponent(session.key)}/input${tabQuery(session)}`, {
-        method: 'POST',
-        body: JSON.stringify(input),
-      }).then(
+      request(livePath(session, 'input'), { method: 'POST', body: JSON.stringify(input) }).then(
         () => undefined,
-        (cause: unknown) => {
-          error = cause instanceof Error ? cause.message : 'The browser did not take that.';
-        },
+        failed,
       ),
     );
+    // A click may open a link in a new tab, which then shows.
+    if (input.type === 'click') setTimeout(() => void live.refresh(bases), 700);
   }
+  /** The page's selected text goes to the clipboard, before the page gets the key that cut it. */
+  function copy(session: Watchable, then?: LiveInput) {
+    sending = sending.then(async () => {
+      try {
+        const text = await live.copy(session);
+        if (text) await navigator.clipboard.writeText(text);
+      } catch (cause) {
+        failed(cause);
+      }
+    });
+    if (then) send(session, then);
+  }
+  let toolbar = $state<LiveToolbar>();
   async function control(session: Watchable, action: LiveControl) {
     error = '';
     try {
-      await live.control(session, action);
-      if (action === 'close') await live.refresh(bases);
+      const opened = await live.control(session, action);
+      if (action === 'close' || opened) await live.refresh(bases);
+      if (opened) {
+        chosen = id({ ...session, tab: opened });
+        toolbar?.focusAddress();
+      }
     } catch (cause) {
-      error = cause instanceof Error ? cause.message : 'That did not work.';
+      failed(cause);
     }
   }
+  async function go(session: Watchable, typed: string) {
+    error = '';
+    try {
+      await live.navigate(session, typed);
+    } catch (cause) {
+      failed(cause);
+      throw cause;
+    }
+  }
+  // A tab the page opened while the watcher is in control (a link to a new tab) is shown at once.
+  let known = new Set<string>();
+  $effect(() => {
+    const sessions = live.sessions;
+    untrack(() => {
+      const opened = sessions.find(
+        (session) =>
+          session.current &&
+          !known.has(id(session)) &&
+          session.key === selected?.key &&
+          session.base === selected.base,
+      );
+      if (controlling && known.size && opened) chosen = id(opened);
+      known = new Set(sessions.map(id));
+    });
+  });
 </script>
 
 <svelte:window onkeydown={(event) => event.key === 'Escape' && full && (full = false)} />
@@ -106,59 +141,32 @@
   {#if live.sessions.length}
     <!-- One browser window: its tabs on top, then the address bar, then the page. -->
     <div class="live-window" class:full>
-      <LiveTabs
-        sessions={live.sessions}
-        selected={selectedId}
-        select={(next) => (chosen = next)}
-        close={(session) => control(session, 'close')}
-        {names}
-      />
+      <div class="live-tab-bar">
+        <LiveTabs
+          sessions={live.sessions}
+          selected={selectedId}
+          select={(next) => (chosen = next)}
+          close={(session) => control(session, 'close')}
+          {names}
+        />
+        {#if selected}<button
+            class="icon-button live-new-tab"
+            aria-label="New tab"
+            onclick={() => control(selected, 'new_tab')}><Plus size={15} /></button
+          >{/if}
+      </div>
       {#if selected}
         {@const state = pages[id(selected)]}
-        <div class="live-toolbar" role="toolbar" aria-label="Browser controls">
-          <button class="icon-button" aria-label="Back" onclick={() => control(selected, 'back')}
-            ><ArrowLeft size={16} /></button
-          >
-          <button
-            class="icon-button"
-            aria-label="Forward"
-            onclick={() => control(selected, 'forward')}><ArrowRight size={16} /></button
-          >
-          <button
-            class="icon-button"
-            aria-label="Reload"
-            onclick={() => control(selected, 'reload')}><RotateCw size={15} /></button
-          >
-          <span class="live-address" title={state?.url ?? selected.url}
-            >{state?.url ?? selected.url}</span
-          >
-
-          {#if !direct}<button
-              class="button small"
-              class:primary={controlling}
-              class:subtle={!controlling}
-              aria-pressed={controlling}
-              title="Click, scroll and type in the page yourself"
-              onclick={() => (controlling = !controlling)}
-              aria-label={controlling ? 'Stop control' : 'Take control'}
-              ><MousePointer2 size={13} /><span class="live-label"
-                >{controlling ? 'Stop control' : 'Take control'}</span
-              ></button
-            >{/if}
-          <button
-            class="button subtle small"
-            aria-label="Open chat"
-            onclick={() => goto(resolve('/sessions/[id]', { id: selected.chatId }))}
-            ><ExternalLink size={13} /><span class="live-label">Open chat</span></button
-          >
-          <button
-            class="icon-button"
-            aria-label={full ? 'Leave full screen' : 'Full screen'}
-            aria-pressed={full}
-            onclick={() => (full = !full)}
-            >{#if full}<Minimize2 size={15} />{:else}<Maximize2 size={15} />{/if}</button
-          >
-        </div>
+        <LiveToolbar
+          bind:this={toolbar}
+          url={state?.url ?? selected.url}
+          bind:controlling
+          bind:full
+          {direct}
+          control={(action) => control(selected, action)}
+          go={(typed) => go(selected, typed)}
+          openChat={() => goto(resolve('/sessions/[id]', { id: selected.chatId }))}
+        />
         {#if error}<p class="error-banner" role="alert">{error}</p>{/if}
         {#key selectedId}
           <LiveScreen
@@ -171,6 +179,7 @@
             fill
             onembedded={(on) => (direct = on)}
             send={(input) => selected && send(selected, input)}
+            copy={(then) => selected && copy(selected, then)}
           />
           {#if controlling}<p class="live-note">
               You’re in control: clicks, scrolling and typing go to the page. The model is told you

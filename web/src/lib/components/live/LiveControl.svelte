@@ -1,14 +1,17 @@
 <script lang="ts">
-  import { liveKeys, type LiveInput } from '@crewstead/core/protocol';
+  import { LIVE_TEXT_MAX, liveKeys, type LiveInput } from '@crewstead/core/protocol';
   let {
     width,
     height,
     send,
+    copy,
   }: {
     /** The page's viewport, in CSS pixels; positions are scaled to it. */
     width: number;
     height: number;
     send: (input: LiveInput) => void;
+    /** Copies the page's selected text to the clipboard, then sends `then`. */
+    copy?: (then?: LiveInput) => void;
   } = $props();
   let layer: HTMLDivElement;
   const keys = new Set<string>(liveKeys);
@@ -57,7 +60,11 @@
     if (keys.has(named)) {
       event.preventDefault();
       flushText();
-      send({ type: 'key', key: named as (typeof liveKeys)[number] });
+      const input = { type: 'key', key: named as (typeof liveKeys)[number] } as const;
+      // Copy and cut put the page's selection on the watcher's clipboard, not the browser's own.
+      if (copy && named === 'ControlOrMeta+c') copy();
+      else if (copy && named === 'ControlOrMeta+x') copy(input);
+      else send(input);
     } else if (event.key.length === 1 && !command && !event.altKey) {
       event.preventDefault();
       text += event.key;
@@ -69,7 +76,7 @@
     if (!pasted) return;
     event.preventDefault();
     flushText();
-    send({ type: 'text', text: pasted.slice(0, 2_000) });
+    send({ type: 'paste', text: pasted.slice(0, LIVE_TEXT_MAX) });
   }
 </script>
 

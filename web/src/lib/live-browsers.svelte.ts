@@ -17,6 +17,10 @@ export const liveId = (page: Watchable) => `${page.base}|${page.key}|${page.tab 
 /** The query naming a tab, for the source's stream, controls and input. */
 export const tabQuery = (page: Watchable) => (page.tab ? `?tab=${page.tab}` : '');
 
+/** A tab's route on its source: `navigate`, `copy`, `input` or a control. */
+export const livePath = (page: Watchable, action: string) =>
+  `${page.base}/${encodeURIComponent(page.key)}/${action}${tabQuery(page)}`;
+
 /** Every tab of every session, in order. */
 function tabsOf(session: LiveSession, base: string): Watchable[] {
   const { tabs, ...rest } = session;
@@ -77,10 +81,23 @@ export class LiveBrowsers {
     this.loaded = true;
   }
 
+  /** Steers a tab; opening a new tab gives its id. */
   async control(page: Watchable, action: LiveControl) {
-    await request(`${page.base}/${encodeURIComponent(page.key)}/${action}${tabQuery(page)}`, {
+    const answer = await request<{ tab?: string }>(livePath(page, action), {
       method: 'POST',
       body: '{}',
     });
+    return answer.tab;
+  }
+
+  /** Opens what was typed in a tab's address bar. */
+  async navigate(page: Watchable, url: string) {
+    await request(livePath(page, 'navigate'), { method: 'POST', body: JSON.stringify({ url }) });
+  }
+
+  /** The text selected in a tab. */
+  async copy(page: Watchable) {
+    return (await request<{ text: string }>(livePath(page, 'copy'), { method: 'POST', body: '{}' }))
+      .text;
   }
 }
