@@ -21,7 +21,7 @@
   } = $props();
 </script>
 
-<!-- The box's send end: voice, continue, queue, stop or send. -->
+<!-- The box's send end: voice, then queue, stop, continue (in send's place while the box is empty) or send. -->
 <div class="composer-send">
   <!-- Voice input has its place here; it does nothing yet. -->
   <button
@@ -31,13 +31,6 @@
     title="Voice input is not available yet"
     aria-disabled="true"><MicOff size={16} /></button
   >
-  {#if resume && !busy && !ready}<button
-      type="button"
-      class="continue-button"
-      title="Carry on where the last reply stopped"
-      disabled={blocked}
-      onclick={resume}><Play size={13} />Continue</button
-    >{/if}
   {#if busy && queue && ready}<button
       class="send-button"
       type="submit"
@@ -47,6 +40,13 @@
     >{/if}
   {#if busy}<button class="send-button stop" type="button" aria-label="Stop reply" onclick={stop}
       ><Square size={13} fill="currentColor" /></button
+    >{:else if resume && !ready}<button
+      class="send-button"
+      type="button"
+      aria-label="Continue"
+      title="Carry on where the last reply stopped"
+      disabled={blocked}
+      onclick={resume}><Play size={15} fill="currentColor" /></button
     >{:else}<button
       class="send-button"
       type="submit"

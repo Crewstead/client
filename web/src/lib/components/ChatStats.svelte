@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { modelLabel } from '#lib/model-label.ts';
   import { closeOutside } from '#lib/close-outside.ts';
   import { X } from '@lucide/svelte';
   import type { Model, Session } from '@crewstead/core/protocol';
@@ -26,8 +27,7 @@
   let shown = $state(false);
   let cost = $state<{ usd: number; estimated: boolean; byModel: Record<string, number> }>();
   const stats = $derived(chatStats(session));
-  const label = (modelId: string) =>
-    models.find((model) => model.id === modelId)?.label ?? 'A model no longer connected';
+  const label = (modelId: string) => modelLabel(models, modelId);
   const contextWindow = $derived(
     models.find((model) => model.id === session.modelId)?.contextTokens,
   );

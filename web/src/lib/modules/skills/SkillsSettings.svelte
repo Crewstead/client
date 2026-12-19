@@ -87,8 +87,9 @@
           <li class="skill-row" data-enabled={skill.enabled}>
             <span class="skill-row-text">
               <span class="skill-row-name"
-                >{skill.name}{#if skill.always}<span class="pill">Every chat</span
-                  >{/if}{#if !skill.enabled && skill.editable}<span class="pill">Off</span
+                ><span class="skill-row-label">{skill.name}</span>{#if skill.always}<span
+                    class="pill inline">Every chat</span
+                  >{/if}{#if !skill.enabled && skill.editable}<span class="pill inline">Off</span
                   >{/if}</span
               >
               <span class="skill-row-description" title={skill.description}

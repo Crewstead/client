@@ -5,6 +5,7 @@
   import type { Session } from '@crewstead/core/protocol';
   import { request, scoped } from '#lib/api.ts';
   import { busy, useWorkspace } from '#lib/workspace.svelte.ts';
+  import { modelLabel } from '#lib/model-label.ts';
   import '@crewstead/ui/chat-row.css';
   type Subagent = Omit<Session, 'items'> & { task: string; steps: number; latest: string };
   let { session }: { session: Session } = $props();
@@ -34,8 +35,19 @@
     const timer = setInterval(load, 3_000);
     return () => clearInterval(timer);
   });
-  const label = (id: string) =>
-    workspace.catalog?.models.find((model) => model.id === id)?.label ?? id;
+  const label = (id: string) => modelLabel(workspace.catalog?.models, id);
+  // A long list shows those still working and the latest few that ended, like the chat's files.
+  let all = $state(false);
+  const shown = $derived.by(() => {
+    if (all || subagents.length <= 6) return subagents;
+    const latest = new Set(
+      subagents
+        .filter((agent) => !busy(agent.status))
+        .toSorted((a, b) => b.createdAt.localeCompare(a.createdAt))
+        .slice(0, 4),
+    );
+    return subagents.filter((agent) => busy(agent.status) || latest.has(agent));
+  });
   const progress = (agent: Subagent) =>
     agent.status === 'running'
       ? 'Working'
@@ -60,7 +72,7 @@
       None yet. Ask for them in a message, like “use two subagents to compare these”.
     </p>{:else}
     <ul class="panel-list panel-subagents">
-      {#each subagents as agent (agent.id)}
+      {#each shown as agent (agent.id)}
         <li data-working={busy(agent.status) || undefined}>
           <a href={resolve('/sessions/[id]', { id: agent.id })} title={agent.task}>
             <span class="panel-subagent-text">
@@ -83,5 +95,10 @@
           </a>
         </li>
       {/each}
-    </ul>{/if}
+    </ul>
+    {#if shown.length < subagents.length || all}<button
+        class="change-more"
+        aria-expanded={all}
+        onclick={() => (all = !all)}>{all ? 'Show fewer' : `Show all ${subagents.length}`}</button
+      >{/if}{/if}
 </PanelSection>

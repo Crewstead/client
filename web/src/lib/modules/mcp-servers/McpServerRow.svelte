@@ -96,7 +96,7 @@
       />
       <span class="mcp-server-text">
         <span class="mcp-server-name"
-          >{server.name}{#if !server.enabled}<span class="pill">Off</span>{/if}</span
+          >{server.name}{#if !server.enabled}<span class="pill inline">Off</span>{/if}</span
         >
         <span class="mcp-server-host" title={server.url}>{host}</span>
         <span class="mcp-server-count" class:problem={!!server.problem && !needsSignIn}

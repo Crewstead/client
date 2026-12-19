@@ -39,13 +39,6 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.task-title .pill {
-  flex-shrink: 0;
-  padding: 0 6px;
-  font-size: 10.5px;
-  font-weight: 500;
-  line-height: 16px;
-}
 /* One line, whatever the task's state, so pausing or resuming never changes a row's height. */
 .task-meta {
   display: flex;
