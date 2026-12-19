@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { modelLabel } from '#lib/model-label.ts';
   import { ArrowLeft } from '@lucide/svelte';
   import { resolve } from '$app/paths';
   import { compact, percent } from '#lib/components/chat-stats.ts';
@@ -15,8 +16,7 @@
   $effect(() => void usage.load(workspace.context, days));
   const report = $derived(usage.report);
   const models = $derived(workspace.catalog?.models ?? []);
-  const label = (id: string) =>
-    models.find((model) => model.id === id)?.label ?? 'A model no longer connected';
+  const label = (id: string) => modelLabel(models, id);
   /** The biggest models keep a colour of their own, in the chart and the lists. */
   const series = $derived(report?.models.slice(0, 6).map((model) => model.id) ?? []);
   const colour = (id: string) => {

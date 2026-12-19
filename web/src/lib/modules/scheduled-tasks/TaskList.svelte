@@ -58,7 +58,7 @@
     <li class="task-row" data-enabled={task.enabled}>
       <span class="task-text">
         <span class="task-title"
-          ><span class="task-name">{task.title}</span>{#if !task.enabled}<span class="pill"
+          ><span class="task-name">{task.title}</span>{#if !task.enabled}<span class="pill inline"
               >Paused</span
             >{/if}</span
         >

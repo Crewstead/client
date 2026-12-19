@@ -37,7 +37,8 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.skill-row[data-enabled='false'] .skill-row-text {
+/* An off skill's name and description fade; its "Off" pill stays readable. */
+.skill-row[data-enabled='false'] :is(.skill-row-label, .skill-row-description) {
   opacity: 0.55;
 }
 .skill-editor {

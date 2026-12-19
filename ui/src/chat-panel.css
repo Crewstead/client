@@ -286,6 +286,10 @@
   color: var(--text);
   text-decoration: none;
 }
+/* "Show all" lines up with the rows' text. */
+.panel-subagents + .change-more {
+  margin-left: 8px;
+}
 .panel-subagents :is(a, button):hover {
   background: var(--surface-hover);
 }

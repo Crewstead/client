@@ -181,6 +181,14 @@ p {
   color: var(--muted);
   background: var(--surface-raised);
 }
+/* A compact pill on a name's line, so the line keeps its height. */
+.pill.inline {
+  flex-shrink: 0;
+  padding: 0 6px;
+  font-size: 10.5px;
+  letter-spacing: 0.3px;
+  line-height: 16px;
+}
 .muted-text {
   color: var(--muted);
   font-size: var(--text-xs);
