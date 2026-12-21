@@ -6,6 +6,7 @@ import {
   type MachineHello,
   type MachineReport,
   type PlanLimits,
+  isGitChangesAction,
   isPlanFileAction,
 } from '@crewstead/core/protocol';
 import { detectClaudeCode } from './claude.ts';
@@ -15,6 +16,7 @@ import { computerHello, terminalsOn } from './computer.ts';
 import { readConfig, writeConfig, type MachineConfig } from './config.ts';
 import { listFolders, projectAction } from './folders.ts';
 import { planFiles } from './plan-files.ts';
+import { gitChanges } from './git-changes.ts';
 import { browserLink, isBrowserAction } from './browser-link.ts';
 import { isLocalImageAction, localImages } from './local-images.ts';
 import { projectCommands, settingsTime, watchProjects } from './project-link.ts';
@@ -223,6 +225,11 @@ async function linkOnce(options: LinkOptions, connected: () => void) {
         answer = { requestId: command.requestId, ...(await browsers.answer(action)) };
       else if (isPlanFileAction(action))
         answer = { requestId: command.requestId, ...(await planFiles(options.tools.home, action)) };
+      else if (isGitChangesAction(action))
+        answer = {
+          requestId: command.requestId,
+          ...(await gitChanges(options.tools.home, action)),
+        };
       else if (isLocalImageAction(action))
         answer = { requestId: command.requestId, ...(await localImages(action)) };
       else if (action.kind.startsWith('agy_')) {

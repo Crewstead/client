@@ -4,7 +4,7 @@
   import type { Session } from '@crewstead/core/protocol';
   import PanelSection from '#lib/components/panel/PanelSection.svelte';
   import { listPlans, plansHref, type PlanSummary } from './api.ts';
-  let { session }: { session: Session } = $props();
+  let { session, full = false }: { session: Session; full?: boolean } = $props();
   // Plans live in projects on computers, not in the cloud or on the whole computer.
   const project = $derived(
     session.projectId && !session.projectId.endsWith(':computer') ? session.projectId : '',
@@ -35,7 +35,7 @@
   empty={!plans.length}
 >
   <ul class="panel-list panel-subagents">
-    {#each plans.slice(0, 6) as plan (plan.folder)}
+    {#each full ? plans : plans.slice(0, 6) as plan (plan.folder)}
       <li>
         <a href={resolve(plansHref(project, plan.folder) as '/')}>
           <span class="panel-subagent-text">
@@ -53,6 +53,6 @@
     {/each}
   </ul>
   <a class="panel-link" href={resolve(plansHref(project) as '/')}
-    >{plans.length > 6 ? `All ${plans.length} plans` : 'All plans'}</a
+    >{plans.length > 6 && !full ? `All ${plans.length} plans` : 'All plans'}</a
   >
 </PanelSection>

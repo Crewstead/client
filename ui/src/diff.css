@@ -28,3 +28,19 @@
   color: var(--muted);
   background: color-mix(in srgb, var(--text) 5%, transparent);
 }
+/* Line numbers before and after the change, as an editor's diff shows them. */
+.diff-view.numbered > span {
+  padding-left: 0;
+}
+.diff-view.numbered > span > i {
+  display: inline-block;
+  width: 5ch;
+  padding-right: 1ch;
+  color: var(--faint);
+  font-style: normal;
+  text-align: right;
+  user-select: none;
+}
+.diff-view.numbered > span > i + i {
+  margin-right: 1ch;
+}

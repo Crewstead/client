@@ -18,8 +18,11 @@ export interface SlotProps {
   workspace: { context: ContextId; name: string; canManage: boolean };
   /** Settings → Built-in tools: each panel renders one `<li>` row (name, status, control) in the shared card. */
   tools: Record<string, never>;
-  /** A chat's side panel, above the core sections (e.g. the skills in use). */
-  'chat-panel': { session: Session };
+  /**
+   * A chat's side panel, above the core sections (e.g. the skills in use). `full`: shown in a view of
+   * its own (the experimental activity bar), so nothing is cut short.
+   */
+  'chat-panel': { session: Session; full?: boolean };
   /**
    * A chat's header, before its own buttons: one compact button each (skills, scheduled tasks).
    * `extras`: what the modules' server parts added to the chat as it opened, by key.
