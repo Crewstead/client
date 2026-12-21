@@ -7,6 +7,10 @@ import type {
 import { request, scoped } from '#lib/api.ts';
 import { serverUrl } from '#lib/auth/connection.ts';
 
+const desktopReturn = () =>
+  (globalThis as { crewsteadDesktop?: { signInReturn?: () => Promise<number | string> } })
+    .crewsteadDesktop?.signInReturn;
+
 const send = (method: 'POST' | 'PATCH' | 'DELETE', body?: unknown): RequestInit => ({
   method,
   ...(body === undefined ? {} : { body: JSON.stringify(body) }),
@@ -37,15 +41,21 @@ export const connections = {
     label?: string;
     dailyLimitUsd?: number;
   }) {
+    // In the Crewstead app the consent screen opens in the computer's browser and comes back to the
+    // app's return page on 127.0.0.1 (desktop/src/oauth-return.ts), which Sign in with ChatGPT needs.
+    const port = await desktopReturn()?.().catch(() => undefined);
+    const loopback = typeof port === 'number' ? port : undefined;
     const { authorizeUrl } = await request<{ authorizeUrl: string }>(
       '/connections/sign-in',
       send('POST', {
         ...options,
         server: serverUrl(),
         returnPath: `${location.pathname}${location.search}`.replace(/[?&]signin_error=[^&]*/, ''),
+        ...(loopback ? { loopback } : {}),
       }),
     );
-    location.assign(authorizeUrl);
+    if (loopback) window.open(authorizeUrl, '_blank');
+    else location.assign(authorizeUrl);
   },
   remove: (id: string) => request(`/connections/${id}`, send('DELETE')),
   /** Turns an image model on or off; image_generate offers the ones that are on. */

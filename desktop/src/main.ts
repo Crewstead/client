@@ -23,7 +23,7 @@ import { createWindow, stayOn } from './window.ts';
 import { BrowserTabs } from './browser-tabs.ts';
 import { servePreviews } from './browser-preview.ts';
 import { SiteData } from './site-data/index.ts';
-import { openReturn, PORT } from './oauth-return.ts';
+import { handOver, openReturn, PORT } from './oauth-return.ts';
 
 // One app per person: a second start shows the first one's window and ends at once. `quit` would let
 // it reach `ready`, where it stopped the first one's computer service as a leftover.
@@ -174,6 +174,20 @@ ipcMain.handle('oauth-return', async (event) => {
   if (!fromHub(event) || !address) return 'Not allowed.';
   try {
     return await openReturn(address);
+  } catch {
+    return `Port ${PORT} on this computer is taken by another program.`;
+  }
+});
+// A provider sign-in through this computer: the hub's answer opens in this window.
+ipcMain.handle('sign-in-return', async (event) => {
+  const address = hub();
+  if (!fromHub(event) || !address) return 'Not allowed.';
+  const open = (url: string) => {
+    void window.loadURL(url);
+    show();
+  };
+  try {
+    return await openReturn(address, handOver(window.webContents.session, address, open));
   } catch {
     return `Port ${PORT} on this computer is taken by another program.`;
   }
