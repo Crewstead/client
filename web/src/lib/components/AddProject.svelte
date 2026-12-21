@@ -23,22 +23,34 @@
   } = $props();
   const workspace = useWorkspace();
   /** Inside the Crewstead app, which can pick a folder on this computer; absent in a browser. */
-  const desktop = (globalThis as { crewsteadDesktop?: { addProject?: () => Promise<string> } })
-    .crewsteadDesktop;
+  const desktop = (
+    globalThis as { crewsteadDesktop?: { addProject?: (workspace: string) => Promise<string> } }
+  ).crewsteadDesktop;
   let adding = $state(false);
   let explaining = $state(false);
   let dialog = $state<HTMLDialogElement>();
 
-  /** In the app: picks a folder on this computer, then opens the project once the hub lists it. */
+  /** This workspace's projects, by id. */
+  const listed = () => new Set((workspace.catalog?.projects ?? []).map((project) => project.id));
+
+  /**
+   * In the app: picks a folder on this computer and adds it as a project of this workspace (each
+   * workspace has its own projects; the same folder may be one in several), then opens it.
+   */
   async function add() {
+    // Projects are on the owner's own computers, which an organisation may not allow.
+    if (workspace.context !== 'personal' && !workspace.catalog?.policy.allowPersonal) {
+      problem('This organisation does not allow members’ own computers.');
+      return;
+    }
     if (!desktop?.addProject) {
       explaining = true;
       return;
     }
     adding = true;
     problem('');
-    const before = new Set((workspace.catalog?.projects ?? []).map((project) => project.id));
-    const answer = await desktop.addProject().catch(() => 'Could not add that folder.');
+    const before = listed();
+    const answer = await desktop.addProject(workspace.context).catch(() => 'Could not add it.');
     if (answer) {
       if (answer !== 'cancelled') problem(answer);
       adding = false;
@@ -47,10 +59,10 @@
     // The computer tells the hub about it a moment later.
     for (let attempt = 0; attempt < 12; attempt++) {
       await workspace.refresh();
-      const found = workspace.catalog?.projects.find((project) => !before.has(project.id));
+      const found = [...listed()].find((id) => !before.has(id));
       if (found) {
         adding = false;
-        return added(found.id);
+        return added(found);
       }
       await new Promise((done) => setTimeout(done, 500));
     }
@@ -84,7 +96,11 @@
       on that computer and press <strong>+</strong> under the projects on the left to pick a folder.
     </p>
     <p class="muted-text">Or, in a terminal on that computer:</p>
-    <pre><code>crewstead add &lt;folder&gt; [name]</code></pre>
+    <pre><code
+        >crewstead add {workspace.context === 'personal'
+          ? ''
+          : `--workspace ${workspace.context} `}&lt;folder&gt; [name]</code
+      ></pre>
     <div class="dialog-actions">
       <a
         class="button subtle"

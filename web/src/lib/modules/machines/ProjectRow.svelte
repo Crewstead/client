@@ -20,7 +20,7 @@
     /** A browser is installed on that computer. */
     browser: boolean;
     online: boolean;
-    /** The workspace whose chats can use it. */
+    /** The workspace it was added to, whose chats alone use it. */
     workspace?: string;
     changed: (error?: string) => void;
   } = $props();
@@ -34,12 +34,6 @@
   }
   const workspaces = useWorkspace();
   const here = $derived(workspaces.contexts.find((context) => context.id === workspace));
-  const move = (context: string) =>
-    act(async () => {
-      await computerProjects.move(machineId, project.id, context);
-      // The prompt box's places change with it.
-      await workspaces.refresh();
-    });
   const setRule = (rule: keyof ProjectRules, value: boolean) =>
     act(() => computerProjects.update(machineId, project.id, { rules: { [rule]: value } }));
   const commands = $derived(project.rules.commands);
@@ -96,14 +90,6 @@
           : 'Turn on commands or the browser first',
       run: () => setRule('network', !project.rules.network),
     },
-    // Only one workspace's chats use a project; shown when there is more than Personal.
-    ...(workspaces.contexts.length > 1
-      ? workspaces.contexts.map((context) => ({
-          label: `In ${context.label}`,
-          checked: context.id === workspace,
-          run: () => move(context.id),
-        }))
-      : []),
     {
       label: 'Remove project',
       confirm: 'Remove? Its files stay',

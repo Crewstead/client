@@ -69,8 +69,6 @@
       moveError = 'The new order could not be saved.';
     });
   });
-  /** With only the cloud there is nothing to choose between: its chats are the list. */
-  const cloudOnly = $derived(workspace.ready && places.length === 1);
   // The place whose chats show: the one picked in the projects bar, which follows the open chat (or
   // the new chat's place) and stays on other pages; the cloud at first.
   let chosen = $state(CLOUD);
@@ -89,8 +87,7 @@
   });
   // A place that went away (its last chat archived, its computer removed) gives way to the cloud.
   const shown = $derived(
-    places.find((place) => place.id === (cloudOnly ? CLOUD : chosen)) ??
-      places.find((place) => place.id === CLOUD),
+    places.find((place) => place.id === chosen) ?? places.find((place) => place.id === CLOUD),
   );
   function choose(id: string) {
     chosen = id;
@@ -309,9 +306,9 @@
 {/snippet}
 
 {#if open}<button class="nav-scrim" aria-label="Close navigation" onclick={close}></button>{/if}
-<aside class="sidebar" class:open class:has-rail={!cloudOnly} id="navigation">
+<aside class="sidebar has-rail" class:open id="navigation">
   <ResizeHandle panel={sidebarWidth} edge="right" label="Resize the sidebar" />
-  {#if !cloudOnly && workspace.ready}<ProjectRail
+  {#if workspace.ready}<ProjectRail
       {places}
       chosen={shown?.id ?? CLOUD}
       choose={openPlace}
@@ -345,9 +342,7 @@
     {/each}
     <div class="sessions-heading place-heading-open">
       <h2 title={shown?.machine ? `${shown.name} on ${shown.machine}` : shown?.name}>
-        {cloudOnly ? 'Chats' : (shown?.name ?? 'Cloud')}{#if shown?.machine && !cloudOnly}<small
-            >{shown.machine}</small
-          >{/if}
+        {shown?.name ?? 'Cloud'}{#if shown?.machine}<small>{shown.machine}</small>{/if}
       </h2>
       <ListMenu {view} change={saveView} addSection={() => (naming = true)} />
       <!-- eslint-disable svelte/no-navigation-without-resolve -- built with resolve() -->
@@ -357,8 +352,9 @@
           ? resolve('/new')
           : `${resolve('/new')}?project=${encodeURIComponent(shown.id)}`}
         onclick={close}
-        aria-label={!shown || cloudOnly ? 'New chat' : `New chat in ${shown.name}`}
-        title={!shown || cloudOnly ? 'New chat' : `New chat in ${shown.name}`}><Plus size={16} /></a
+        aria-label={!shown || shown.id === CLOUD ? 'New chat' : `New chat in ${shown.name}`}
+        title={!shown || shown.id === CLOUD ? 'New chat' : `New chat in ${shown.name}`}
+        ><Plus size={16} /></a
       >
       <!-- eslint-enable svelte/no-navigation-without-resolve -->
     </div>

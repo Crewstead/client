@@ -24,6 +24,7 @@ import { BrowserTabs } from './browser-tabs.ts';
 import { servePreviews } from './browser-preview.ts';
 import { SiteData } from './site-data/index.ts';
 import { handOver, openReturn, PORT } from './oauth-return.ts';
+import { addProject } from './add-project.ts';
 
 // One app per person: a second start shows the first one's window and ends at once. `quit` would let
 // it reach `ready`, where it stopped the first one's computer service as a leftover.
@@ -142,24 +143,13 @@ async function offerComputer(force = false) {
  * Adds a project on this computer from the folder its owner picks in the system's dialog. Asked by
  * the hub's Settings page; only the hub this computer is connected to may ask.
  */
-ipcMain.handle('add-project', async (event) => {
+ipcMain.handle('add-project', async (event, workspace: unknown) => {
   const address = hub();
   const from = event.senderFrame?.url;
   if (!address || !from || new URL(from).origin !== address) return 'Not allowed.';
   if (computer.connectedHub() !== address || computer.state === 'removed')
     return 'Let chats use this computer first (Crewstead asks when you sign in).';
-  const picked = await dialog.showOpenDialog(window, {
-    title: 'Add a project folder',
-    buttonLabel: 'Add project',
-    properties: ['openDirectory', 'createDirectory'],
-  });
-  if (picked.canceled || !picked.filePaths[0]) return 'cancelled';
-  try {
-    await computer.command(['add', picked.filePaths[0]]);
-    return '';
-  } catch (error) {
-    return (error as Error).message.split('\n').at(-1) || 'Could not add that folder.';
-  }
+  return addProject(window, computer, workspace);
 });
 
 // Updates, for the hub's pages in this window: what is known, a check now, and the restart.

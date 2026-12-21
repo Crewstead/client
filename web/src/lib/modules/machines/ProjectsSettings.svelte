@@ -10,29 +10,35 @@
   import WholeComputerRow from './WholeComputerRow.svelte';
   import TerminalsRow from './TerminalsRow.svelte';
   import AddComputer from './AddComputer.svelte';
+  import { useWorkspace } from '#lib/workspace.svelte.ts';
   import '@crewstead/ui/settings-cards.css';
   import '@crewstead/ui/providers.css';
   import '@crewstead/ui/projects.css';
   let list = $state<MachineView[]>([]);
-  /** Projects not in Personal, by "<machine id>:<project id>". */
+  /** The workspace each project was added to, by "<machine id>:<project id>". */
   let placed = $state<Record<string, string>>({});
   // The hub's own Claude Code service runs only Claude Code: no projects, terminals or whole computer.
   const computers = $derived(list.filter((machine) => !machine.hosted));
   let loaded = $state(false);
   let error = $state('');
   /** Inside the Crewstead app, which can pick a folder on this computer; absent in a browser. */
-  const desktop = (globalThis as { crewsteadDesktop?: { addProject?: () => Promise<string> } })
-    .crewsteadDesktop;
+  const desktop = (
+    globalThis as { crewsteadDesktop?: { addProject?: (workspace: string) => Promise<string> } }
+  ).crewsteadDesktop;
+  const workspace = useWorkspace();
   let adding = $state(false);
   let connecting = $state(false);
   async function addProject() {
     adding = true;
-    const problem = await desktop!.addProject!().catch(() => 'Could not add that folder.');
+    // To the workspace open now, like + under the projects on the left.
+    const problem = await desktop!.addProject!(workspace.context).catch(
+      () => 'Could not add that folder.',
+    );
     adding = false;
     if (problem === 'cancelled') return;
     // The computer tells the hub about the new project a moment later.
     await changed(problem || undefined);
-    if (!problem) setTimeout(load, 1_500);
+    if (!problem) setTimeout(() => void load().then(() => workspace.refresh()), 1_500);
   }
   async function load() {
     try {
