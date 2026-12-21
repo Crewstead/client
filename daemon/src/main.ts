@@ -41,7 +41,8 @@ const HELP = `Crewstead on this computer
   crewstead status                  Hub, background service, projects and allowed folders
   crewstead allow <folder>          Let the hub add projects inside this folder
   crewstead disallow <folder>       Stop that (projects already added stay)
-  crewstead add <folder> [name]     Add a project here
+  crewstead add <folder> [name]     Add a project here, to Personal (the app adds to the
+                                    workspace open in it)
   crewstead remove <name>           Remove a project (its files stay)
   crewstead computer on|off         Let chats work on this whole computer as you (they ask first);
                                     computer commands|browser on|off narrows it
@@ -103,7 +104,10 @@ async function main([command = 'status', ...args]: string[]) {
     }
     case 'add':
     case 'add-project': {
-      const project = addProject(home, required(args[0], 'add <folder> [name]'), args[1]);
+      // `--workspace org:<id>`: the Crewstead app adds to the workspace open in it.
+      const workspace = args[0] === '--workspace' ? args[1] : undefined;
+      const [folder, name] = workspace === undefined ? args : args.slice(2);
+      const project = addProject(home, required(folder, 'add <folder> [name]'), name, workspace);
       return log(`Added ${project.name} (${project.path}).`);
     }
     case 'computer':
@@ -157,7 +161,9 @@ function status(home: string, { browserInstalled }: BrowserModule) {
     log(
       `    ${project.name}  ${project.path}${project.rules.commands ? '' : '  (no commands)'}${
         project.rules.commands && !project.rules.network ? '  (no network)' : ''
-      }${project.rules.commands && project.rules.git ? '  (Git)' : ''}`,
+      }${project.rules.commands && project.rules.git ? '  (Git)' : ''}${
+        project.workspace ? '  (organisation)' : ''
+      }`,
     );
   log(`  Computer:  ${describeComputer(computerSettings(home))}`);
   const folders = listFolders(home);

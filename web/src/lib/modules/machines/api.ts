@@ -22,14 +22,8 @@ export const computerProjects = {
     }),
   remove: (machineId: string, projectId: string) =>
     request(`/machines/${machineId}/projects/${projectId}`, { method: 'DELETE' }),
-  /** "<machine id>:<project id>" → workspace, for projects not in Personal. */
+  /** "<machine id>:<project id>" → the workspace each project was added to. */
   workspaces: () => request<Record<string, string>>('/machines/project-workspaces'),
-  /** Moves a project to another workspace: only that workspace's chats can use it. */
-  move: (machineId: string, projectId: string, context: string) =>
-    request(`/machines/${machineId}/projects/${projectId}/workspace`, {
-      method: 'PUT',
-      body: JSON.stringify({ context }),
-    }),
   /** Narrows or turns off whole-computer chats; turning them on happens at the computer. */
   computer: (
     machineId: string,
