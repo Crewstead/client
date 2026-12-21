@@ -59,6 +59,9 @@ describe.skipIf(!program)('the Windows sandbox', () => {
     const failed = await run(`cmd /c exit 4; "it's " + "‘’".Length`, 'restricted');
     expect(failed.output).toContain('Exit code: 4');
     expect(failed.output).toContain("it's 2");
+    // A statement still reads the code the one before it left.
+    const read = await run(`cmd /c exit 3; "code $LASTEXITCODE"`, 'restricted');
+    expect(read.output).toContain('code 3');
     expect((await run(`cmd /c exit 0; 'fine'`, 'restricted')).output).toContain('Exit code: 0');
   });
 
