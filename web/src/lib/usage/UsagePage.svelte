@@ -31,6 +31,7 @@
     review: 'Automatic reviews',
     compact: 'Summaries',
     title: 'Chat names',
+    commit: 'Commit messages',
   };
   const workspaceName = $derived(
     workspace.catalog?.contexts.find((context) => context.id === workspace.context)?.label ??

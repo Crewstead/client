@@ -8,13 +8,21 @@
   import { modelLabel } from '#lib/model-label.ts';
   import '@crewstead/ui/chat-row.css';
   type Subagent = Omit<Session, 'items'> & { task: string; steps: number; latest: string };
-  let { session }: { session: Session } = $props();
+  let {
+    session,
+    full = false,
+  }: {
+    session: Session;
+    /** The whole tab is theirs (the side bar layout): every one shows, none folded away. */
+    full?: boolean;
+  } = $props();
   const workspace = useWorkspace();
   let subagents = $state<Subagent[]>([]);
+  // The one that worked last first.
   async function load() {
-    subagents = await request<Subagent[]>(
-      scoped(`/sessions/${session.id}/subagents`, workspace.context),
-    ).catch(() => subagents);
+    subagents = (
+      await request<Subagent[]>(scoped(`/sessions/${session.id}/subagents`, workspace.context))
+    ).toSorted((a, b) => b.updatedAt.localeCompare(a.updatedAt));
   }
   // Loaded again as this chat's `agent` calls start and end, and every few seconds while any
   // of them is working, so each one's state is current.
@@ -28,24 +36,19 @@
     void session.id;
     void agentCalls;
     void session.status;
-    void load();
+    void load().catch(() => {});
   });
   $effect(() => {
     if (!subagents.some((agent) => busy(agent.status)) && !busy(session.status)) return;
-    const timer = setInterval(load, 3_000);
+    const timer = setInterval(() => void load().catch(() => {}), 3_000);
     return () => clearInterval(timer);
   });
   const label = (id: string) => modelLabel(workspace.catalog?.models, id);
   // A long list shows those still working and the latest few that ended, like the chat's files.
   let all = $state(false);
   const shown = $derived.by(() => {
-    if (all || subagents.length <= 6) return subagents;
-    const latest = new Set(
-      subagents
-        .filter((agent) => !busy(agent.status))
-        .toSorted((a, b) => b.createdAt.localeCompare(a.createdAt))
-        .slice(0, 4),
-    );
+    if (full || all || subagents.length <= 6) return subagents;
+    const latest = new Set(subagents.filter((agent) => !busy(agent.status)).slice(0, 4));
     return subagents.filter((agent) => busy(agent.status) || latest.has(agent));
   });
   const progress = (agent: Subagent) =>
@@ -96,7 +99,7 @@
         </li>
       {/each}
     </ul>
-    {#if shown.length < subagents.length || all}<button
+    {#if !full && (shown.length < subagents.length || all)}<button
         class="change-more"
         aria-expanded={all}
         onclick={() => (all = !all)}>{all ? 'Show fewer' : `Show all ${subagents.length}`}</button

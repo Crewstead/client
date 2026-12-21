@@ -12,6 +12,7 @@ import {
 import { openProject } from './projects.ts';
 import { projectPath } from './tools/paths.ts';
 import { gitAction } from './git-actions.ts';
+import { commitContext, findRepos, repoFolder } from './git-repos.ts';
 
 /**
  * A project's Git changes for the chat panel's Source Control view, in the project's folder: `git
@@ -82,8 +83,11 @@ export function parseStatus(output: string, prefix: string): GitStatus {
       const [ahead, behind] = field.slice('# branch.ab '.length).split(' ');
       status.ahead = Math.abs(Number(ahead)) || 0;
       status.behind = Math.abs(Number(behind)) || 0;
-    } else if (field.startsWith('? ')) add(status.changes, field.slice(2), 'U');
-    else if (field.startsWith('u ')) add(status.changes, field.split(' ').slice(10).join(' '), 'C');
+    } else if (field.startsWith('? ')) {
+      // With every untracked file listed, a folder shows only as a repository of its own.
+      if (!field.endsWith('/')) add(status.changes, field.slice(2), 'U');
+    } else if (field.startsWith('u '))
+      add(status.changes, field.split(' ').slice(10).join(' '), 'C');
     else if (field.startsWith('1 ') || field.startsWith('2 ')) {
       const parts = field.split(' ');
       const path = parts.slice(field.startsWith('1 ') ? 8 : 9).join(' ');
@@ -116,8 +120,11 @@ export async function readStatus(root: string): Promise<GitStatus | null> {
 }
 
 export async function gitChanges(home: string, action: GitChangesAction): Promise<Answer> {
-  const root = openProject(home, action.projectId).path;
+  const project = openProject(home, action.projectId).path;
+  if (action.kind === 'git_repos') return { repos: await findRepos(project) };
+  const root = await repoFolder(project, action.repo);
   if (action.kind === 'git_status') return { git: await readStatus(root) };
+  if (action.kind === 'git_context') return { commit: await commitContext(root) };
   if (action.kind !== 'git_diff') return gitAction(root, action);
   // The file must be inside the project, through links too; Git then reads it by its own path.
   await projectPath(root, action.path);

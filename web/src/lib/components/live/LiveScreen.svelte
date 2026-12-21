@@ -15,6 +15,7 @@
     onclosed,
     control = false,
     fill = false,
+    zoomable = true,
     onembedded,
     send,
     copy,
@@ -27,6 +28,8 @@
     control?: boolean;
     /** The app's own tab fills the space given, its page laid out at that size (full view). */
     fill?: boolean;
+    /** Zoom buttons over the page; off for a preview that opens the full view instead. */
+    zoomable?: boolean;
     /** Hears whether the app shows its own tab here, which takes clicks and keys directly. */
     onembedded?: (on: boolean) => void;
     send: (input: LiveInput) => void;
@@ -156,11 +159,11 @@
   role="region"
   aria-label="Live view of the browser"
   data-behind={behind}
-  onpointerdown={zoom.down}
-  onpointermove={zoom.move}
-  onpointerup={zoom.up}
-  onpointercancel={zoom.up}
-  onwheel={zoom.wheel}
+  onpointerdown={zoomable ? zoom.down : undefined}
+  onpointermove={zoomable ? zoom.move : undefined}
+  onpointerup={zoomable ? zoom.up : undefined}
+  onpointercancel={zoomable ? zoom.up : undefined}
+  onwheel={zoomable ? zoom.wheel : undefined}
 >
   <div class="live-stage" style:transform={zoom.transform}>
     <canvas bind:this={canvas} class:hidden={!frame}></canvas>
@@ -196,7 +199,7 @@
         {copy}
       />{/if}
   </div>
-  {#if frame && !embedded}<div class="live-zoom" role="group" aria-label="Zoom">
+  {#if frame && !embedded && zoomable}<div class="live-zoom" role="group" aria-label="Zoom">
       <button class="icon-button" aria-label="Zoom out" onclick={() => zoom.zoomCentre(1 / 1.5)}
         ><Minus size={15} /></button
       >{#if zoom.zoomed}<button class="icon-button" aria-label="Fit" onclick={() => zoom.reset()}

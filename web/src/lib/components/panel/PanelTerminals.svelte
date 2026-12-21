@@ -3,6 +3,15 @@
   import { SquareTerminal } from '@lucide/svelte';
   import { useTerminals } from '#lib/terminals/terminals.svelte.ts';
   const terminals = useTerminals();
+  /** "Running", "Closed" (stopped by a signal, as closing it does), or "Exited with code 1". */
+  const state = (ended: string | undefined) =>
+    !ended
+      ? 'Running'
+      : ended.startsWith('ended by signal')
+        ? 'Closed'
+        : ended === 'exited with code 0'
+          ? 'Exited'
+          : ended.replace(/^exited/, 'Exited');
   const shells = $derived(terminals?.list.filter((entry) => entry.kind === 'shell') ?? []);
 </script>
 
@@ -18,13 +27,17 @@
       ? { label: 'New terminal', run: () => terminals.open({ cols: 120, rows: 30 }) }
       : undefined}
   >
-    {#if shells.length}<ul class="panel-list panel-watches">
+    <!-- One row each, as the subagents': its name, its state, and the state's dot. -->
+    {#if shells.length}<ul class="panel-list panel-subagents">
         {#each shells as shell (shell.id)}
           <li data-working={!shell.ended || undefined}>
-            <button class="panel-terminal" onclick={() => terminals.show(shell.id)}
-              ><span class="panel-subagent-title">{shell.label}</span><small
-                >{shell.ended ? `ended: ${shell.ended}` : 'running'}</small
-              ></button
+            <button type="button" onclick={() => terminals.show(shell.id)}
+              ><span class="panel-subagent-text"
+                ><span class="panel-subagent-title">{shell.label}</span><small
+                  >{state(shell.ended)}</small
+                ></span
+              ><i class="chat-state" class:working={!shell.ended} class:done={!!shell.ended}
+              ></i></button
             >
           </li>
         {/each}

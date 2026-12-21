@@ -13,6 +13,7 @@
   } from '@lucide/svelte';
   import type { GitFile } from '@crewstead/core/protocol';
   import { SvelteSet } from 'svelte/reactivity';
+  import GitSection from './GitSection.svelte';
   import { listNodes, treeNodes } from './git-tree.ts';
   let {
     label,
@@ -36,7 +37,6 @@
     /** Discards these paths' changes (never offered for staged ones). */
     discard: (paths: string[], files: GitFile[]) => void;
   } = $props();
-  let folded = $state(false);
   const closed = new SvelteSet<string>();
   const nodes = $derived(tree ? treeNodes(files, closed) : listNodes(files));
   const named = {
@@ -66,7 +66,7 @@
   const all = $derived(files.map((file) => file.path));
 </script>
 
-{#snippet actions(paths: string[], subjects: GitFile[], what: string)}
+{#snippet fileActions(paths: string[], subjects: GitFile[], what: string)}
   <span class="scm-actions">
     {#if staged}<button
         type="button"
@@ -100,58 +100,44 @@
 {/snippet}
 
 <!-- One group of VS Code's Source Control view: its header, then its files as a list or a tree. -->
-<div class="scm-group" role="group" aria-label={label}>
-  <div class="scm-row scm-group-head">
-    <button
-      type="button"
-      class="scm-main"
-      aria-expanded={!folded}
-      onclick={() => (folded = !folded)}
-      >{#if folded}<ChevronRight size={16} />{:else}<ChevronDown size={16} />{/if}<span
-        class="scm-label">{label}</span
-      ></button
-    >
-    {@render actions(all, files, 'All Changes')}
-    <span class="scm-count">{files.length}</span>
-  </div>
-  {#if !folded}
-    <ul class="scm-files">
-      {#each nodes as node (node.key)}
-        {#if node.kind === 'folder'}
-          {@const subjects = files.filter((file) => node.paths.includes(file.path))}
-          <li class="scm-row" style:--depth={node.depth + 1}>
-            <button
-              type="button"
-              class="scm-main"
-              aria-expanded={!closed.has(node.key)}
-              onclick={() => toggle(node.key)}
-              >{#if closed.has(node.key)}<ChevronRight size={16} />{:else}<ChevronDown
-                  size={16}
-                />{/if}<span class="scm-name">{node.name}</span></button
-            >
-            {@render actions(node.paths, subjects, 'Changes')}
-          </li>
-        {:else}
-          {@const Icon = iconOf(node.name)}
-          <li
-            class={`scm-row scm-file status-${node.file.status}`}
-            class:selected={selected === `${staged}:${node.file.path}`}
-            style:--depth={node.depth + 1}
+<GitSection {label} count={files.length}>
+  {#snippet actions()}{@render fileActions(all, files, 'All Changes')}{/snippet}
+  <ul class="scm-files">
+    {#each nodes as node (node.key)}
+      {#if node.kind === 'folder'}
+        {@const subjects = files.filter((file) => node.paths.includes(file.path))}
+        <li class="scm-row" style:--depth={node.depth + 1}>
+          <button
+            type="button"
+            class="scm-main"
+            aria-expanded={!closed.has(node.key)}
+            onclick={() => toggle(node.key)}
+            >{#if closed.has(node.key)}<ChevronRight size={16} />{:else}<ChevronDown
+                size={16}
+              />{/if}<span class="scm-name">{node.name}</span></button
           >
-            <button
-              type="button"
-              class="scm-main"
-              title={`${node.file.path} • ${named[node.file.status]}`}
-              onclick={() => open(node.file)}
-              ><Icon size={15} /><span class="scm-name">{node.name}</span>{#if node.folder}<span
-                  class="scm-folder">{node.folder}</span
-                >{/if}</button
-            >
-            {@render actions([node.file.path], [node.file], 'Changes')}
-            <span class="git-status" aria-label={named[node.file.status]}>{node.file.status}</span>
-          </li>
-        {/if}
-      {/each}
-    </ul>
-  {/if}
-</div>
+          {@render fileActions(node.paths, subjects, 'Changes')}
+        </li>
+      {:else}
+        {@const Icon = iconOf(node.name)}
+        <li
+          class={`scm-row scm-file status-${node.file.status}`}
+          class:selected={selected === `${staged}:${node.file.path}`}
+          style:--depth={node.depth + 1}
+        >
+          <button
+            type="button"
+            class="scm-main"
+            title={`${node.file.path} • ${named[node.file.status]}`}
+            onclick={() => open(node.file)}
+            ><Icon size={15} /><span class="scm-name">{node.name}</span>{#if node.folder}<span
+                class="scm-folder">{node.folder}</span
+              >{/if}</button
+          >
+          {@render fileActions([node.file.path], [node.file], 'Changes')}
+          <span class="git-status" aria-label={named[node.file.status]}>{node.file.status}</span>
+        </li>
+      {/if}
+    {/each}
+  </ul>
+</GitSection>

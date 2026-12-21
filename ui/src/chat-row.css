@@ -3,8 +3,10 @@
   border-radius: 7px;
   margin-bottom: 2px;
 }
+/* Focus lights a row only from the keyboard, so a clicked action does not keep it lit once the
+   pointer leaves. */
 .chat-row:hover,
-.chat-row:focus-within {
+.chat-row:has(:focus-visible) {
   background: #202128;
 }
 .chat-row.selected {
@@ -72,25 +74,29 @@
 }
 /* A state dot after the pin or the arrow sits beside them: two auto margins would split the space.
    Hovering hides them, and the dot goes back to the end. */
-.chat-row:not(:hover, :focus-within) :is(.pin-marker, .fold-marker) ~ .chat-state {
+.chat-row:not(:hover, :has(:focus-visible)) :is(.pin-marker, .fold-marker) ~ .chat-state {
   margin-left: 4px;
 }
 .chat-row:hover .fold-marker,
-.chat-row:focus-within .fold-marker {
+.chat-row:has(:focus-visible) .fold-marker {
   display: none;
 }
 .chat-row.has-fold:hover .chat-link,
-.chat-row.has-fold:focus-within .chat-link {
+.chat-row.has-fold:has(:focus-visible) .chat-link {
   padding-right: 124px;
 }
 .chat-row.selected .chat-link,
 .chat-row:hover .chat-link,
-.chat-row:focus-within .chat-link {
+.chat-row:has(:focus-visible) .chat-link {
   color: var(--text);
 }
 .chat-row:hover .chat-link,
-.chat-row:focus-within .chat-link {
+.chat-row:has(:focus-visible) .chat-link {
   padding-right: 96px;
+}
+/* A subagent's row has no actions to make room for. */
+.chat-row.side:not(.has-fold):is(:hover, :has(:focus-visible)) .chat-link {
+  padding-right: var(--sidebar-inset);
 }
 .pin-marker {
   flex-shrink: 0;
@@ -98,7 +104,7 @@
   color: var(--muted);
 }
 .chat-row:hover .pin-marker,
-.chat-row:focus-within .pin-marker {
+.chat-row:has(:focus-visible) .pin-marker {
   display: none;
 }
 .chat-actions {
@@ -112,7 +118,7 @@
   pointer-events: none;
 }
 .chat-row:hover .chat-actions,
-.chat-row:focus-within .chat-actions {
+.chat-row:has(:focus-visible) .chat-actions {
   opacity: 1;
   pointer-events: auto;
 }
@@ -188,6 +194,9 @@
   }
   .chat-link {
     padding-right: 44px;
+  }
+  .chat-row.side:not(.has-fold) .chat-link {
+    padding-right: var(--sidebar-inset);
   }
   .pin-marker {
     display: none;

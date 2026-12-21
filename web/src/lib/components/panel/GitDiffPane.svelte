@@ -2,15 +2,15 @@
   import { Minus, Plus, X } from '@lucide/svelte';
   import type { GitFile } from '@crewstead/core/protocol';
   import DiffView from '../DiffView.svelte';
-  import { gitDiff } from './git-changes.svelte.ts';
+  import type { GitRepo } from './git-changes.svelte.ts';
   let {
-    project,
+    repo,
     file,
     staged,
     stage,
     close,
   }: {
-    project: string;
+    repo: GitRepo;
     file: GitFile;
     staged: boolean;
     /** Stages the file, or unstages it when it is staged. */
@@ -22,7 +22,8 @@
   $effect(() => {
     diff = undefined;
     error = '';
-    gitDiff(project, file, staged)
+    repo
+      .diff(file, staged)
       .then((answer) => (diff = answer))
       .catch((cause) => (error = cause instanceof Error ? cause.message : 'Could not read it.'));
   });
