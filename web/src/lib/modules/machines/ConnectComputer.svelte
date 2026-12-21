@@ -65,6 +65,24 @@
       list.find((machine) => machine.id === mine) ??
       list.find((machine) => !machine.hosted && machine.online && !!program.of(machine));
   }
+  /** The accounts each computer had before this dialog added one; see `leave`. */
+  const before: Record<string, string[]> = {};
+  function adding(machine: MachineView, add: () => Promise<unknown>) {
+    before[machine.id] ??= program.of(machine)?.accounts.map((account) => account.id) ?? [];
+    return add();
+  }
+  /** An account this dialog added that is not signed in is removed: closing gives it up. */
+  async function leave() {
+    // A pasted code still being checked is kept: it may yet sign in.
+    if (!Object.keys(before).length || sent) return;
+    const list = await machines.list().catch(() => []);
+    for (const [machineId, had] of Object.entries(before)) {
+      const machine = list.find((each) => each.id === machineId);
+      for (const account of (machine && program.of(machine)?.accounts) || [])
+        if (!had.includes(account.id) && !account.signedIn)
+          await program.api.remove(machineId, account.id).catch(() => {});
+    }
+  }
   /** Signs Crewstead in to Claude Code there, apart from the terminal's: its page opens on that computer. */
   async function signIn() {
     if (!here) return;
@@ -72,7 +90,7 @@
     error = '';
     try {
       if (ownAccount) await program.api.login(here.id, ownAccount.id);
-      else await program.api.add(here.id, program.service);
+      else await adding(here, () => program.api.add(here!.id, program.service));
       await findHere();
     } catch (cause) {
       error = cause instanceof Error ? cause.message : 'Could not start the sign-in.';
@@ -93,6 +111,7 @@
   }
   /** A token that was never used is removed, so no unused access is left behind. */
   async function finish() {
+    void leave();
     if (created && !online) await machines.remove(created.machine.id).catch(() => {});
     close();
   }
@@ -155,11 +174,13 @@
         {program}
         machine={hub}
         begin={() =>
-          program.key === 'claude'
-            ? claudeAccounts
-                .add(hub!.id, 'Hub', 'usual')
-                .then(() => claudeAccounts.login(hub!.id, 'default'))
-            : program.api.add(hub!.id, program.service)}
+          adding(hub!, () =>
+            program.key === 'claude'
+              ? claudeAccounts
+                  .add(hub!.id, 'Hub', 'usual')
+                  .then(() => claudeAccounts.login(hub!.id, 'default'))
+              : program.api.add(hub!.id, program.service),
+          )}
         bind:code
         bind:sent
       />
@@ -168,7 +189,7 @@
         bind:this={codeSignIn}
         {program}
         machine={here}
-        begin={() => program.api.add(here!.id, program.service)}
+        begin={() => adding(here!, () => program.api.add(here!.id, program.service))}
         bind:code
         bind:sent
       />

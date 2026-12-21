@@ -63,6 +63,8 @@
         ...(label.trim() ? { label: label.trim() } : {}),
         ...(plan ? {} : { dailyLimitUsd: Number(limit) }),
       });
+      // In the app the consent screen is in the computer's browser, and this dialog stays.
+      busy = false;
     } catch (cause) {
       error = cause instanceof Error ? cause.message : 'Could not start sign-in';
       busy = false;
@@ -262,7 +264,7 @@
             disabled={busy}>Cancel</button
           >
           <button type="submit" class="button primary" disabled={busy}
-            >{busy ? 'Opening…' : `Sign in with ${selected?.label}`}</button
+            >{busy ? 'Opening…' : 'Sign in'}</button
           >
         {/if}
       </div>
