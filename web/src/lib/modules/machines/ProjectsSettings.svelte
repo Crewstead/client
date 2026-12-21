@@ -36,7 +36,11 @@
   }
   async function load() {
     try {
-      [list, placed] = await Promise.all([machines.list(), computerProjects.workspaces()]);
+      // A hub from before projects had workspaces has none to say: all are Personal.
+      [list, placed] = await Promise.all([
+        machines.list(),
+        computerProjects.workspaces().catch(() => ({})),
+      ]);
       error = '';
     } catch (cause) {
       error = cause instanceof Error ? cause.message : 'Could not load your computers.';

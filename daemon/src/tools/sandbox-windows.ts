@@ -191,7 +191,18 @@ export function windowsLaunch(
       '-Command',
       `Set-PSReadLineOption -HistorySavePath ${quoted(join(temp, 'history.txt'))}`,
     );
-  else argv.push('-NonInteractive', '-Command', command);
+  else {
+    // The command goes in a file the sandbox reads and deletes: the sandbox user's program starts
+    // through CreateProcessWithLogonW, whose command line holds at most 1,024 characters.
+    const file = join(temp, `command-${randomBytes(8).toString('hex')}.ps1`);
+    writeFileSync(file, command, 'utf8');
+    argv.push(
+      '-NonInteractive',
+      '-Command',
+      `$__p = ${quoted(file)}; $__s = [IO.File]::ReadAllText($__p); ` +
+        `Remove-Item -LiteralPath $__p -ErrorAction SilentlyContinue; . ([scriptblock]::Create($__s))`,
+    );
+  }
   const env: NodeJS.ProcessEnv = {
     ...systemEnv(),
     ...(place.terminal
