@@ -5,8 +5,8 @@
   padding: 0;
   border: 0;
 }
-.settings-panel .settings-section + .settings-section,
-.settings-panel .settings-section + .error-banner + .settings-section {
+/* Any later section, so a banner or a dialog between two sections keeps the gap. */
+.settings-panel .settings-section ~ .settings-section {
   margin-top: var(--space-8);
 }
 .settings-panel .section-heading {

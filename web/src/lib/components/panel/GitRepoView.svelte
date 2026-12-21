@@ -109,8 +109,8 @@
         title="Generate Commit Message"
         disabled={git.writing || !git.count}
         onclick={() => void git.write(sessionId)}
-        >{#if git.writing}<LoaderCircle size={15} class="spin" />{:else}<Sparkles
-            size={15}
+        >{#if git.writing}<LoaderCircle size={16} class="spin" />{:else}<Sparkles
+            size={16}
           />{/if}</button
       >
     </div>

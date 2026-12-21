@@ -271,7 +271,7 @@
   word-break: break-all;
 }
 /* Subagents (and walkthroughs): one row each, its state as a dot like the chat list's; the row opens it. */
-.panel-subagents :is(a, button) {
+.panel-subagents :is(a, button):not(.panel-stop) {
   display: flex;
   width: 100%;
   border: 0;
@@ -290,7 +290,7 @@
 .panel-subagents + .change-more {
   margin-left: 8px;
 }
-.panel-subagents :is(a, button):hover {
+.panel-subagents :is(a, button):not(.panel-stop):hover {
   background: var(--surface-hover);
 }
 .panel-subagent-text {
@@ -346,6 +346,12 @@
 /* A subagent that has finished is grey: only a working one stands out, in amber. */
 .panel-subagents .chat-state.done {
   background: var(--faint);
+}
+/* A row with Stop beside it (a running terminal), as a watch's. */
+.panel-subagents li:has(> .panel-stop) {
+  display: flex;
+  align-items: center;
+  gap: 2px;
 }
 /* Stop, as in the message box: a filled square, red when about to be pressed. */
 .panel-stop:hover {

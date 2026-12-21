@@ -51,9 +51,12 @@
     { id: 'watches' as const, label: 'Watches', icon: Radar },
     { id: 'terminals' as const, label: 'Terminals', icon: SquareTerminal },
     { id: 'browsers' as const, label: 'Browsers', icon: Globe },
-    // Always there, as in VS Code; a chat with no project folder says so in it.
-    { id: 'git' as const, label: 'Source Control', icon: GitBranch, badge: place ? git.count : 0 },
-    ...(place ? [{ id: 'plans' as const, label: 'Plans', icon: ListChecks }] : []),
+    ...(place
+      ? [
+          { id: 'git' as const, label: 'Source Control', icon: GitBranch, badge: git.count },
+          { id: 'plans' as const, label: 'Plans', icon: ListChecks },
+        ]
+      : []),
   ]);
   const view = $derived<ActivityView>(
     views.some((entry) => entry.id === picked) ? picked : 'subagents',
@@ -71,7 +74,7 @@
     watches: 'No watches.',
     terminals: 'No terminals.',
     browsers: 'No browsers open.',
-    git: place ? '' : 'No project folder in this chat.',
+    git: '',
     plans: 'No plans in this project.',
   });
 </script>
@@ -125,11 +128,7 @@
         {:else if entry.id === 'watches'}<PanelWatches {session} />
         {:else if entry.id === 'terminals'}<PanelTerminals />
         {:else if entry.id === 'browsers'}<PanelBrowsers {session} />
-        {:else if entry.id === 'git' && place}<GitView
-            {git}
-            sessionId={session.id}
-            online={!!project}
-          />
+        {:else if entry.id === 'git'}<GitView {git} sessionId={session.id} online={!!project} />
         {:else if entry.id === 'plans'}<ModuleSlot
             slot="chat-panel"
             props={{ session, full: true }}

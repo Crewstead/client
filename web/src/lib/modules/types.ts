@@ -80,6 +80,14 @@ export interface SidebarLink {
   icon: Component<{ size?: number }>;
 }
 
+/** An action in a project's menu (right click on its tile); `confirm` asks again, as RowMenu's do. */
+export interface ProjectAction {
+  label: string;
+  confirm?: string;
+  /** `project` is the hub's id, "<machine id>:<project id>". */
+  run: (project: string) => Promise<unknown>;
+}
+
 /** Something the user can mention as "@name" in a message, e.g. a skill. */
 export interface Mention {
   name: string;
@@ -98,6 +106,7 @@ export interface ClientModule {
   connectOptions?: ConnectOption[];
   workspaceActions?: WorkspaceAction[];
   sidebarLinks?: SidebarLink[];
+  projectActions?: ProjectAction[];
   /** How a chat shows calls of this module's own tools, by tool name, instead of the plain tool row. */
   toolViews?: Record<string, Lazy<{ item: TimelineItem; chat?: string }>>;
   /** Names offered after "@" in the prompt box. */
