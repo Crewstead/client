@@ -3,6 +3,7 @@
   import SettingsHeading from '#lib/components/SettingsHeading.svelte';
   import { useWorkspace } from '#lib/workspace.svelte.ts';
   import { chatBackgrounds, type Background } from '#lib/chat-backgrounds.svelte.ts';
+  import { panelLayout } from '#lib/panel-layout.svelte.ts';
   import BackgroundDialog from './BackgroundDialog.svelte';
   import '@crewstead/ui/settings-cards.css';
   import '@crewstead/ui/backdrop-settings.css';
@@ -94,6 +95,24 @@
             >{/if}
         </li>
       {/each}
+    </ul>
+  </div>
+</section>
+
+<section class="settings-section" aria-label="Experimental">
+  <SettingsHeading title="Experimental" />
+  <div class="settings-card">
+    <ul aria-label="Experimental">
+      <li>
+        <span class="row-name">Activity bar in the details panel</span>
+        <input
+          type="checkbox"
+          class="switch"
+          aria-label="Activity bar in the details panel"
+          checked={panelLayout.activityBar}
+          onchange={(event) => panelLayout.set(event.currentTarget.checked)}
+        />
+      </li>
     </ul>
   </div>
 </section>

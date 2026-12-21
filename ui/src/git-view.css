@@ -1,0 +1,205 @@
+/* The Source Control view, as VS Code's: the message box and its button, then each group's files as
+   rows, with their actions on hover, and a diff over the conversation. */
+.scm {
+  margin: -4px -10px 0 -14px;
+}
+.scm-input {
+  display: block;
+  box-sizing: border-box;
+  width: calc(100% - 20px);
+  min-height: 30px;
+  max-height: 200px;
+  margin: 0 10px 8px;
+  padding: 5px 8px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-sm);
+  line-height: 1.4;
+  resize: vertical;
+  field-sizing: content;
+}
+.scm-input:focus {
+  border-color: var(--accent);
+  outline: none;
+}
+.scm-button {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  width: calc(100% - 20px);
+  margin: 0 10px 10px;
+}
+.scm > .panel-empty {
+  margin: 0 10px 8px;
+}
+.scm-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 24px;
+  padding-right: 10px;
+  font-size: var(--text-sm);
+}
+.scm-row:hover,
+.scm-row:focus-within {
+  background: var(--surface-hover);
+}
+.scm-row.selected {
+  background: var(--accent-dim);
+}
+.scm-main {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  height: 100%;
+  padding: 0 0 0 calc(var(--depth, 0) * 12px + 4px);
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.scm-main:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: -1px;
+}
+.scm-main > svg {
+  flex: none;
+  color: var(--muted);
+}
+.scm-group-head .scm-main {
+  font-weight: 600;
+}
+.scm-label,
+.scm-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.scm-name {
+  flex: none;
+  max-width: 70%;
+}
+.scm-folder {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--faint);
+  font-size: var(--text-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.scm-files {
+  margin: 0 0 6px;
+  padding: 0;
+  list-style: none;
+}
+.scm-count {
+  flex: none;
+  min-width: 18px;
+  height: 18px;
+  margin-left: 6px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--surface-raised);
+  color: var(--text);
+  font-size: 11px;
+  line-height: 18px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+/* A row's actions show while it is pointed at or focused. */
+.scm-actions {
+  display: none;
+  flex: none;
+  gap: 2px;
+}
+.scm-row:hover > .scm-actions,
+.scm-row:focus-within > .scm-actions {
+  display: flex;
+}
+.scm-action {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--text);
+  cursor: pointer;
+}
+.scm-action:hover {
+  background: var(--line);
+}
+/* A file's name takes its status colour, as VS Code's decorations do; a deleted one is struck. */
+.scm-file .scm-name {
+  color: var(--git, var(--text));
+}
+.scm-file.status-D .scm-name {
+  text-decoration: line-through;
+}
+.git-status {
+  flex: none;
+  width: 14px;
+  margin-left: 6px;
+  color: var(--git, var(--muted));
+  font-size: var(--text-xs);
+  font-weight: 600;
+  text-align: center;
+}
+.status-M {
+  --git: #e2c08d;
+}
+.status-A,
+.status-U {
+  --git: #73c991;
+}
+.status-D {
+  --git: #e5786d;
+}
+.status-R {
+  --git: #73c991;
+}
+.status-C {
+  --git: #e4676b;
+}
+.scm-diff {
+  position: fixed;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+}
+.scm-diff > header {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 40px;
+  padding: 0 10px 0 16px;
+  border-bottom: 1px solid var(--line-subtle);
+  background: var(--sidebar);
+}
+.scm-diff-title {
+  display: flex;
+  flex: 1;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+  overflow: hidden;
+  font-size: var(--text-sm);
+  white-space: nowrap;
+}
+.scm-diff .diff-view {
+  flex: 1;
+  align-content: start;
+  max-height: none;
+}
+.scm-diff > .panel-empty {
+  padding: 16px;
+}
