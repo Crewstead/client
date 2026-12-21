@@ -55,9 +55,10 @@ describe.skipIf(!program)('the Windows sandbox', () => {
   });
 
   it('fails when any program in the command line fails, not only the last one', async () => {
-    const failed = await run(`cmd /c exit 4; "it's ‘after’"`, 'restricted');
+    // Quotes of every kind reach PowerShell as written (the console may print ‘ ’ otherwise).
+    const failed = await run(`cmd /c exit 4; "it's " + "‘’".Length`, 'restricted');
     expect(failed.output).toContain('Exit code: 4');
-    expect(failed.output).toContain("it's ‘after’");
+    expect(failed.output).toContain("it's 2");
     expect((await run(`cmd /c exit 0; 'fine'`, 'restricted')).output).toContain('Exit code: 0');
   });
 
