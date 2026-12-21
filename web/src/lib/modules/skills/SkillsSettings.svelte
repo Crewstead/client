@@ -5,7 +5,8 @@
   import { Plus } from '@lucide/svelte';
   import RowMenu, { type MenuItem } from '#lib/components/RowMenu.svelte';
   import type { Skill, SkillScope, SkillsView } from '@crewstead/core/protocol';
-  import { skills } from './api.ts';
+  import { fileName, saveFile } from '#lib/download.ts';
+  import { skillFile, skills } from './api.ts';
   import SkillEditor from './SkillEditor.svelte';
   import '@crewstead/ui/switch.css';
   import '@crewstead/ui/skills.css';
@@ -37,6 +38,11 @@
     {
       label: 'Edit',
       run: () => (editing = { scope: skill.scope, skill }),
+    },
+    {
+      label: 'Export',
+      run: () =>
+        saveFile(fileName(skill.name, '.SKILL.md', 'skill'), skillFile(skill), 'text/markdown'),
     },
     {
       label: 'Delete',

@@ -33,3 +33,7 @@ export function usableSkills(list: Skill[]) {
       byName.set(skill.name, skill);
   return [...byName.values()].sort((a, b) => a.name.localeCompare(b.name));
 }
+
+/** A skill as a SKILL.md, the file the editor's import reads back. */
+export const skillFile = (skill: Pick<Skill, 'name' | 'description' | 'instructions'>) =>
+  `---\nname: ${skill.name}\ndescription: ${skill.description.replace(/\s+/g, ' ').trim()}\n---\n\n${skill.instructions.trim()}\n`;

@@ -34,13 +34,9 @@
   import '@crewstead/ui/composer.css';
   import { usageOf } from '#lib/components/plan-usage.ts';
   import { chatBackgrounds } from '#lib/chat-backgrounds.svelte.ts';
+  import { rememberChat } from '#lib/chat-back.svelte.ts';
   /** The message being edited in the timeline (Up in an empty message box opens the last one). */
   let editing = $state<string>();
-  /** A pinned message to go to; `at` changes each time, so the same one can be gone to again. */
-  let jump = $state<{ id: string; at: number }>();
-  $effect(() => {
-    if (page.params.id) jump = undefined;
-  });
   const workspace = useWorkspace();
   const conversation = new Conversation();
   const terminals = provideTerminals(new ChatTerminals());
@@ -199,6 +195,7 @@
   $effect(() => {
     const id = page.params.id;
     const context = workspace.context;
+    if (id) rememberChat(id);
     if (id && workspace.ready) void conversation.open(id, context);
     return () => conversation.close();
   });
@@ -276,7 +273,9 @@
       </header>
       {#if session.pins?.length}<PinnedBar
           pins={session.pins}
-          jump={(id) => (jump = { id, at: Date.now() })}
+          viewport={timeline?.scroller()}
+          below={(id) => timeline?.below(id) ?? false}
+          jump={(id) => timeline?.goTo(id)}
           unpin={(id) => actions.pin(id, false)}
         />{/if}
       {#if conversation.error}<div class="error-banner" role="alert">{conversation.error}</div>{/if}
@@ -291,8 +290,7 @@
           {decide}
           bind:editing
           running={session.status === 'running' || session.status === 'awaiting_approval'}
-          focus={jump?.id ?? page.url.searchParams.get('item') ?? undefined}
-          focusAt={jump?.at}
+          focus={page.url.searchParams.get('item') ?? undefined}
         />{/key}
       <TerminalDrawer />
       {#key session.id}<Composer

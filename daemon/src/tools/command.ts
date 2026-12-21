@@ -5,7 +5,12 @@ import { join } from 'node:path';
 import { gitIdentity, gitMetadata } from './git-metadata.ts';
 import { runProcess } from './process.ts';
 import { windowsLaunch, type WindowsSandbox } from './sandbox-windows.ts';
-import { PRIVATE_HOME_ENTRIES, type ProjectToolArguments } from '@crewstead/core/protocol';
+import { strictShell } from './shell.ts';
+import {
+  PRIVATE_HOME_ENTRIES,
+  powerShellStrict,
+  type ProjectToolArguments,
+} from '@crewstead/core/protocol';
 
 /** True when bubblewrap can start a sandbox here; commands never run without one. */
 export function sandboxAvailable(bwrap = 'bwrap') {
@@ -108,7 +113,8 @@ export async function runCommand(
   if (options.windows && options.home) {
     const place = { root, network: !!args.network, git: !!options.git };
     const env = options.git ? gitIdentity(root) : {};
-    const how = windowsLaunch(options.home, options.windows, { ...place, env }, args.command);
+    const line = powerShellStrict(args.command);
+    const how = windowsLaunch(options.home, options.windows, { ...place, env }, line);
     return runProcess(how.file, how.argv, { env: how.env, windowsHide: true }, seconds, signal, {
       onOutput,
       missing: 'Commands need crewstead-sandbox.exe on this computer; none were run.',
@@ -120,7 +126,8 @@ export async function runCommand(
     ...(options.start ? { start: options.start } : {}),
   };
   const argv = [...sandboxArguments(root, !!args.network, options.hidden, mode), '--'];
-  argv.push('/bin/sh', '-c', args.command);
+  const shell = strictShell(args.command);
+  argv.push(shell.file, ...shell.argv);
   return runProcess(options.bwrap ?? 'bwrap', argv, {}, seconds, signal, {
     onOutput,
     missing: 'Commands need bubblewrap (bwrap) on this computer; none were run.',

@@ -3,6 +3,7 @@
   import { BookOpen } from '@lucide/svelte';
   import { walkthroughOf, type TimelineItem } from '@crewstead/core/protocol';
   import RowMenu from '#lib/components/RowMenu.svelte';
+  import { fileName, saveFile } from '#lib/download.ts';
   import { useWorkspace } from '#lib/workspace.svelte.ts';
   import { deleteItem, deleteWalk } from './api.ts';
   let { item, chat }: { item: TimelineItem; chat?: string | undefined } = $props();
@@ -17,6 +18,16 @@
       failed = error instanceof Error ? error.message : 'The walkthrough was not deleted.';
     }
   }
+  /** Saves the walkthrough as the model sent it: its steps and code. */
+  const exportItem = {
+    label: 'Export',
+    run: () =>
+      saveFile(
+        fileName(item.text, '.walkthrough.json', 'Walkthrough'),
+        item.arguments ?? '',
+        'application/json',
+      ),
+  };
   let open = $state(false);
   // The call's own text, not the item it came in: a long walkthrough is read only when opened.
   const raw = $derived(item.arguments);
@@ -30,11 +41,11 @@
     <BookOpen size={18} />
     <div class="walk-card-text"><strong>{item.text}</strong><span>Walkthrough</span></div>
     <button class="button subtle small" onclick={() => (open = true)}>Open</button>
-    {#if chat}<RowMenu
-        label={`Settings for ${item.text}`}
-        title={item.text}
-        items={[deleteItem(remove)]}
-      />{/if}
+    <RowMenu
+      label={`Settings for ${item.text}`}
+      title={item.text}
+      items={chat ? [exportItem, deleteItem(remove)] : [exportItem]}
+    />
   </article>
   {#if failed}<p class="error-banner" role="alert">{failed}</p>{/if}
   {#if open && data}

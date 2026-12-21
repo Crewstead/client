@@ -18,4 +18,6 @@ export const organisations = {
   changeRole: (id: string, userId: string, role: Role) =>
     request<Member[]>(`/orgs/${id}/members/${userId}`, send('PATCH', { role })),
   remove: (id: string, userId: string) => request(`/orgs/${id}/members/${userId}`, send('DELETE')),
+  /** Deletes the organisation with its members' chats there. Owners only. */
+  delete: (id: string) => request(`/orgs/${id}`, send('DELETE')),
 };

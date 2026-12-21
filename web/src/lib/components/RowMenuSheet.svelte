@@ -29,7 +29,7 @@
 >
   <p class="action-sheet-title">{title}</p>
   <div class="action-sheet-actions">
-    {#each items as item (item.label)}
+    {#each items as item, index (`${index}:${item.label}`)}
       <button
         role={item.checked === undefined ? 'menuitem' : 'menuitemcheckbox'}
         aria-checked={item.checked}

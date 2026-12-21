@@ -2,7 +2,7 @@
   import { onMount } from 'svelte';
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
-  import { ArrowLeft, Hand, Sparkles } from '@lucide/svelte';
+  import { ArrowLeft, Download, Hand, Sparkles } from '@lucide/svelte';
   import {
     Background,
     Controls,
@@ -18,7 +18,8 @@
     type WaitNode,
     type Workflow,
   } from '@crewstead/core/protocol';
-  import { workflows } from './api.ts';
+  import { fileName, saveFile } from '#lib/download.ts';
+  import { workflowFile, workflows } from './api.ts';
   import FlowNodeView from './FlowNode.svelte';
   import NodeFields from './NodeFields.svelte';
   import EdgeFields from './EdgeFields.svelte';
@@ -110,6 +111,11 @@
       busy = false;
     }
   }
+  function exportWorkflow() {
+    const named = name.trim() || 'Workflow';
+    const fields = { name: named, description: workflow?.description, graph };
+    saveFile(fileName(named, '.workflow.json'), workflowFile(fields), 'application/json');
+  }
   async function removeWorkflow() {
     busy = true;
     try {
@@ -141,6 +147,9 @@
       ><Hand size={14} />Ask me</button
     >
     <span class="wf-head-gap"></span>
+    <button type="button" class="button subtle small" disabled={!workflow} onclick={exportWorkflow}
+      ><Download size={14} />Export</button
+    >
     {#if confirming}<button
         type="button"
         class="button subtle small danger"

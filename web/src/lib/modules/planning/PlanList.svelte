@@ -1,7 +1,9 @@
 <script lang="ts">
-  import { ArrowLeft, ChevronRight, TriangleAlert } from '@lucide/svelte';
+  import { ArrowLeft, ChevronRight, FileUp, TriangleAlert } from '@lucide/svelte';
+  import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
-  import { plansHref, type PlanSummary } from './api.ts';
+  import { chatBack } from '#lib/chat-back.svelte.ts';
+  import { importPlan, plansHref, type PlanSummary } from './api.ts';
   import '@crewstead/ui/plans.css';
   let {
     project,
@@ -11,15 +13,46 @@
   }: { project: string; name: string; plans: PlanSummary[]; offline?: boolean } = $props();
   const words = (value: string) =>
     value.charAt(0).toUpperCase() + value.slice(1).replace(/_/g, ' ');
+  let picker = $state<HTMLInputElement>();
+  let busy = $state(false);
+  let error = $state('');
+  async function load(file: File) {
+    busy = true;
+    error = '';
+    try {
+      const { folder } = await importPlan(project, await file.text());
+      await goto(resolve(plansHref(project, folder) as '/'));
+    } catch (cause) {
+      error = cause instanceof Error ? cause.message : 'Could not import the plan.';
+      busy = false;
+    }
+  }
   const day = (iso: string) => new Date(iso).toLocaleDateString(undefined, { dateStyle: 'medium' });
 </script>
 
 <div class="page-container plan-page">
-  <a class="back-link" href={resolve('/')}><ArrowLeft size={15} /> Back to chat</a>
-  <header class="plan-head">
-    <h1>Plans</h1>
-    <p class="plan-sub">{name}</p>
+  <a class="back-link" href={resolve(chatBack() as '/')}><ArrowLeft size={15} /> Back to chat</a>
+  <header class="plan-head with-action">
+    <div>
+      <h1>Plans</h1>
+      <p class="plan-sub">{name}</p>
+    </div>
+    <button class="button subtle small" disabled={busy} onclick={() => picker?.click()}
+      ><FileUp size={14} />Import</button
+    >
   </header>
+  <input
+    bind:this={picker}
+    type="file"
+    accept=".yaml,.yml,application/yaml,text/yaml,text/plain"
+    hidden
+    onchange={(event) => {
+      const file = event.currentTarget.files?.[0];
+      event.currentTarget.value = '';
+      if (file) void load(file);
+    }}
+  />
+  {#if error}<p class="error-banner" role="alert">{error}</p>{/if}
   {#if offline}<p class="plan-note" role="status">
       The computer is offline. These are the versions read last.
     </p>{/if}

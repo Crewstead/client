@@ -45,7 +45,44 @@ it('runs a project command without a sandbox only as the owner allowed it, in th
   for (const approval of [undefined, 'auto'] as const)
     expect(await run(approval)).toMatchObject({
       isError: true,
-      output: 'Without a sandbox, only the owner can allow a command.',
+      output: 'Only the owner can allow a command outside the sandbox.',
     });
   expect(await run('owner')).toMatchObject({ isError: false, output: `Exit code: 0\n${root}` });
+});
+
+it('runs a command outside the sandbox only as the owner allowed it, failing when any part fails', async () => {
+  const home = join(root, 'home-outside');
+  writeConfig(home, {
+    hub: 'http://127.0.0.1:1',
+    token: 'unused',
+    projects: [
+      {
+        id: 'p1',
+        name: 'P',
+        path: root,
+        rules: { commands: true, network: true, browser: false },
+      },
+    ],
+  });
+  const run = (approval?: 'owner' | 'auto') =>
+    runProjectTool(
+      // A computer with a sandbox: the model asked to run outside it.
+      { home, sandbox: true },
+      {
+        type: 'tool',
+        toolId: randomUUID(),
+        projectId: 'p1',
+        name: 'run_command',
+        arguments: JSON.stringify({ command: 'ls /missing-folder; pwd', outside_sandbox: true }),
+        session: randomUUID(),
+        ...(approval ? { approval } : {}),
+      },
+      new AbortController().signal,
+    );
+  for (const approval of [undefined, 'auto'] as const)
+    expect(await run(approval)).toMatchObject({ isError: true });
+  const result = await run('owner');
+  // The failed ls decides the exit code, though pwd ran after it.
+  expect(result.output).toMatch(/^Exit code: 2\n/);
+  expect(result.output).toContain(root);
 });

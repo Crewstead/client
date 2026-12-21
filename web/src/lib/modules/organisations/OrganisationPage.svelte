@@ -42,19 +42,23 @@
       busy = false;
     }
   }
-  async function leave() {
+  /** Leaves or deletes the organisation, then returns to the list. */
+  async function exit(work: () => Promise<unknown>) {
     busy = true;
     leaveError = '';
     try {
-      await organisations.remove(orgId, auth.user!.id);
+      await work();
       if (current) await workspace.changeContext('personal');
+      else await workspace.refresh();
       await goto(back);
     } catch (cause) {
-      leaveError = cause instanceof Error ? cause.message : 'Could not leave';
+      leaveError = cause instanceof Error ? cause.message : 'That did not work.';
     } finally {
       busy = false;
     }
   }
+  const leave = () => exit(() => organisations.remove(orgId, auth.user!.id));
+  let deleting = $state(false);
   onMount(() => load().catch(() => (loaded = true)));
 </script>
 
@@ -133,6 +137,26 @@
           </div>
           <button class="button subtle small" disabled={busy} onclick={leave}>Leave</button>
         </div>
+        {#if org.role === 'owner'}
+          <div class="settings-card setting-row">
+            <div>
+              <strong>Delete organisation</strong>
+              <p>Everyone’s {org.name} chats and its shared models are deleted for good.</p>
+            </div>
+            {#if deleting}
+              <button class="link-button" onclick={() => (deleting = false)}>Cancel</button>
+              <button
+                class="button danger small"
+                disabled={busy}
+                onclick={() => exit(() => organisations.delete(orgId))}>Delete</button
+              >
+            {:else}
+              <button class="button subtle small" disabled={busy} onclick={() => (deleting = true)}
+                >Delete…</button
+              >
+            {/if}
+          </div>
+        {/if}
         {#if leaveError}<p class="error-banner" role="alert">{leaveError}</p>{/if}
       </section>
     </div>

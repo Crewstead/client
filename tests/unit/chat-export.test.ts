@@ -1,7 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import { expect, it } from 'vitest';
 import type { Session, TimelineItem } from '@crewstead/core/protocol';
-import { chatMarkdown, exportName } from '../../web/src/lib/components/chat-export.ts';
+import { chatMarkdown } from '../../web/src/lib/components/chat-export.ts';
+import { fileName } from '../../web/src/lib/download.ts';
 
 const item = (role: TimelineItem['role'], fields: Partial<TimelineItem> = {}): TimelineItem => ({
   id: randomUUID(),
@@ -65,7 +66,7 @@ it('writes each message under its author and time, tools as lines, notes for cha
 });
 
 it('names the file after the chat, without characters file systems refuse', () => {
-  expect(exportName('Notes: a/b <draft>?')).toBe('Notes- a-b -draft-.md');
-  expect(exportName('   ')).toBe('Chat.md');
-  expect(exportName('x'.repeat(200))).toHaveLength(83);
+  expect(fileName('Notes: a/b <draft>?', '.md', 'Chat')).toBe('Notes- a-b -draft-.md');
+  expect(fileName('   ', '.md', 'Chat')).toBe('Chat.md');
+  expect(fileName('x'.repeat(200), '.md', 'Chat')).toHaveLength(83);
 });

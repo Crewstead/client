@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { chatBack } from '#lib/chat-back.svelte.ts';
   import { modelLabel } from '#lib/model-label.ts';
   import { ArrowLeft } from '@lucide/svelte';
   import { resolve } from '$app/paths';
@@ -38,7 +39,7 @@
 </script>
 
 <div class="page-container usage-page">
-  <a class="back-link" href={resolve('/')}><ArrowLeft size={15} /> Back to chat</a>
+  <a class="back-link" href={resolve(chatBack() as '/')}><ArrowLeft size={15} /> Back to chat</a>
   <header class="usage-head">
     <div>
       <h1>Usage</h1>

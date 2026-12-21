@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onDestroy, tick } from 'svelte';
+  import { tick, untrack } from 'svelte';
   import { resolve } from '$app/paths';
   import { page } from '$app/state';
   import { ArrowDown, Bot, ChevronRight, ListCollapse } from '@lucide/svelte';
@@ -14,7 +14,9 @@
   import { useMentions } from '#lib/mention-list.svelte.ts';
   import ToolRow from './ToolRow.svelte';
   import ToolLines from './ToolLines.svelte';
-  import { scrollLog, showItem } from './timeline-scroll.ts';
+  import { showItem } from './timeline-scroll.ts';
+  import { FollowEnd } from './follow-end.svelte.ts';
+  import { DrawnWindow, near } from './timeline-window.svelte.ts';
   import QuestionCard from './QuestionCard.svelte';
   import QuestionNudge from './QuestionNudge.svelte';
   import { QuestionDraft } from './question-draft.svelte.ts';
@@ -43,7 +45,6 @@
     decide,
     running = false,
     focus,
-    focusAt,
     editing = $bindable(),
     earlier = 0,
     loadEarlier,
@@ -57,8 +58,6 @@
     running?: boolean;
     /** A message to scroll to and mark once, e.g. one a search found. */
     focus?: string | undefined;
-    /** Changes to scroll to `focus` again (a pinned message, picked once more). */
-    focusAt?: number | undefined;
     decide: (id: string, decision: 'approve' | 'reject' | 'approve-all') => Promise<boolean>;
     /** The prompt being edited. */
     editing?: string | undefined;
@@ -71,9 +70,9 @@
   // The chat shown, where its owner may change it (a module's card can then act on it).
   const chat = $derived(actions ? page.params.id : undefined);
   let viewport = $state<HTMLDivElement>()!;
-  // A long chat draws its latest entries first and earlier ones as the reader nears the top: drawing
-  // hundreds of replies at once took seconds. Past the loaded messages, earlier ones are loaded.
-  const FIRST = 40;
+  // A long chat draws its latest entries first and earlier ones as the reader nears the top; after a jump
+  // up, later ones as the reader nears the bottom (timeline-window.svelte.ts). Past the loaded messages,
+  // earlier ones are loaded.
   const MORE = 40;
   const workspace = useWorkspace();
   const modules = $derived(activeModules(workspace.catalog?.modules));
@@ -83,12 +82,13 @@
       (item) => item.toolName === QUESTION_TOOL || !!toolViewFor(modules, item.toolName),
     ),
   );
-  let drawn = $state(FIRST);
-  const shown = $derived(entries.length > drawn ? entries.slice(-drawn) : entries);
+  const drawn = new DrawnWindow(() => entries);
+  const shown = $derived(entries.slice(drawn.start, drawn.end));
   let top = $state<HTMLDivElement>();
+  let lower = $state<HTMLDivElement>();
   let fetching = false;
   function more() {
-    if (drawn >= entries.length) {
+    if (!drawn.start) {
       if (!earlier || !loadEarlier || fetching) return;
       fetching = true;
       const had = items.length;
@@ -100,27 +100,51 @@
     }
     // What is on screen stays where it is while entries are added above it.
     const fromBottom = viewport.scrollHeight - viewport.scrollTop;
-    drawn += MORE;
+    drawn.size += MORE;
     void tick().then(() => {
       viewport.scrollTop = viewport.scrollHeight - fromBottom;
       if (viewport.scrollTop < viewport.clientHeight) more();
     });
   }
+  $effect(() => near(viewport, top, '800px 0px 0px 0px', more));
+  function later() {
+    drawn.down(MORE);
+    void tick().then(() => {
+      const gap =
+        lower && lower.getBoundingClientRect().top - viewport.getBoundingClientRect().bottom;
+      if (gap !== undefined && gap < 800) later();
+    });
+  }
+  $effect(() => near(viewport, lower, '0px 0px 800px 0px', later));
+  // A pinned message picked: `at` changes each time, so the same one can be gone to again.
+  let picked = $state<{ id: string; at: number }>();
+  const target = $derived(picked?.id ?? focus);
+  /** Scrolls to a message, as to `focus`. */
+  export function goTo(id: string) {
+    picked = { id, at: Date.now() };
+  }
+  // A message asked for further up is drawn, with what follows it. Earlier messages load a page at a
+  // time until it is among them, not the whole chat.
+  let seeking = $state(false);
+  // The first message when a page was asked for: a page that brought none is not asked for again.
+  let sought = '';
+  // The message the window was last drawn around: once, so the reader can then scroll away.
+  let placed = '';
   $effect(() => {
-    if (!top) return;
-    const watcher = new IntersectionObserver(
-      (seen) => seen.some((entry) => entry.isIntersecting) && more(),
-      { root: viewport, rootMargin: '800px 0px 0px 0px' },
-    );
-    watcher.observe(top);
-    return () => watcher.disconnect();
-  });
-  // A message asked for further up is drawn, with what follows it.
-  $effect(() => {
-    if (!focus) return;
-    if (earlier && !items.some((item) => item.id === focus)) void loadEarlier?.();
-    const at = entries.findIndex((entry) => holds(entry, focus));
-    if (at >= 0 && entries.length - at > drawn) drawn = entries.length - at + 5;
+    if (!target) return;
+    if (earlier && loadEarlier && !items.some((item) => item.id === target)) {
+      const from = `${target}:${items[0]?.id}`;
+      if (seeking || sought === from) return;
+      sought = from;
+      seeking = true;
+      void loadEarlier(200).finally(() => (seeking = false));
+      return;
+    }
+    const key = `${target}:${picked?.at ?? ''}`;
+    const at = placed === key ? -1 : entries.findIndex((entry) => holds(entry, target));
+    if (at < 0) return;
+    placed = key;
+    untrack(() => drawn.around(at));
   });
   const versions = $derived(promptVersions(items, branches));
   const lastTurn = $derived(items.at(-1)?.id);
@@ -133,42 +157,65 @@
   });
   // A new draft for each latest item, kept while the chat around it updates.
   const draft = $derived(lastTurn ? new QuestionDraft() : undefined);
-  // Follows the newest message until the owner moves up at all. Moving down to the bottom follows it
-  // again: within about a line, as a streaming reply grows past where the scroll landed.
-  let nearBottom = $state(true);
-  let lastTop = 0;
-  let touchY = 0;
-  function scroll() {
-    const at = viewport.scrollTop;
-    const gap = viewport.scrollHeight - at - viewport.clientHeight;
-    if (gap < 2 || (at > lastTop && gap < 48)) nearBottom = true;
-    else if (at < lastTop) nearBottom = false;
-    lastTop = at;
+  // The chat follows its end while the reader is there (follow-end.svelte.ts); away from it, a button goes
+  // back there. It opens following, so it settles at the end as entries are drawn, unless it opens at a
+  // message asked for.
+  let content = $state<HTMLDivElement>();
+  let follow = $state<FollowEnd>();
+  $effect(() => {
+    if (!viewport || !content) return;
+    const following = new FollowEnd(
+      viewport,
+      content,
+      untrack(() => !focus),
+    );
+    follow = following;
+    return following.attach();
+  });
+  /** The chat's scroller, for what follows where the reader is (the pinned bar). */
+  export function scroller() {
+    return viewport;
   }
-  // The wheel and a finger let go before the next streamed text can pull the view back down.
-  function wheel(event: WheelEvent) {
-    if (event.deltaY < 0) nearBottom = false;
+  /** Whether a message is further down than what is drawn, after a jump up the chat. */
+  export function below(id: string) {
+    return !!drawn.until && entries.findIndex((entry) => holds(entry, id)) >= drawn.end;
   }
-  function touch(event: TouchEvent) {
-    const y = event.touches[0]?.clientY ?? touchY;
-    if (event.type === 'touchmove' && y > touchY) nearBottom = false;
-    touchY = y;
+  /** Also when the owner sends, answers, retries or edits, wherever they had scrolled to. */
+  export function bottom(smooth = false) {
+    // Drawn only up to a message jumped to, the chat draws its end again.
+    const jumped = !!drawn.until;
+    if (jumped) drawn.latest();
+    void tick().then(() => {
+      if (follow) follow.follow(smooth && !jumped);
+      else viewport.scrollTop = viewport.scrollHeight;
+    });
   }
-  /** Also when the owner sends a message, wherever they had scrolled to. */
-  export function bottom() {
-    viewport.scrollTop = viewport.scrollHeight;
-    nearBottom = true;
-  }
+  // The end is not drawn: the chat does not follow it.
+  $effect(() => {
+    if (drawn.until && follow?.following) follow.release();
+  });
+  // While the reader is away from the end, the button marks that messages changed below.
+  const change = $derived(
+    `${items.length}:${items.at(-1)?.id}:${items.at(-1)?.text.length ?? 0}:${items.at(-1)?.status}`,
+  );
+  $effect(() => {
+    void change;
+    untrack(() => {
+      if (follow && !follow.following) follow.unseen = true;
+    });
+  });
   // Shows the message asked for once it is drawn, instead of the newest messages.
   let focused = '';
   $effect(() => {
-    const key = `${focus}:${focusAt ?? ''}`;
-    if (!focus || focused === key || !items.some((item) => item.id === focus)) return;
+    const id = target;
+    const key = `${id}:${picked?.at ?? ''}`;
+    if (!id || focused === key || !items.some((item) => item.id === id)) return;
     focused = key;
-    nearBottom = false;
     setTimeout(() => {
-      const node = viewport?.querySelector<HTMLElement>(`[data-item-id="${CSS.escape(focus)}"]`);
+      const node = viewport?.querySelector<HTMLElement>(`[data-item-id="${CSS.escape(id)}"]`);
       if (!node) return;
+      // The reader asked for this message: the chat stops following to show it.
+      follow?.release();
       showItem(viewport, node);
       // The message's own bubble is marked, not the whole row.
       const marked = node.querySelector<HTMLElement>('.message-content, summary') ?? node;
@@ -176,45 +223,9 @@
       setTimeout(() => marked.classList.remove('found-item'), 2_400);
     }, 60);
   });
-  $effect(() => {
-    const length = items.length;
-    const tail = items.at(-1)?.text;
-    // Also when the reply ends: what it ended with may grow then (its questions open).
-    void running;
-    if ((length || tail) && nearBottom && viewport) follow();
-  });
-  // Once a frame at most: reading the chat's height makes the browser lay all of it out again.
-  let following = 0;
-  function follow() {
-    following ||= requestAnimationFrame(() => {
-      following = 0;
-      if (nearBottom && viewport) viewport.scrollTop = viewport.scrollHeight;
-    });
-  }
-  onDestroy(() => cancelAnimationFrame(following));
-  // And as the chat or its window changes size by itself (pictures load, the prompt box grows…).
-  let content = $state<HTMLDivElement>();
-  $effect(() => {
-    if (!content) return;
-    const watcher = new ResizeObserver(() => nearBottom && follow());
-    watcher.observe(content);
-    watcher.observe(viewport);
-    const unlog = scrollLog(viewport, content);
-    return () => (watcher.disconnect(), unlog());
-  });
 </script>
 
-<div
-  class="timeline"
-  bind:this={viewport}
-  onscroll={scroll}
-  onwheel={wheel}
-  ontouchstart={touch}
-  ontouchmove={touch}
-  role="log"
-  aria-label="Chat history"
-  aria-live="polite"
->
+<div class="timeline" bind:this={viewport} role="log" aria-label="Chat history" aria-live="polite">
   <div class="timeline-content" bind:this={content}>
     {#if waiting && draft}<QuestionNudge
         questions={waiting}
@@ -368,11 +379,18 @@
           </article>{/if}
       {/if}
     {/each}
+    {#if drawn.until}<div class="timeline-later" bind:this={lower}></div>{/if}
   </div>
   <!-- Inside the scroller, so the wheel over it scrolls the chat as over any message. -->
-  {#if !nearBottom}<div class="jump-dock">
-      <button class="jump-button button subtle" onclick={bottom}
-        ><ArrowDown size={14} /> Latest messages</button
+  {#if follow && !follow.following}<div class="jump-dock">
+      <button
+        class="jump-button button subtle"
+        aria-label={follow.unseen ? 'Latest messages, new below' : 'Latest messages'}
+        onclick={() => bottom(true)}
+        ><ArrowDown size={14} /> Latest messages{#if follow.unseen}<span
+            class="jump-dot"
+            aria-hidden="true"
+          ></span>{/if}</button
       >
     </div>{/if}
 </div>

@@ -1,5 +1,6 @@
 import type { Session, TimelineItem } from '@crewstead/core/protocol';
 import { PLAN_TOOL } from '@crewstead/core/protocol';
+import { fileName, saveFile } from '#lib/download.ts';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 /** A time as "2026-11-01 14:05", in this browser's time zone. */
@@ -63,21 +64,11 @@ export function chatMarkdown(
   return `${lines.join('\n')}\n`;
 }
 
-/** A file name from the chat's name: no characters file systems refuse. */
-export function exportName(title: string) {
-  const name = title
-    .replace(/[\\/:*?"<>|]+/g, '-')
-    .replace(/\s+/g, ' ')
-    .trim();
-  return `${name.slice(0, 80) || 'Chat'}.md`;
-}
-
 /** Saves the chat as a Markdown file through the browser's download. */
 export function downloadChat(session: Session, label: (modelId: string) => string) {
-  const file = new Blob([chatMarkdown(session, label)], { type: 'text/markdown;charset=utf-8' });
-  const link = document.createElement('a');
-  link.href = URL.createObjectURL(file);
-  link.download = exportName(session.title);
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(link.href), 1_000);
+  saveFile(
+    fileName(session.title, '.md', 'Chat'),
+    chatMarkdown(session, label),
+    'text/markdown;charset=utf-8',
+  );
 }

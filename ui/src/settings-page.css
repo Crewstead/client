@@ -68,8 +68,9 @@
   flex: 1 1 280px;
   margin: 0;
 }
-/* Rows: name and one line under it on the left, the control on the right, centred. */
-.settings-panel .settings-card > ul > li,
+/* Rows: name and one line under it on the left, the control on the right, centred. A row that is
+   a link pads its link instead (settings-cards.css). */
+.settings-panel .settings-card > ul > li:not(.link-row),
 .settings-panel .settings-card > .card-footer {
   min-height: 56px;
   padding: 10px var(--space-4);

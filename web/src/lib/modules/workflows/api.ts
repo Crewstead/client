@@ -1,4 +1,9 @@
-import type { Workflow, WorkflowGraph, WorkflowRun } from '@crewstead/core/protocol';
+import {
+  saveWorkflow,
+  type Workflow,
+  type WorkflowGraph,
+  type WorkflowRun,
+} from '@crewstead/core/protocol';
 import { request } from '#lib/api.ts';
 
 export interface WorkflowFields {
@@ -37,7 +42,7 @@ export const runs = {
 /** A new workflow: Start, one step, End. */
 export const blankGraph = (): WorkflowGraph => ({
   nodes: [
-    { id: 'start', kind: 'start', position: { x: 0, y: 120 } },
+    { id: 'start', kind: 'start', position: { x: 0, y: 116 } },
     {
       id: 'step-1',
       kind: 'step',
@@ -45,10 +50,29 @@ export const blankGraph = (): WorkflowGraph => ({
       prompt: '{{input}}',
       position: { x: 200, y: 100 },
     },
-    { id: 'end', kind: 'end', position: { x: 480, y: 120 } },
+    { id: 'end', kind: 'end', position: { x: 480, y: 116 } },
   ],
   edges: [
     { id: 'e-start', from: 'start', to: 'step-1' },
     { id: 'e-end', from: 'step-1', to: 'end' },
   ],
 });
+
+/** A workflow as a file: its name, description and graph, which importing creates again. */
+export const workflowFile = (fields: WorkflowFields) =>
+  `${JSON.stringify({ kind: 'crewstead-workflow', ...fields }, null, 2)}\n`;
+
+/** The workflow in a file `workflowFile` wrote, checked as the hub checks a saved one. */
+export function readWorkflowFile(text: string): WorkflowFields {
+  let read: unknown;
+  try {
+    read = JSON.parse(text);
+  } catch {
+    read = undefined;
+  }
+  const { kind, ...fields } = (read ?? {}) as { kind?: unknown };
+  const parsed = saveWorkflow.safeParse(fields);
+  if (kind !== 'crewstead-workflow' || !parsed.success)
+    throw new Error('That file is not a Crewstead workflow.');
+  return parsed.data;
+}

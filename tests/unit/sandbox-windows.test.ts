@@ -54,6 +54,13 @@ describe.skipIf(!program)('the Windows sandbox', () => {
     expect(existsSync(outside)).toBe(false);
   });
 
+  it('fails when any program in the command line fails, not only the last one', async () => {
+    const failed = await run(`cmd /c exit 4; "it's ‘after’"`, 'restricted');
+    expect(failed.output).toContain('Exit code: 4');
+    expect(failed.output).toContain("it's ‘after’");
+    expect((await run(`cmd /c exit 0; 'fine'`, 'restricted')).output).toContain('Exit code: 0');
+  });
+
   it('a terminal keeps its command history in the sandbox, not in the owner’s AppData', async () => {
     const pty = await loadPty();
     if (!pty) return;

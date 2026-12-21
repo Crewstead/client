@@ -1,8 +1,16 @@
 <script lang="ts">
-  import { Trash2 } from '@lucide/svelte';
+  import { Download, Trash2 } from '@lucide/svelte';
+  import { fileName, saveFile } from '#lib/download.ts';
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
-  import { approvePlan, askRevision, deletePlan, plansHref, type PlanDetail } from './api.ts';
+  import {
+    approvePlan,
+    askRevision,
+    deletePlan,
+    plansHref,
+    readPlanFile,
+    type PlanDetail,
+  } from './api.ts';
   let {
     project,
     detail,
@@ -21,10 +29,16 @@
   let confirming = $state(false);
   const status = $derived(detail.plan?.status);
   /** Approve, or send the open comments to the chat that made the plan; then read the plan again. */
-  async function act(action: 'approve' | 'revise' | 'delete') {
+  async function act(action: 'approve' | 'revise' | 'delete' | 'export') {
     busy = true;
     report('');
     try {
+      if (action === 'export') {
+        const { content } = await readPlanFile(project, detail.row.folder);
+        saveFile(fileName(detail.row.title, '.plan.yaml', 'Plan'), content, 'application/yaml');
+        busy = false;
+        return;
+      }
       if (action === 'delete') {
         await deletePlan(project, detail.row.folder);
         await goto(resolve(plansHref(project) as '/'));
@@ -52,6 +66,13 @@
       disabled={busy}
       onclick={() => act('approve')}>Approve</button
     >{/if}
+  <button
+    class="icon-button"
+    aria-label="Export plan"
+    title="Export"
+    disabled={busy}
+    onclick={() => act('export')}><Download size={14} /></button
+  >
   {#if confirming}<button
       class="button danger small"
       disabled={busy}

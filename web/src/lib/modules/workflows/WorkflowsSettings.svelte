@@ -4,22 +4,23 @@
   import { onMount } from 'svelte';
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
-  import { ChevronRight, Plus } from '@lucide/svelte';
+  import { ChevronRight, FileUp, Plus } from '@lucide/svelte';
   import type { Workflow } from '@crewstead/core/protocol';
-  import { blankGraph, workflows } from './api.ts';
+  import { blankGraph, readWorkflowFile, workflows, type WorkflowFields } from './api.ts';
   import '@crewstead/ui/connections.css';
   import '@crewstead/ui/settings-cards.css';
   let list = $state<Workflow[]>([]);
   let loaded = $state(false);
   let busy = $state(false);
   let error = $state('');
+  let picker = $state<HTMLInputElement>();
   const steps = (workflow: Workflow) =>
     workflow.graph.nodes.filter((node) => node.kind === 'step' || node.kind === 'wait').length;
-  async function create() {
+  async function create(fields: () => Promise<WorkflowFields>) {
     busy = true;
     error = '';
     try {
-      const made = await workflows.create({ name: 'New workflow', graph: blankGraph() });
+      const made = await workflows.create(await fields());
       await goto(resolve('/settings/[section]/[id]', { section: 'workflows', id: made.id }));
     } catch (cause) {
       error = cause instanceof Error ? cause.message : 'Could not create a workflow';
@@ -40,10 +41,28 @@
 <section class="settings-section" aria-label="Workflows">
   <SettingsHeading page title="Workflows">
     Steps the hub sends into a chat one by one, checking each before the next.
-    {#snippet action()}<button class="button subtle small" disabled={busy} onclick={create}
+    {#snippet action()}<button
+        class="button subtle small"
+        disabled={busy}
+        onclick={() => picker?.click()}><FileUp size={14} aria-hidden="true" />Import</button
+      ><button
+        class="button subtle small"
+        disabled={busy}
+        onclick={() => create(async () => ({ name: 'New workflow', graph: blankGraph() }))}
         ><Plus size={14} aria-hidden="true" />New workflow</button
       >{/snippet}
   </SettingsHeading>
+  <input
+    bind:this={picker}
+    type="file"
+    accept=".json,application/json"
+    hidden
+    onchange={(event) => {
+      const file = event.currentTarget.files?.[0];
+      event.currentTarget.value = '';
+      if (file) void create(async () => readWorkflowFile(await file.text()));
+    }}
+  />
   {#if error}<p class="error-banner" role="alert">{error}</p>{/if}
   <div class="settings-card">
     {#if !loaded}<LoadingRows label="Loading workflows" rows={2} />{/if}

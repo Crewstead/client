@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { chatBack } from '#lib/chat-back.svelte.ts';
   import { resolve } from '$app/paths';
   import { goto } from '$app/navigation';
   import { page } from '$app/state';
@@ -49,7 +50,9 @@
 </script>
 
 <div class="page-container settings-page settings-columns" data-chosen={chosen}>
-  <a class="back-link to-chat" href={resolve('/')}><ArrowLeft size={15} /> Back to chat</a>
+  <a class="back-link to-chat" href={resolve(chatBack() as '/')}
+    ><ArrowLeft size={15} /> Back to chat</a
+  >
   <a class="back-link to-sections" href={resolve('/settings')}><ChevronLeft size={16} /> Settings</a
   >
   <h1>

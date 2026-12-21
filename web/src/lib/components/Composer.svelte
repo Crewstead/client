@@ -15,6 +15,7 @@
   import { insertMention, marked, markMentions, mentionAt } from '#lib/mentions.ts';
   import { useMentions } from '#lib/mention-list.svelte.ts';
   import { PendingFiles } from '#lib/pending-files.svelte.ts';
+  import { keepCaret, takeCaret } from './composer-caret.ts';
   import '@crewstead/ui/composer.css';
   import '@crewstead/ui/mentions.css';
   let {
@@ -165,6 +166,7 @@
   onMount(() => {
     text = sessionStorage.getItem(draftKey) ?? '';
     initialized = true;
+    takeCaret(input);
     // A page in a reply (crewstead.compose) puts text here; the owner reads it and sends it.
     const compose = (event: Event) => {
       const added = (event as CustomEvent<string>).detail;
@@ -220,6 +222,7 @@
     const waits = busy && !!queue;
     const deliver = waits ? queue : send;
     const files = [...pending.ids];
+    keepCaret(input);
     if (waits) {
       text = '';
       pending.clear();
@@ -231,7 +234,11 @@
       pending.clear();
       // A new chat opens another page, so this composer may be gone: clear the saved draft directly.
       if (sessionStorage.getItem(draftKey) === original) sessionStorage.removeItem(draftKey);
-      if (input?.isConnected) input.focus();
+      // The box stays (a later message): it keeps the caret; otherwise the next box takes it.
+      if (input?.isConnected) {
+        takeCaret(input);
+        input.focus();
+      }
     }
   }
   function keydown(event: KeyboardEvent) {
