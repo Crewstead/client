@@ -7,7 +7,10 @@ import { projectPath } from './tools/paths.ts';
  * Every path is checked to be inside the project first. Pulls and pushes use the computer's own Git
  * sign-in and never ask for one.
  */
-type Change = Exclude<GitChangesAction, { kind: 'git_status' | 'git_diff' }>;
+type Change = Exclude<
+  GitChangesAction,
+  { kind: 'git_repos' | 'git_status' | 'git_diff' | 'git_context' }
+>;
 
 const NETWORK_MS = 120_000;
 

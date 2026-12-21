@@ -131,34 +131,35 @@
         onclick={fold.toggle}
         >{#if fold.open}<ChevronDown size={14} />{:else}<ChevronRight size={14} />{/if}</button
       >{/if}
-    <button
-      bind:this={pinButton}
-      aria-label={session.pinned ? 'Unpin chat' : 'Pin chat'}
-      aria-pressed={session.pinned}
-      title={session.pinned ? 'Unpin chat' : 'Pin chat'}
-      disabled={busy}
-      onclick={() => update({ pinned: !session.pinned })}
-    >
-      {#if session.pinned}<PinOff size={14} />{:else}<Pin size={14} />{/if}
-    </button>
-    <button
-      aria-label="Move chat"
-      title="Move to another project or the cloud"
-      disabled={busy}
-      onclick={() => (moving = true)}><FolderInput size={14} /></button
-    >
-    <button
-      aria-label="Archive chat"
-      title="Archive chat"
-      disabled={busy}
-      onclick={() => update({ archived: true })}><Archive size={14} /></button
-    >
-    <button
-      class="chat-more"
-      aria-label={`Actions for ${session.title}`}
-      aria-haspopup="dialog"
-      onclick={() => (menu = true)}><Ellipsis size={16} /></button
-    >
+    <!-- A subagent's chat goes with its parent: it is not pinned, moved or archived on its own. -->
+    {#if !session.parent}<button
+        bind:this={pinButton}
+        aria-label={session.pinned ? 'Unpin chat' : 'Pin chat'}
+        aria-pressed={session.pinned}
+        title={session.pinned ? 'Unpin chat' : 'Pin chat'}
+        disabled={busy}
+        onclick={() => update({ pinned: !session.pinned })}
+      >
+        {#if session.pinned}<PinOff size={14} />{:else}<Pin size={14} />{/if}
+      </button>
+      <button
+        aria-label="Move chat"
+        title="Move to another project or the cloud"
+        disabled={busy}
+        onclick={() => (moving = true)}><FolderInput size={14} /></button
+      >
+      <button
+        aria-label="Archive chat"
+        title="Archive chat"
+        disabled={busy}
+        onclick={() => update({ archived: true })}><Archive size={14} /></button
+      >
+      <button
+        class="chat-more"
+        aria-label={`Actions for ${session.title}`}
+        aria-haspopup="dialog"
+        onclick={() => (menu = true)}><Ellipsis size={16} /></button
+      >{/if}
   </div>
 </div>
 {#if menu}<ChatActionsSheet

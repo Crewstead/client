@@ -172,3 +172,7 @@
 .skill-toggle .switch {
   flex: none;
 }
+/* Every row as tall as one with a reason under its name, so the list does not jump. */
+.skill-toggle {
+  min-height: 48px;
+}

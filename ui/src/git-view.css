@@ -1,16 +1,40 @@
-/* The Source Control view, as VS Code's: the message box and its button, then each group's files as
-   rows, with their actions on hover, and a diff over the conversation. */
+/* The Source Control view, as VS Code's: several repositories in a REPOSITORIES pane over the chosen
+   one's CHANGES, its message box and button, then each group's files as rows, with their actions on
+   hover, and a diff over the conversation. */
 .scm {
+  /* One inset for everything: rows, the message box and the button line up on both sides. */
+  --scm-gutter: 12px;
   margin: -4px -10px 0 -14px;
+}
+/* A pane's header, as VS Code's: small capitals. */
+.scm-pane > .scm-group-head .scm-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.scm-pane > .scm-files {
+  margin-bottom: 4px;
+}
+.scm-branch {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-left: 2px;
+  font-weight: 400;
+}
+/* The message box, with Generate Commit Message in its corner as in VS Code. */
+.scm-input-box {
+  position: relative;
+  margin: 4px var(--scm-gutter) 6px;
 }
 .scm-input {
   display: block;
   box-sizing: border-box;
-  width: calc(100% - 20px);
-  min-height: 30px;
+  width: 100%;
+  min-height: 28px;
   max-height: 200px;
-  margin: 0 10px 8px;
-  padding: 5px 8px;
+  padding: 4px 34px 4px 8px;
   border: 1px solid var(--line);
   border-radius: 4px;
   background: var(--surface);
@@ -18,33 +42,52 @@
   font: inherit;
   font-size: var(--text-sm);
   line-height: 1.4;
-  resize: vertical;
+  resize: none;
   field-sizing: content;
 }
 .scm-input:focus {
   border-color: var(--accent);
   outline: none;
 }
+.scm-write {
+  position: absolute;
+  top: 3px;
+  right: 6px;
+  color: var(--muted);
+}
+.scm-write:hover:not(:disabled) {
+  color: var(--text);
+}
+.scm-write:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+/* As compact as VS Code's: one line of text. */
 .scm-button {
   display: flex;
   justify-content: center;
   gap: 6px;
-  width: calc(100% - 20px);
-  margin: 0 10px 10px;
+  width: calc(100% - 2 * var(--scm-gutter));
+  min-height: 26px;
+  margin: 0 var(--scm-gutter) 6px;
+  padding: 3px 10px;
+  border-radius: 4px;
+  line-height: 18px;
 }
-.scm > .panel-empty {
-  margin: 0 10px 8px;
+.scm .panel-empty {
+  margin: 0 var(--scm-gutter) 6px;
 }
 .scm-row {
   position: relative;
   display: flex;
   align-items: center;
   height: 24px;
-  padding-right: 10px;
+  padding-right: var(--scm-gutter);
   font-size: var(--text-sm);
 }
+/* Focus lights a row only from the keyboard, so a clicked one does not stay lit. */
 .scm-row:hover,
-.scm-row:focus-within {
+.scm-row:has(:focus-visible) {
   background: var(--surface-hover);
 }
 .scm-row.selected {
@@ -57,7 +100,8 @@
   gap: 6px;
   min-width: 0;
   height: 100%;
-  padding: 0 0 0 calc(var(--depth, 0) * 12px + 4px);
+  /* A chevron's stroke starts 4px into its box: it lines up with the message box's edge. */
+  padding: 0 0 0 calc(var(--depth, 0) * 12px + var(--scm-gutter) - 4px);
   border: 0;
   background: none;
   color: var(--text);
@@ -120,7 +164,7 @@
   gap: 2px;
 }
 .scm-row:hover > .scm-actions,
-.scm-row:focus-within > .scm-actions {
+.scm-row:has(:focus-visible) > .scm-actions {
   display: flex;
 }
 .scm-action {

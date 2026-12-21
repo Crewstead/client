@@ -81,6 +81,7 @@
               onpage={(event) => (pages[selectedId] = event)}
               onclosed={() => void live.refresh(bases)}
               send={() => {}}
+              zoomable={false}
             />
             <span class="panel-live-open" aria-hidden="true"><Maximize2 size={14} /></span>
           </a>
