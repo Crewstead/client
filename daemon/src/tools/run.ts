@@ -86,7 +86,8 @@ export async function runProjectTool(
     // The owner's rules for this project hold whatever the hub asks.
     if (command.name === 'run_command') {
       if (!project.rules.commands) throw new Error('Commands are turned off for this project.');
-      if ((args as ProjectToolArguments<'run_command'>).network && !project.rules.network)
+      const asked = args as ProjectToolArguments<'run_command'>;
+      if ((asked.network || asked.outside_sandbox) && !project.rules.network)
         throw new Error('Network access is turned off for this project.');
     }
     if (isBrowserTool(command.name)) {
@@ -123,7 +124,7 @@ export async function runProjectTool(
           outcome = await showPicture(root, args as ProjectToolArguments<'show_picture'>);
         else if (command.name === 'search_files')
           outcome = await searchProject(root, args as ProjectToolArguments<'search_files'>, signal);
-        else if (host.sandbox)
+        else if (host.sandbox && !(args as ProjectToolArguments<'run_command'>).outside_sandbox)
           outcome = await runCommand(
             root,
             args as ProjectToolArguments<'run_command'>,
@@ -131,9 +132,10 @@ export async function runProjectTool(
             { ...host, git: !!project.rules.git },
             onOutput,
           );
-        // No sandbox here: as the owner, and only what the owner approved, each time.
+        // No sandbox here, or the model asked to run outside it: as the owner, and only what the
+        // owner approved, each time.
         else if (command.approval !== 'owner')
-          throw new Error('Without a sandbox, only the owner can allow a command.');
+          throw new Error('Only the owner can allow a command outside the sandbox.');
         else
           outcome = await ownerCommand(
             host,

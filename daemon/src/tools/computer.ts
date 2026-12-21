@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, realpathSync } from 'node:fs';
+import { mkdirSync, realpathSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import {
@@ -26,22 +26,10 @@ import { projectPath } from './paths.ts';
 import { runProcess } from './process.ts';
 import type { ToolHost } from './run.ts';
 import { searchProject } from './search.ts';
+import { strictShell } from './shell.ts';
 
 type ToolCommand = Extract<MachineCommand, { type: 'tool' }>;
 type FileTool = Exclude<ProjectToolName, 'run_command' | `browser_${string}`>;
-
-/** The owner's shell for approved commands; bash, which models write best, where there is one. */
-export const SHELL = existsSync('/bin/bash') ? '/bin/bash' : '/bin/sh';
-
-/** How a command line runs as the owner: PowerShell on Windows, else the shell above. */
-export function ownerShell(command: string) {
-  return process.platform === 'win32'
-    ? {
-        file: 'powershell.exe',
-        argv: ['-NoProfile', '-NonInteractive', '-Command', command],
-      }
-    : { file: SHELL, argv: ['-c', command] };
-}
 
 /**
  * Runs a file tool or command in a whole-computer chat. The owner's switches here hold whatever the hub
@@ -149,7 +137,7 @@ export async function ownerCommand(
     askPassword,
   }: { onOutput?: ((output: string) => void) | undefined; askPassword?: AskPassword | undefined },
 ) {
-  const shell = ownerShell(args.command);
+  const shell = strictShell(args.command);
   const env = ownerEnv();
   // sudo asks the owner in the app; the model only sees that it asked.
   const sudo = askPassword && host.askpass?.session(env.PATH, askPassword);

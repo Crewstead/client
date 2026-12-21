@@ -63,7 +63,7 @@
 >
   {#snippet trigger()}<Ellipsis size={16} />{/snippet}
   {#snippet children(close)}
-    {#each items as item (item.label)}
+    {#each items as item, index (`${index}:${item.label}`)}
       <button
         class="menu-item"
         role={item.checked === undefined ? 'menuitem' : 'menuitemcheckbox'}

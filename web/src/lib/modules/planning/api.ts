@@ -126,3 +126,9 @@ export const deletePlan = (project: string, folder: string) =>
   });
 export const approvePlan = (project: string, folder: string) =>
   post<{ approved: true }>(`/plans/${encodeURIComponent(folder)}/approve`, { project });
+/** The plan file as it is, to save. */
+export const readPlanFile = (project: string, folder: string) =>
+  request<{ content: string }>(`/plans/${encodeURIComponent(folder)}/file?${query(project)}`);
+/** Makes a new plan in the project from a plan file. */
+export const importPlan = (project: string, content: string) =>
+  post<{ folder: string }>('/plans/import', { project, content });

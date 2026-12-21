@@ -1,6 +1,7 @@
 <script lang="ts">
   import SettingsHeading from '#lib/components/SettingsHeading.svelte';
   import LoadingRows from '#lib/components/LoadingRows.svelte';
+  import RowMenu from '#lib/components/RowMenu.svelte';
   import { Check, Copy } from '@lucide/svelte';
   import { request } from '#lib/api.ts';
   import '@crewstead/ui/settings-cards.css';
@@ -20,7 +21,6 @@
   /** A one-time password just made, shown until dismissed; it is never shown again. */
   let issued = $state<{ login: string; password: string; added: boolean }>();
   let copied = $state(false);
-  let confirming = $state('');
   async function load() {
     try {
       accounts = await request<Account[]>('/hub/accounts');
@@ -60,7 +60,11 @@
         { method: 'POST' },
       );
       issued = { login: account.login, password: result.temporaryPassword, added: false };
-      confirming = '';
+    });
+  const remove = (account: Account) =>
+    act(async () => {
+      await request(`/hub/accounts/${account.id}`, { method: 'DELETE' });
+      if (issued?.login === account.login) issued = undefined;
     });
   async function copy() {
     if (!issued) return;
@@ -106,23 +110,23 @@
               >{/if}</span
           >
           {#if !account.owner}
-            {#if confirming === account.id}
-              <span class="muted-text">Sign them out with a new password?</span>
-              <button
-                class="button subtle small"
-                disabled={busy}
-                onclick={() => reset(account)}
-                aria-label={`Confirm new password for ${account.login}`}>Yes, reset</button
-              >
-              <button class="link-button" onclick={() => (confirming = '')}>Cancel</button>
-            {:else}
-              <button
-                class="button subtle small"
-                disabled={busy}
-                onclick={() => (confirming = account.id)}
-                aria-label={`Reset password for ${account.login}`}>Reset password</button
-              >
-            {/if}
+            <RowMenu
+              label={`Manage ${account.login}`}
+              title={account.login}
+              disabled={busy}
+              items={[
+                {
+                  label: 'Reset password',
+                  confirm: 'Reset? It signs them out',
+                  run: () => reset(account),
+                },
+                {
+                  label: 'Delete',
+                  confirm: 'Delete with all their chats?',
+                  run: () => remove(account),
+                },
+              ]}
+            />
           {/if}
         </li>
       {/each}

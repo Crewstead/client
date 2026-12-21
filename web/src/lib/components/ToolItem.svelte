@@ -55,6 +55,8 @@
     return { name: path.slice(at + 1), folder: at > 0 ? path.slice(0, at) : '' };
   });
   const network = $derived(item.text.startsWith('[network] '));
+  // The command alone, without the label its call line starts with.
+  const commandText = $derived(item.text.replace(/^\[(network|outside sandbox)\] /, ''));
   const footer = $derived(
     note
       ? 'Writes one file · can’t run commands'
@@ -136,7 +138,7 @@
     </header>
     {#if item.diff}<DiffView diff={item.diff} />{:else}<div class="tool-body">
         {#if note}<div class="tool-path">Notes folder <span>/</span> note.txt</div>{/if}
-        <pre>{network ? item.text.slice('[network] '.length) : item.text}</pre>
+        <pre>{commandText}</pre>
       </div>{/if}
     {#if review}<p class="tool-review" data-outcome={review.outcome}>
         {#if review.outcome === 'approved'}<ShieldCheck

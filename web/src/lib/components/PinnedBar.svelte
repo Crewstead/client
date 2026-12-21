@@ -1,28 +1,55 @@
 <script lang="ts">
   import { PinOff } from '@lucide/svelte';
   import type { PinnedMessage } from '@crewstead/core/protocol';
+  import { pinAbove } from './timeline-scroll.ts';
   import '@crewstead/ui/pinned-bar.css';
   let {
     pins,
+    viewport,
+    below = () => false,
     jump,
     unpin,
   }: {
     /** In the chat's order. */
     pins: PinnedMessage[];
+    /** The chat's scroller: the pin shown is the nearest above what shows of it. */
+    viewport?: HTMLElement | undefined;
+    /** Whether a message not drawn is further down than what is. */
+    below?: (id: string) => boolean;
     jump: (id: string) => void;
     unpin: (id: string) => void;
   } = $props();
-  // The newest pin shows first; each click goes to the one shown and shows the one before it.
   let at = $state(0);
-  let count = 0;
   $effect(() => {
-    if (pins.length !== count) at = pins.length - 1;
-    count = pins.length;
+    const ids = pins.map((pin) => pin.id);
+    at = ids.length - 1;
+    if (!viewport) return;
+    const scroller = viewport;
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      at = pinAbove(scroller, ids, below);
+    };
+    const later = () => {
+      frame ||= requestAnimationFrame(update);
+    };
+    update();
+    scroller.addEventListener('scroll', later, { passive: true });
+    // Messages drawn above, or growing, move the pins without a scroll.
+    const sizes = new ResizeObserver(later);
+    sizes.observe(scroller);
+    if (scroller.firstElementChild) sizes.observe(scroller.firstElementChild);
+    return () => {
+      cancelAnimationFrame(frame);
+      sizes.disconnect();
+      scroller.removeEventListener('scroll', later);
+    };
   });
   const pin = $derived(pins[Math.min(Math.max(at, 0), pins.length - 1)]);
   function go() {
     if (!pin) return;
     jump(pin.id);
+    // Where the chat cannot scroll to it, the click still moves on to the one before.
     at = (pins.indexOf(pin) - 1 + pins.length) % pins.length;
   }
 </script>

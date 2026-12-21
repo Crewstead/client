@@ -11,7 +11,8 @@ import { openProject } from './projects.ts';
 import { sandboxArguments } from './tools/command.ts';
 import { gitIdentity } from './tools/git-metadata.ts';
 import { windowsLaunch, type WindowsPlace } from './tools/sandbox-windows.ts';
-import { chatFolder, computerHidden, ownerEnv, ownerShell } from './tools/computer.ts';
+import { chatFolder, computerHidden, ownerEnv } from './tools/computer.ts';
+import { ownerShell } from './tools/shell.ts';
 import type { ToolHost } from './tools/run.ts';
 import { plainLines, type terminalLink } from './terminal-link.ts';
 

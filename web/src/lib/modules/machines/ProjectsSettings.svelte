@@ -5,7 +5,7 @@
   import { onMount } from 'svelte';
   import { Monitor, Plus } from '@lucide/svelte';
   import type { MachineView } from '@crewstead/core/protocol';
-  import { machines, machineState } from './api.ts';
+  import { computerProjects, machines, machineState } from './api.ts';
   import ProjectRow from './ProjectRow.svelte';
   import WholeComputerRow from './WholeComputerRow.svelte';
   import TerminalsRow from './TerminalsRow.svelte';
@@ -14,6 +14,8 @@
   import '@crewstead/ui/providers.css';
   import '@crewstead/ui/projects.css';
   let list = $state<MachineView[]>([]);
+  /** Projects not in Personal, by "<machine id>:<project id>". */
+  let placed = $state<Record<string, string>>({});
   // The hub's own Claude Code service runs only Claude Code: no projects, terminals or whole computer.
   const computers = $derived(list.filter((machine) => !machine.hosted));
   let loaded = $state(false);
@@ -34,7 +36,7 @@
   }
   async function load() {
     try {
-      list = await machines.list();
+      [list, placed] = await Promise.all([machines.list(), computerProjects.workspaces()]);
       error = '';
     } catch (cause) {
       error = cause instanceof Error ? cause.message : 'Could not load your computers.';
@@ -107,6 +109,7 @@
                 sandbox={machine.sandbox}
                 browser={machine.browser}
                 online={machine.online}
+                workspace={placed[`${machine.id}:${project.id}`]}
                 {changed}
               />
             {:else}

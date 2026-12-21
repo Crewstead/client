@@ -5,6 +5,12 @@
 .plan-head {
   margin: var(--space-3) 0 var(--space-4);
 }
+.plan-head.with-action {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
 .plan-head h1 {
   margin: 0;
   line-height: 1.25;

@@ -10,7 +10,8 @@ import { openProject } from './projects.ts';
 import { sandboxArguments } from './tools/command.ts';
 import { gitIdentity } from './tools/git-metadata.ts';
 import { windowsLaunch } from './tools/sandbox-windows.ts';
-import { ownerEnv, SHELL } from './tools/computer.ts';
+import { ownerEnv } from './tools/computer.ts';
+import { SHELL } from './tools/shell.ts';
 import type { ToolHost } from './tools/run.ts';
 
 type Pty = import('node-pty').IPty;
