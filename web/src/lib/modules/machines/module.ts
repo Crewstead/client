@@ -1,4 +1,5 @@
 import type { ClientModule } from '../types.ts';
+import { computerProjects } from './api.ts';
 
 export const machinesClient: ClientModule = {
   id: 'machines',
@@ -15,6 +16,16 @@ export const machinesClient: ClientModule = {
   panels: [
     { slot: 'personal-providers', order: 10, load: () => import('./ComputerGroups.svelte') },
     { slot: 'sidebar-notices', order: 10, load: () => import('./ClaudeSignInNotice.svelte') },
+  ],
+  projectActions: [
+    {
+      label: 'Remove project',
+      confirm: 'Remove? Its files stay',
+      run: (project) => {
+        const at = project.lastIndexOf(':');
+        return computerProjects.remove(project.slice(0, at), project.slice(at + 1));
+      },
+    },
   ],
   connectOptions: [
     {

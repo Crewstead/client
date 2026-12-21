@@ -7,7 +7,8 @@ const ORGANISATION = /^org:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a
 /**
  * Adds a project on this computer from the folder its owner picks in the system's dialog, to the
  * workspace open in the page (each workspace has its own projects; one folder may be a project in
- * several). Resolves '' when added, 'cancelled', or why not.
+ * several). Resolves the project (one the folder already was in that workspace, or the new one),
+ * 'cancelled', or why not.
  */
 export async function addProject(window: BrowserWindow, computer: Computer, workspace: unknown) {
   const organisation = typeof workspace === 'string' && ORGANISATION.test(workspace);
@@ -20,12 +21,14 @@ export async function addProject(window: BrowserWindow, computer: Computer, work
   });
   if (picked.canceled || !picked.filePaths[0]) return 'cancelled';
   try {
-    await computer.command([
+    const output = await computer.command([
       'add',
+      '--json',
       ...(organisation ? ['--workspace', workspace as string] : []),
       picked.filePaths[0],
     ]);
-    return '';
+    const { id } = JSON.parse(output.split('\n').at(-1) ?? '') as { id: string };
+    return { project: id };
   } catch (error) {
     return (error as Error).message.split('\n').at(-1) || 'Could not add that folder.';
   }

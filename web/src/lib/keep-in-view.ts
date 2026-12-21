@@ -4,6 +4,29 @@ const GAP = 12;
 const OFFSET = 6;
 
 /**
+ * Places a menu shown over everything (`position: fixed` at `--panel-top` and `--panel-left`) at
+ * `anchor`: below it (above it when `up`, or for lack of room), lined up with its start or `end`, and
+ * shifted sideways rather than past the window's edge. `offset` is the gap from the anchor.
+ */
+export function placeAt(
+  menu: HTMLElement,
+  anchor: DOMRect,
+  { up = false, end = false, offset = OFFSET }: { up?: boolean; end?: boolean; offset?: number },
+) {
+  const { width, height } = menu.getBoundingClientRect();
+  const room = { above: anchor.top, below: window.innerHeight - anchor.bottom };
+  const fits = (space: number) => height + offset + GAP <= space;
+  const above = up
+    ? fits(room.above) || room.above >= room.below
+    : !fits(room.below) && room.above > room.below;
+  const top = above ? anchor.top - offset - height : anchor.bottom + offset;
+  const start = end ? anchor.right - width : anchor.left;
+  const left = Math.max(GAP, Math.min(start, window.innerWidth - GAP - width));
+  menu.style.setProperty('--panel-top', `${Math.max(GAP, top)}px`);
+  menu.style.setProperty('--panel-left', `${left}px`);
+}
+
+/**
  * Shows a dropdown's panel over everything, in the page's top layer (a popover), so a dialog or a
  * scrolling box around it neither clips it nor grows a scrollbar for it. It is placed at its trigger:
  * below it (above it when asked, `up`, or for lack of room), lined up with its start or `end`, and
@@ -17,17 +40,10 @@ export function keepInView(details: HTMLDetailsElement) {
     if (!menu || !details.open) return;
     const trigger = details.getBoundingClientRect();
     menu.style.setProperty('--trigger-width', `${trigger.width}px`);
-    const { width, height } = menu.getBoundingClientRect();
-    const room = { above: trigger.top, below: window.innerHeight - trigger.bottom };
-    const fits = (space: number) => height + OFFSET + GAP <= space;
-    const up = menu.classList.contains('up')
-      ? fits(room.above) || room.above >= room.below
-      : !fits(room.below) && room.above > room.below;
-    const top = up ? trigger.top - OFFSET - height : trigger.bottom + OFFSET;
-    const start = menu.classList.contains('end') ? trigger.right - width : trigger.left;
-    const left = Math.max(GAP, Math.min(start, window.innerWidth - GAP - width));
-    menu.style.setProperty('--panel-top', `${Math.max(GAP, top)}px`);
-    menu.style.setProperty('--panel-left', `${left}px`);
+    placeAt(menu, trigger, {
+      up: menu.classList.contains('up'),
+      end: menu.classList.contains('end'),
+    });
   };
   const toggle = () => {
     const menu = panel();

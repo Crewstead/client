@@ -12,7 +12,7 @@ import { mcpServersClient } from './mcp-servers/module.ts';
 import { planningClient } from './planning/module.ts';
 import { walkthroughsClient } from './walkthroughs/module.ts';
 import { workflowsClient } from './workflows/module.ts';
-import type { ClientModule, ConnectOption, Mention, SlotName } from './types.ts';
+import type { ClientModule, ConnectOption, Mention, SlotName, ProjectAction } from './types.ts';
 
 /** Composition root for client modules. Removing one means deleting its folder and its line here. */
 const clientModules: ClientModule[] = [
@@ -48,6 +48,9 @@ export const toolViewFor = (modules: ClientModule[], tool: string | undefined) =
 
 export const connectOptionsFor = (modules: ClientModule[]): ConnectOption[] =>
   modules.flatMap((module) => module.connectOptions ?? []);
+
+export const projectActionsFor = (modules: ClientModule[]): ProjectAction[] =>
+  modules.flatMap((module) => module.projectActions ?? []);
 
 export function panelsFor(modules: ClientModule[], slot: SlotName) {
   return modules

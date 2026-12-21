@@ -19,7 +19,7 @@ import {
 } from './config.ts';
 import { allowFolder, disallowFolder, listFolders } from './folders.ts';
 import { Disconnected, keepLinked } from './link.ts';
-import { addProject, listProjects, removeProject } from './projects.ts';
+import { addProject, findProject, listProjects, removeProject } from './projects.ts';
 import {
   followLogs,
   install,
@@ -105,10 +105,17 @@ async function main([command = 'status', ...args]: string[]) {
     case 'add':
     case 'add-project': {
       // `--workspace org:<id>`: the Crewstead app adds to the workspace open in it.
-      const workspace = args[0] === '--workspace' ? args[1] : undefined;
-      const [folder, name] = workspace === undefined ? args : args.slice(2);
-      const project = addProject(home, required(folder, 'add <folder> [name]'), name, workspace);
-      return log(`Added ${project.name} (${project.path}).`);
+      // `--json`: the app reads which project it is, so it can open it.
+      const json = args[0] === '--json';
+      const flags = json ? args.slice(1) : args;
+      const workspace = flags[0] === '--workspace' ? flags[1] : undefined;
+      const [folder, name] = workspace === undefined ? flags : flags.slice(2);
+      const path = required(folder, 'add <folder> [name]');
+      // A folder already a project here is that project, as reopening a folder opens it.
+      const existing = findProject(home, path, workspace);
+      const project = existing ?? addProject(home, path, name, workspace);
+      if (json) return log(JSON.stringify({ id: project.id, existing: !!existing }));
+      return log(`${existing ? 'Already added' : 'Added'} ${project.name} (${project.path}).`);
     }
     case 'computer':
       // The running service sees the change and tells the hub.

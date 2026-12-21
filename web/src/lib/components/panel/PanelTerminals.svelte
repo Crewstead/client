@@ -1,6 +1,6 @@
 <script lang="ts">
   import PanelSection from './PanelSection.svelte';
-  import { SquareTerminal } from '@lucide/svelte';
+  import { Square, SquareTerminal } from '@lucide/svelte';
   import { useTerminals } from '#lib/terminals/terminals.svelte.ts';
   const terminals = useTerminals();
   /** "Running", "Closed" (stopped by a signal, as closing it does), or "Exited with code 1". */
@@ -38,7 +38,13 @@
                 ></span
               ><i class="chat-state" class:working={!shell.ended} class:done={!!shell.ended}
               ></i></button
-            >
+            >{#if !shell.ended}<button
+                class="icon-button panel-stop"
+                aria-label={`Stop ${shell.label}`}
+                title="Stop"
+                onclick={() => terminals.close(shell.id)}
+                ><Square size={10} fill="currentColor" /></button
+              >{/if}
           </li>
         {/each}
       </ul>{/if}

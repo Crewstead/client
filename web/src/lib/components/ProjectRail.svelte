@@ -4,6 +4,9 @@
   import { Cloud, Monitor } from '@lucide/svelte';
   import { useWorkspace } from '#lib/workspace.svelte.ts';
   import AddProject from './AddProject.svelte';
+  import ContextMenu from './ContextMenu.svelte';
+  import type { MenuItem } from './RowMenu.svelte';
+  import { activeModules, projectActionsFor } from '#lib/modules/registry.ts';
   import ProjectMark from './ProjectMark.svelte';
   import type { PlaceReorder } from './place-reorder.svelte.ts';
   import { CLOUD, groupsOf, hueOf, placeState, rearranged, type Place } from './sidebar-places.ts';
@@ -49,6 +52,29 @@
     return order.flatMap((id) => places.filter((place) => place.id === id));
   });
   const groups = $derived(groupsOf(shown));
+  /** A project's menu, opened by a right click on its tile. */
+  let menu = $state<{ place: Place; at: { x: number; y: number } }>();
+  const actions = $derived(projectActionsFor(activeModules(workspace.catalog?.modules)));
+  function items(place: Place): MenuItem[] {
+    const online = workspace.catalog?.projects.find((project) => project.id === place.id)?.online;
+    return actions.map((action) => ({
+      label: action.label,
+      confirm: action.confirm,
+      disabled: !online,
+      hint: online ? undefined : 'Its computer is offline',
+      run: async () => {
+        try {
+          await action.run(place.id);
+          problem('');
+        } catch (cause) {
+          problem(cause instanceof Error ? cause.message : 'That did not work.');
+        }
+        await workspace.refreshCatalog();
+        // Gone from the bar (it had no chats): show the cloud instead.
+        if (place.id === chosen && !places.some((other) => other.id === place.id)) choose(CLOUD);
+      },
+    }));
+  }
   const label = (place: Place) =>
     `${place.name}${place.machine ? ` on ${place.machine}` : ''}${place.offline ? ' (offline)' : ''}, ` +
     `${place.chats.length} ${place.chats.length === 1 ? 'chat' : 'chats'}`;
@@ -100,6 +126,20 @@
                   )
               : undefined}
             onkeydown={movable ? (event) => reorder.key(event, place.id, ids) : undefined}
+            oncontextmenu={place.kind === 'project' && actions.length
+              ? (event) => {
+                  event.preventDefault();
+                  // From the keyboard (the menu key) there is no pointer: under the tile instead.
+                  const tile = (event.currentTarget as HTMLElement).getBoundingClientRect();
+                  const keyboard = event.button !== 2 && !event.clientX && !event.clientY;
+                  menu = {
+                    place,
+                    at: keyboard
+                      ? { x: tile.left, y: tile.bottom }
+                      : { x: event.clientX, y: event.clientY },
+                  };
+                }
+              : undefined}
             {@attach drop(place.id)}
           >
             {#if place.kind === 'cloud'}<Cloud
@@ -118,5 +158,11 @@
       {/each}
     </section>
   {/each}
+  {#if menu}<ContextMenu
+      label={menu.place.name}
+      items={items(menu.place)}
+      at={menu.at}
+      close={() => (menu = undefined)}
+    />{/if}
   <div class="rail-add"><AddProject {added} {problem} {close} tile /></div>
 </nav>

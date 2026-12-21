@@ -3,27 +3,17 @@
   import { resolve } from '$app/paths';
   import type { Session } from '@crewstead/core/protocol';
   import PanelSection from '#lib/components/panel/PanelSection.svelte';
-  import { listPlans, plansHref, type PlanSummary } from './api.ts';
+  import { plansHref } from './api.ts';
+  import { projectPlans } from './project-plans.svelte.ts';
   let { session, full = false }: { session: Session; full?: boolean } = $props();
   // Plans live in projects on computers, not in the cloud or on the whole computer.
   const project = $derived(
     session.projectId && !session.projectId.endsWith(':computer') ? session.projectId : '',
   );
-  let plans = $state<PlanSummary[]>([]);
-  // Read again when the model changes a plan.
-  const writes = $derived(
-    session.items
-      .filter((item) => item.toolName === 'plan_write' || item.toolName === 'plan_patch')
-      .map((item) => `${item.id}:${item.status}`)
-      .join(),
-  );
-  $effect(() => {
-    void writes;
-    if (!project) return void (plans = []);
-    void listPlans(project)
-      .then((listed) => (plans = listed.plans))
-      .catch(() => {});
-  });
+  // The project's one list, kept current by the hub's change events. Read apart from where it is made:
+  // a reaction does not follow state it created itself.
+  const store = $derived(project ? projectPlans(project) : undefined);
+  const plans = $derived(store?.plans ?? []);
 </script>
 
 <PanelSection

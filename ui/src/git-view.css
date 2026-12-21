@@ -28,20 +28,32 @@
   position: relative;
   margin: 4px var(--scm-gutter) 6px;
 }
+/* The button under it (Commit, Sync or Publish) joins it: one piece, rounded only outside. */
+.scm-input-box:has(+ .scm-button) {
+  margin-bottom: 0;
+}
+.scm-input-box:has(+ .scm-button) .scm-input {
+  border-bottom-right-radius: 0;
+  border-bottom-left-radius: 0;
+}
+.scm-input-box + .scm-button {
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
 .scm-input {
   display: block;
   box-sizing: border-box;
   width: 100%;
-  min-height: 28px;
+  min-height: 30px;
   max-height: 200px;
-  padding: 4px 34px 4px 8px;
+  padding: 5px 32px 5px 8px;
   border: 1px solid var(--line);
   border-radius: 4px;
   background: var(--surface);
   color: var(--text);
   font: inherit;
   font-size: var(--text-sm);
-  line-height: 1.4;
+  line-height: 18px;
   resize: none;
   field-sizing: content;
 }
@@ -49,10 +61,11 @@
   border-color: var(--accent);
   outline: none;
 }
+/* The same gap above, beside and below it while the box is one line. */
 .scm-write {
   position: absolute;
-  top: 3px;
-  right: 6px;
+  top: 4px;
+  right: 4px;
   color: var(--muted);
 }
 .scm-write:hover:not(:disabled) {
@@ -172,6 +185,7 @@
   place-items: center;
   width: 22px;
   height: 22px;
+  padding: 0;
   border: 0;
   border-radius: 4px;
   background: none;

@@ -8,10 +8,13 @@ import { contextBridge, ipcRenderer } from 'electron';
 
 contextBridge.exposeInMainWorld('crewsteadDesktop', {
   connect: (address: string) => ipcRenderer.invoke('connect-hub', address) as Promise<string>,
-  /** Resolves '' when a project was added, 'cancelled', or why it could not be. */
-  /** Adds it to `workspace`, the one open in the page ("personal" or "org:<id>"). */
+  /**
+   * Adds a folder as a project of `workspace`, the one open in the page ("personal" or "org:<id>").
+   * Resolves the project's id on this computer (a folder already a project there is that project),
+   * 'cancelled', or why it could not be.
+   */
   addProject: (workspace?: string) =>
-    ipcRenderer.invoke('add-project', workspace) as Promise<string>,
+    ipcRenderer.invoke('add-project', workspace) as Promise<{ project: string } | string>,
   /** Asks, in the app's own prompt, to let chats on this hub use this computer. */
   useComputer: () => ipcRenderer.invoke('use-computer') as Promise<void>,
   /** This computer's id at the hub, when the app's computer service is connected to it. */

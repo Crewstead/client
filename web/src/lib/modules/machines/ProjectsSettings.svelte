@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { addProject, canAddProject } from '#lib/desktop/add-project.ts';
   import SettingsHeading from '#lib/components/SettingsHeading.svelte';
   import EmptyState from '#lib/components/EmptyState.svelte';
   import LoadingRows from '#lib/components/LoadingRows.svelte';
@@ -21,24 +22,16 @@
   const computers = $derived(list.filter((machine) => !machine.hosted));
   let loaded = $state(false);
   let error = $state('');
-  /** Inside the Crewstead app, which can pick a folder on this computer; absent in a browser. */
-  const desktop = (
-    globalThis as { crewsteadDesktop?: { addProject?: (workspace: string) => Promise<string> } }
-  ).crewsteadDesktop;
   const workspace = useWorkspace();
   let adding = $state(false);
   let connecting = $state(false);
-  async function addProject() {
+  async function add() {
     adding = true;
     // To the workspace open now, like + under the projects on the left.
-    const problem = await desktop!.addProject!(workspace.context).catch(
-      () => 'Could not add that folder.',
-    );
+    const result = await addProject(workspace);
     adding = false;
-    if (problem === 'cancelled') return;
-    // The computer tells the hub about the new project a moment later.
-    await changed(problem || undefined);
-    if (!problem) setTimeout(() => void load().then(() => workspace.refresh()), 1_500);
+    if (result === 'cancelled') return;
+    await changed('problem' in result ? result.problem : undefined);
   }
   async function load() {
     try {
@@ -72,10 +65,8 @@
     Folders and computers chats can work in.
     {#snippet action()}<button class="button subtle small" onclick={() => (connecting = true)}
         ><Monitor size={14} aria-hidden="true" />Connect a computer</button
-      >{#if desktop?.addProject}<button
-          class="button subtle small"
-          disabled={adding}
-          onclick={addProject}><Plus size={14} aria-hidden="true" />Add project</button
+      >{#if canAddProject()}<button class="button subtle small" disabled={adding} onclick={add}
+          ><Plus size={14} aria-hidden="true" />Add project</button
         >{/if}{/snippet}
   </SettingsHeading>
   {#if error}<p class="error-banner" role="alert">{error}</p>{/if}
@@ -124,7 +115,7 @@
               />
             {:else}
               <li class="provider-empty">
-                No projects on this computer yet.{#if !desktop?.addProject}
+                No projects on this computer yet.{#if !canAddProject()}
                   Add one in the Crewstead app there, or run <code
                     >crewstead add &lt;folder&gt;</code
                   >
@@ -152,7 +143,7 @@
   {/if}
   {#if loaded && computers.length}
     <p class="settings-footnote">
-      {#if desktop?.addProject}
+      {#if canAddProject()}
         Add project picks a folder on this computer; to add one on another computer, open Crewstead
         there.
       {:else}

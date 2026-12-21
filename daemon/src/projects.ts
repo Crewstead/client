@@ -72,8 +72,7 @@ export function addProject(
   if (!config) throw new Error('Not set up yet. Run: crewstead connect <hub address>');
   const root = projectRoot(path);
   const projects = config.projects ?? [];
-  if (projects.some((project) => project.path === root && project.workspace === workspace))
-    throw new Error(`Already a project here: ${root}`);
+  if (findProject(home, root, workspace)) throw new Error(`Already a project here: ${root}`);
   const project: MachineProject = {
     id: randomBytes(6).toString('hex'),
     name: (name ?? basename(root)).trim().slice(0, 80) || 'Project',
@@ -83,6 +82,14 @@ export function addProject(
   };
   writeConfig(home, { ...config, projects: [...projects, project] });
   return project;
+}
+
+/** The project a folder already is in `workspace` (Personal when none), if any. */
+export function findProject(home: string, path: string, workspace?: string) {
+  const root = projectRoot(path);
+  return listProjects(home).find(
+    (project) => project.path === root && project.workspace === workspace,
+  );
 }
 
 /** Removes by id, name or folder. Files in the folder are not touched. */

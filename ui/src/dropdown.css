@@ -40,7 +40,9 @@
 }
 /* A dropdown's own panel is a popover over everything, placed at its trigger by keep-in-view.ts
    (above it when `up`, lined up with its end when `end`). Panels nested in it stay absolute. */
-.dropdown > .dropdown-panel {
+/* So is a right-click menu, placed at the pointer (ContextMenu.svelte). */
+.dropdown > .dropdown-panel,
+.dropdown-panel.context-menu {
   position: fixed;
   inset: auto;
   top: var(--panel-top, 0);
