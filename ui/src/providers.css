@@ -220,7 +220,8 @@
 .provider-pick .skill-search {
   margin: 0;
 }
-.provider-results {
+/* Over the shared list's own spacing, whichever stylesheet the page loaded last. */
+.skill-results.provider-results {
   max-height: min(440px, calc(100dvh - 260px));
   margin: 8px -10px 0;
   padding: 0 0 4px;

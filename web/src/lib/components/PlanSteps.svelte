@@ -1,8 +1,8 @@
 <script lang="ts">
+  import Modal from '#lib/components/Modal.svelte';
   import { ChevronRight, Circle, CircleCheck, CircleDot, ListChecks } from '@lucide/svelte';
   import { untrack } from 'svelte';
   import type { PlanStep } from '@crewstead/core/protocol';
-  import { closeOutside } from '#lib/close-outside.ts';
   import '@crewstead/ui/dialogs.css';
   import '@crewstead/ui/plan-steps.css';
   let {
@@ -63,9 +63,7 @@
       aria-hidden="true"
     /></button
   >
-  {#if shown}<dialog
-      {@attach closeOutside}
-      {@attach (node) => node.showModal()}
+  {#if shown}<Modal
       class="dialog-content plan-dialog"
       aria-labelledby={`${id}-title`}
       onclose={() => (shown = false)}
@@ -82,7 +80,7 @@
         </div>
       </div>
       <div class="plan-steps">{@render list()}</div>
-    </dialog>{/if}
+    </Modal>{/if}
 {:else}
   <!-- Open or folded only at first: after that it stays as the owner left it, as the chat goes on. -->
   <details

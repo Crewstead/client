@@ -1,6 +1,6 @@
 <script lang="ts">
+  import Modal from '#lib/components/Modal.svelte';
   import { modelLabel } from '#lib/model-label.ts';
-  import { closeOutside } from '#lib/close-outside.ts';
   import { X } from '@lucide/svelte';
   import type { Model, Session } from '@crewstead/core/protocol';
   import { request, scoped } from '#lib/api.ts';
@@ -86,9 +86,9 @@
 {/snippet}
 
 <!-- Opened from the context meter in the prompt box. -->
-<dialog
-  {@attach closeOutside}
-  bind:this={dialog}
+<Modal
+  shown={false}
+  bind:dialog
   onclose={() => (shown = false)}
   class="dialog-content stats-dialog"
   aria-labelledby={`${id}-title`}
@@ -100,7 +100,7 @@
     >
   </header>
   {#if shown}{@render body()}{/if}
-</dialog>
+</Modal>
 
 {#snippet body()}
   {#if session.contextUsed}<ContextBreakdown

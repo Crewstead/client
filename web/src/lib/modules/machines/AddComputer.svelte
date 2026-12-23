@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { closeOutside } from '#lib/close-outside.ts';
+  import Modal from '#lib/components/Modal.svelte';
   import { onMount } from 'svelte';
   import type { MachineView } from '@crewstead/core/protocol';
   import { serverUrl } from '#lib/auth/connection.ts';
@@ -34,13 +34,7 @@
   }
 </script>
 
-<dialog
-  {@attach closeOutside}
-  {@attach (node) => node.showModal()}
-  class="dialog-content wide-dialog"
-  aria-labelledby={`${id}-title`}
-  onclose={finish}
->
+<Modal class="dialog-content wide-dialog" aria-labelledby={`${id}-title`} onclose={finish}>
   <h2 id={`${id}-title`} class="dialog-title">Connect a computer</h2>
   <ol class="connect-steps">
     <li>
@@ -61,4 +55,4 @@
       >{online ? 'Done' : 'Close'}</button
     >
   </div>
-</dialog>
+</Modal>

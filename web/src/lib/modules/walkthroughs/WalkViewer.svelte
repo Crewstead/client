@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Modal from '#lib/components/Modal.svelte';
   import '@crewstead/ui/walkthrough.css';
   import '@crewstead/ui/walkthrough-code.css';
   import '@crewstead/ui/walkthrough-slide.css';
@@ -36,10 +37,10 @@
   let turning = $state(false);
   /** A term's explanation; with no text, the diagram (a phone has no room for it beside the code). */
   let sheet = $state<{ title: string; text?: string }>();
-  let dialog: HTMLDialogElement;
+  let dialog = $state<HTMLDialogElement>();
   let stageEl: HTMLElement;
-  let lines: HTMLElement;
-  let scroller: HTMLElement;
+  let lines = $state<HTMLElement>();
+  let scroller = $state<HTMLElement>();
   let liveBox = $state<HTMLElement>();
   let stage: CodeStage | undefined;
   let waiting: { place: Place; had: Set<string>; timer: ReturnType<typeof setTimeout> } | undefined;
@@ -114,18 +115,23 @@
     window.dispatchEvent(
       new CustomEvent('crewstead:compose', { detail: `«${shown.step.title}»: ` }),
     );
-    dialog.close();
+    dialog?.close();
   }
 
-  onMount(() => {
-    dialog.showModal();
-    stage = new CodeStage(lines, scroller);
-    if (code) stage.show(rowsAt(reader, shown), null);
-    void reader.paint().then(() => {
-      if (isCode(shown.step) && !waiting) stage?.show(rowsAt(reader, shown), null, false, false);
+  // The dialog is shown at the end of the page (Modal.svelte), so its code view is there a moment
+  // after this component: the stage starts once it is.
+  $effect(() => {
+    if (!lines || !scroller) return;
+    const view = { lines, scroller };
+    untrack(() => {
+      stage = new CodeStage(view.lines, view.scroller);
+      if (code) stage.show(rowsAt(reader, shown), null);
+      void reader.paint().then(() => {
+        if (isCode(shown.step) && !waiting) stage?.show(rowsAt(reader, shown), null, false, false);
+      });
     });
-    return () => clearTimeout(waiting?.timer);
   });
+  onMount(() => () => clearTimeout(waiting?.timer));
   // The diagram beside the code keeps the row being written in view.
   $effect(() => {
     void live?.now;
@@ -148,11 +154,12 @@
 {/snippet}
 
 <!-- A walkthrough, over the whole window. Esc or the close button closes it. -->
-<dialog
+<Modal
+  outside={false}
   class="walk-viewer"
   lang={walk.lang}
   aria-label={walk.title}
-  bind:this={dialog}
+  bind:dialog
   onclose={close}
   oncancel={(event) => {
     if (!sheet) return;
@@ -171,7 +178,7 @@
         aria-label="Ask about this step"
         onclick={ask}><MessageCircleQuestion size={16} /></button
       >
-      <button class="icon-button" aria-label="Close" onclick={() => dialog.close()}
+      <button class="icon-button" aria-label="Close" onclick={() => dialog?.close()}
         ><X size={16} /></button
       >
     </div>
@@ -284,4 +291,4 @@
       <button class="button subtle small" onclick={() => (sheet = undefined)}>Got it</button>
     </div>
   {/if}
-</dialog>
+</Modal>

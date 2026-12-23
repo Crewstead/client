@@ -1,6 +1,6 @@
 <script lang="ts">
+  import Modal from '#lib/components/Modal.svelte';
   import { untrack } from 'svelte';
-  import { closeOutside } from '#lib/close-outside.ts';
   import {
     Check,
     Cloud,
@@ -32,7 +32,7 @@
     /** What the dialog is for, for screen readers; by default choosing where a chat works. */
     label?: string;
   } = $props();
-  let dialog: HTMLDialogElement;
+  let dialog = $state<HTMLDialogElement>();
   const workspace = useWorkspace();
   /** Inside the Crewstead app, which can pick a folder on this computer; absent in a browser. */
   const desktop = (globalThis as { crewsteadDesktop?: { addProject?: () => Promise<string> } })
@@ -96,7 +96,7 @@
     problem = '';
     try {
       await choose(id);
-      dialog.close();
+      dialog?.close();
     } catch (cause) {
       problem = cause instanceof Error ? cause.message : 'That did not work.';
     } finally {
@@ -111,7 +111,7 @@
       const step = event.key === 'ArrowDown' ? 1 : -1;
       active = choices[(Math.max(at, step > 0 ? -1 : 0) + step + choices.length) % choices.length];
       queueMicrotask(() =>
-        dialog.querySelector('.place-choice.active')?.scrollIntoView({ block: 'nearest' }),
+        dialog?.querySelector('.place-choice.active')?.scrollIntoView({ block: 'nearest' }),
       );
     } else if (event.key === 'Enter' && at >= 0) {
       event.preventDefault();
@@ -141,14 +141,7 @@
 {/snippet}
 
 <!-- Where a chat works, chosen from a list that stays readable with many projects. -->
-<dialog
-  {@attach closeOutside}
-  class="dialog-content place-dialog"
-  aria-label={label}
-  bind:this={dialog}
-  {@attach (node) => node.showModal()}
-  onclose={close}
->
+<Modal class="dialog-content place-dialog" aria-label={label} bind:dialog onclose={close}>
   <div class="search-field">
     <Search size={16} aria-hidden="true" />
     <!-- svelte-ignore a11y_autofocus -->
@@ -205,4 +198,4 @@
       To add a project, open Crewstead on that computer: Add project is there.
     </p>
   {/if}
-</dialog>
+</Modal>

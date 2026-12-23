@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { closeOutside } from '#lib/close-outside.ts';
+  import Modal from '#lib/components/Modal.svelte';
   import { useWorkspace } from '#lib/workspace.svelte.ts';
   import { request } from '#lib/api.ts';
   let { enabled }: { enabled: boolean } = $props();
@@ -28,9 +28,9 @@
 
 {#if enabled}
   <button class="button subtle small" onclick={() => dialog?.showModal()}>Turn off</button>
-  <dialog
-    {@attach closeOutside}
-    bind:this={dialog}
+  <Modal
+    shown={false}
+    bind:dialog
     class="dialog-content"
     aria-labelledby={`${id}-title`}
     aria-describedby={`${id}-description`}
@@ -47,7 +47,7 @@
         onclick={toggle}>{busy ? 'Turning off…' : 'Turn off'}</button
       >
     </div>
-  </dialog>
+  </Modal>
 {:else}
   <button class="button subtle small" disabled={busy} onclick={toggle}
     >{busy ? 'Turning on…' : 'Turn on'}</button

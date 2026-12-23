@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { closeOutside } from '#lib/close-outside.ts';
+  import Modal from '#lib/components/Modal.svelte';
   import { resolve } from '$app/paths';
   import { LoaderCircle, Plus } from '@lucide/svelte';
   import { useWorkspace } from '#lib/workspace.svelte.ts';
@@ -59,12 +59,10 @@
 
 {#if explaining}
   <!-- In a browser: projects are folders on a computer, so they are added there. -->
-  <dialog
-    {@attach closeOutside}
+  <Modal
     class="dialog-content add-project-dialog"
     aria-labelledby="add-project-title"
-    bind:this={dialog}
-    {@attach (node) => node.showModal()}
+    bind:dialog
     onclose={() => (explaining = false)}
   >
     <h2 class="dialog-title" id="add-project-title">Add a project</h2>
@@ -95,5 +93,5 @@
       >
       <button class="button" onclick={() => dialog?.close()}>OK</button>
     </div>
-  </dialog>
+  </Modal>
 {/if}

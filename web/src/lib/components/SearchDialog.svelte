@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { closeOutside } from '#lib/close-outside.ts';
+  import Modal from '#lib/components/Modal.svelte';
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
   import { page } from '$app/state';
@@ -124,13 +124,7 @@
         >{part.text}</mark
       >{:else}{part.text}{/if}{/each}{/snippet}
 
-<dialog
-  {@attach closeOutside}
-  class="dialog-content search-dialog"
-  aria-label="Search chats"
-  {@attach (node) => node.showModal()}
-  onclose={close}
->
+<Modal class="dialog-content search-dialog" aria-label="Search chats" onclose={close}>
   <div class="search-field">
     <Search size={16} aria-hidden="true" />
     <!-- svelte-ignore a11y_autofocus -->
@@ -200,4 +194,4 @@
       {/each}
     {/if}
   </div>
-</dialog>
+</Modal>

@@ -34,3 +34,16 @@ export const closeOutside: Attachment<HTMLDialogElement> = (dialog) => {
     dialog.removeEventListener('click', click);
   };
 };
+
+/** Open modal dialogs that `node` is not inside: opened over it, e.g. from a menu it belongs to. */
+const over = (node: Node) =>
+  [...document.querySelectorAll('dialog')].filter(
+    (dialog) => dialog.matches(':modal') && !dialog.contains(node),
+  );
+
+/**
+ * A menu or popup (`node`) stays open while a modal dialog is open over it. Dialogs are shown at the
+ * end of the page (Modal.svelte), so one opened from inside the menu is outside it in the page: a press
+ * or Escape there belongs to the dialog, not to the menu under it.
+ */
+export const underModal = (node: Node | undefined) => !!node && over(node).length > 0;

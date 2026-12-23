@@ -1,9 +1,9 @@
 <script lang="ts">
+  import Modal from '#lib/components/Modal.svelte';
   import { Check, Code, Copy, Eye, Maximize2, Play, X } from '@lucide/svelte';
   import { copyText } from '#lib/clipboard.ts';
   import { useTerminals } from '#lib/terminals/terminals.svelte.ts';
   import { highlight, type CodeLine } from './highlight.ts';
-  import { closeOutside } from '#lib/close-outside.ts';
   import LiveHtml from './LiveHtml.svelte';
   import MermaidDiagram from './MermaidDiagram.svelte';
   let {
@@ -94,9 +94,7 @@
       ></pre>
   {:else}<pre><code>{text}</code></pre>{/if}
 </figure>
-{#if expanded}<dialog
-    {@attach closeOutside}
-    {@attach (node) => node.showModal()}
+{#if expanded}<Modal
     class="md-page-dialog"
     aria-label="Page from the reply"
     onclose={() => (expanded = false)}
@@ -108,4 +106,4 @@
       >
     </header>
     <div class="md-page-body"><LiveHtml html={text} fill /></div>
-  </dialog>{/if}
+  </Modal>{/if}

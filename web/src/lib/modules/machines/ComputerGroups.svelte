@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { closeOutside } from '#lib/close-outside.ts';
+  import Modal from '#lib/components/Modal.svelte';
   import { onMount } from 'svelte';
   import type { MachineView } from '@crewstead/core/protocol';
   import type { SlotProps } from '../types.ts';
@@ -140,12 +140,7 @@
     }}
   />{/if}
 
-<dialog
-  {@attach closeOutside}
-  bind:this={dialog}
-  class="dialog-content"
-  aria-labelledby={`${id}-remove`}
->
+<Modal shown={false} bind:dialog class="dialog-content" aria-labelledby={`${id}-remove`}>
   <h2 id={`${id}-remove`} class="dialog-title">
     Disconnect {removing?.program.name} on {removing?.machine.name}?
   </h2>
@@ -158,4 +153,4 @@
     <button class="button subtle" onclick={() => dialog?.close()}>Cancel</button>
     <button class="button danger" onclick={remove}>Disconnect</button>
   </div>
-</dialog>
+</Modal>

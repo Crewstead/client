@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { closeOutside } from '#lib/close-outside.ts';
+  import Modal from '#lib/components/Modal.svelte';
   import { onMount } from 'svelte';
   import { Cloud, Monitor } from '@lucide/svelte';
   import type { MachineView } from '@crewstead/core/protocol';
@@ -134,9 +134,9 @@
   });
 </script>
 
-<dialog
-  {@attach closeOutside}
-  bind:this={dialog}
+<Modal
+  shown={false}
+  bind:dialog
   class="dialog-content wide-dialog"
   aria-labelledby={`${id}-title`}
   onclose={finish}
@@ -280,4 +280,4 @@
       {/if}
     {/if}
   </div>
-</dialog>
+</Modal>
