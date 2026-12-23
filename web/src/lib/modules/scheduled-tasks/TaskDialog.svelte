@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { closeOutside } from '#lib/close-outside.ts';
+  import Modal from '#lib/components/Modal.svelte';
   import OptionPicker from '#lib/components/OptionPicker.svelte';
   import TimePicker from '#lib/components/TimePicker.svelte';
   import DatePicker from '#lib/components/DatePicker.svelte';
@@ -104,11 +104,9 @@
   }
 </script>
 
-<dialog
-  {@attach closeOutside}
+<Modal
   class="dialog-content task-dialog"
   aria-labelledby={`${id}-title`}
-  {@attach (node) => node.showModal()}
   onclose={() => close(saved)}
 >
   <form onsubmit={submit}>
@@ -211,4 +209,4 @@
       >
     </div>
   </form>
-</dialog>
+</Modal>

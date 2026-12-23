@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Modal from '#lib/components/Modal.svelte';
   import {
     Archive,
     ChevronDown,
@@ -31,23 +32,23 @@
     fold?: { count: number; open: boolean; toggle: () => void } | undefined;
     close: () => void;
   } = $props();
-  let dialog: HTMLDialogElement;
+  let dialog = $state<HTMLDialogElement>();
   /** Does what was chosen once the sheet is closed. */
   const choose = (action: () => void) => () => {
-    dialog.close();
+    dialog?.close();
     action();
   };
 </script>
 
 <!-- A chat's actions on touch screens: a sheet from the bottom of the screen, the list unmoved. -->
-<dialog
+<Modal
+  outside={false}
   class="action-sheet"
   aria-label={`Actions for ${title}`}
-  bind:this={dialog}
-  {@attach (node) => node.showModal()}
+  bind:dialog
   onclose={close}
   onclick={(event) => {
-    if (event.target === event.currentTarget) dialog.close();
+    if (event.target === event.currentTarget) dialog?.close();
   }}
 >
   <p class="action-sheet-title">{title}</p>
@@ -68,5 +69,5 @@
           />Into “{section.name}”{/if}</button
       >{/each}
   </div>
-  <button class="action-sheet-cancel" onclick={() => dialog.close()}>Cancel</button>
-</dialog>
+  <button class="action-sheet-cancel" onclick={() => dialog?.close()}>Cancel</button>
+</Modal>

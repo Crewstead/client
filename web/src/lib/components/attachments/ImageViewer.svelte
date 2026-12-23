@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Modal from '#lib/components/Modal.svelte';
   import '@crewstead/ui/attachments.css';
   import { Download, X, ZoomIn, ZoomOut } from '@lucide/svelte';
   import type { Attachment } from '@crewstead/core/protocol';
@@ -31,10 +32,10 @@
 </script>
 
 <!-- A picture at full size. Esc, the close button or a click outside it closes the viewer. -->
-<dialog
+<Modal
+  outside={false}
   class="image-viewer"
   aria-label={image.name}
-  {@attach (node) => node.showModal()}
   onclose={close}
   onclick={(event) => {
     if (event.target === event.currentTarget) event.currentTarget.close();
@@ -87,4 +88,4 @@
       />
     </div>
   {/await}
-</dialog>
+</Modal>

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { closeOutside } from '#lib/close-outside.ts';
+  import Modal from '#lib/components/Modal.svelte';
   import { ChevronRight, Copy, Search } from '@lucide/svelte';
   import type { CreateMcpServer, McpServer } from '@crewstead/core/protocol';
   import { apiUrl } from '#lib/auth/connection.ts';
@@ -98,10 +98,8 @@
   }
 </script>
 
-<dialog
-  {@attach closeOutside}
-  {@attach (node) => node.showModal()}
-  bind:this={dialog}
+<Modal
+  bind:dialog
   class="dialog-content wide-dialog"
   aria-labelledby={`${id}-title`}
   onclose={() => close()}
@@ -225,4 +223,4 @@
       </div>
     </form>
   {/if}
-</dialog>
+</Modal>

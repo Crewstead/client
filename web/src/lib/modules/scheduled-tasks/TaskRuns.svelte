@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { closeOutside } from '#lib/close-outside.ts';
+  import Modal from '#lib/components/Modal.svelte';
   import { ChevronRight } from '@lucide/svelte';
   import Markdown from '#lib/markdown/Markdown.svelte';
   import ToolItem from '#lib/components/ToolItem.svelte';
@@ -46,12 +46,10 @@
       .split('\n')[0] ?? '';
 </script>
 
-<dialog
-  {@attach closeOutside}
+<Modal
   class="dialog-content task-runs-dialog"
   aria-labelledby={`${id}-title`}
   aria-describedby={`${id}-description`}
-  {@attach (node) => node.showModal()}
   onclose={close}
 >
   <h2 id={`${id}-title`} class="dialog-title">Runs of “{task.title}”</h2>
@@ -99,4 +97,4 @@
       onclick={(event) => event.currentTarget.closest('dialog')?.close()}>Close</button
     >
   </div>
-</dialog>
+</Modal>

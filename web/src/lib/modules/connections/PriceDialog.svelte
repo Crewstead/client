@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { closeOutside } from '#lib/close-outside.ts';
+  import Modal from '#lib/components/Modal.svelte';
   import type { ModelEntryView } from '@crewstead/core/protocol';
   import { discounted, fullPrices } from './format.ts';
   import '@crewstead/ui/dialogs.css';
@@ -84,9 +84,9 @@
   }
 </script>
 
-<dialog
-  {@attach closeOutside}
-  bind:this={dialog}
+<Modal
+  shown={false}
+  bind:dialog
   class="dialog-content"
   aria-labelledby={`${id}-title`}
   aria-describedby={`${id}-note`}
@@ -154,4 +154,4 @@
       >
     </div>
   </form>
-</dialog>
+</Modal>

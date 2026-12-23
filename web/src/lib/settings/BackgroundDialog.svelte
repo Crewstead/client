@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { closeOutside } from '#lib/close-outside.ts';
+  import Modal from '#lib/components/Modal.svelte';
   import { chatBackgrounds, type Background } from '#lib/chat-backgrounds.svelte.ts';
   import BackdropSliders from './BackdropSliders.svelte';
   import '@crewstead/ui/dialogs.css';
@@ -28,13 +28,7 @@
   const shown = $derived({ ...background, dim, blur });
 </script>
 
-<dialog
-  {@attach closeOutside}
-  {@attach (node) => node.showModal()}
-  class="dialog-content backdrop-dialog"
-  aria-labelledby={`${id}-title`}
-  onclose={close}
->
+<Modal class="dialog-content backdrop-dialog" aria-labelledby={`${id}-title`} onclose={close}>
   <h2 id={`${id}-title`} class="dialog-title">Background for {name}</h2>
   <div class="backdrop-preview" style={chatBackgrounds.styleOf(shown)} aria-label="Preview">
     <p class="preview-user">Is the build green?</p>
@@ -46,4 +40,4 @@
     <button class="button subtle" onclick={close}>Cancel</button>
     <button class="button primary" onclick={() => save(shown)}>Save</button>
   </div>
-</dialog>
+</Modal>

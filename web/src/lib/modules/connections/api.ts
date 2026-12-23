@@ -16,6 +16,14 @@ const send = (method: 'POST' | 'PATCH' | 'DELETE', body?: unknown): RequestInit 
   ...(body === undefined ? {} : { body: JSON.stringify(body) }),
 });
 
+interface SignInOptions {
+  context: ContextId;
+  provider: string;
+  connectionId?: string;
+  label?: string;
+  dailyLimitUsd?: number;
+}
+
 /** Provider connections. API keys are sent once and never returned. */
 export const connections = {
   providers: () => request<ProviderInfo[]>('/providers'),
@@ -34,13 +42,16 @@ export const connections = {
    * Starts signing in at the provider and leaves this page for its consent screen. The hub returns
    * the browser to the provider's page here (or to this page with `signin_error`).
    */
-  async signIn(options: {
-    context: ContextId;
-    provider: string;
-    connectionId?: string;
-    label?: string;
-    dailyLimitUsd?: number;
-  }) {
+  async signIn(options: SignInOptions) {
+    const { authorizeUrl, loopback } = await connections.signInLink(options);
+    if (loopback) window.open(authorizeUrl, '_blank');
+    else location.assign(authorizeUrl);
+  },
+  /**
+   * Starts a sign-in and gives its consent page's address, to open in another browser. Its return
+   * still needs this hub's sign-in there; in the Crewstead app it comes back to the app itself.
+   */
+  async signInLink(options: SignInOptions) {
     // In the Crewstead app the consent screen opens in the computer's browser and comes back to the
     // app's return page on 127.0.0.1 (desktop/src/oauth-return.ts), which Sign in with ChatGPT needs.
     const port = await desktopReturn()?.().catch(() => undefined);
@@ -54,8 +65,7 @@ export const connections = {
         ...(loopback ? { loopback } : {}),
       }),
     );
-    if (loopback) window.open(authorizeUrl, '_blank');
-    else location.assign(authorizeUrl);
+    return { authorizeUrl, loopback };
   },
   remove: (id: string) => request(`/connections/${id}`, send('DELETE')),
   /** Turns an image model on or off; image_generate offers the ones that are on. */

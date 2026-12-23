@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { underModal } from '#lib/close-outside.ts';
   import { tick } from 'svelte';
   import { ArrowDown, MessageCircleQuestion } from '@lucide/svelte';
   import type { Question } from '@crewstead/core/protocol';
@@ -110,10 +111,11 @@
 
 <svelte:window
   onpointerdown={(event) => {
+    if (underModal(box)) return;
     if (open && event.target instanceof Node && !box?.contains(event.target)) void toggle(false);
   }}
   onkeydown={(event) => {
-    if (open && event.key === 'Escape') void toggle(false);
+    if (open && event.key === 'Escape' && !underModal(box)) void toggle(false);
   }}
 />
 <!-- Stays at the top of the chat while the model's questions wait at its end. -->

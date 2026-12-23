@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import { keepInView } from '#lib/keep-in-view.ts';
+  import { underModal } from '#lib/close-outside.ts';
   import '@crewstead/ui/dropdown.css';
   let {
     label,
@@ -57,11 +58,12 @@
 
 <svelte:window
   onpointerdown={(event) => {
+    if (underModal(details)) return;
     if (open && event.target instanceof Node && !details?.contains(event.target)) close();
   }}
   onkeydown={(event) => {
     // A dialog opened from inside closes first (its own Escape).
-    if (open && event.key === 'Escape' && !details?.querySelector('dialog[open]')) close(true);
+    if (open && event.key === 'Escape' && !underModal(details)) close(true);
   }}
 />
 <!-- The one dropdown: a trigger and the panel it opens; every menu and picker is built on it. -->

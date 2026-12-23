@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { closeOutside } from '#lib/close-outside.ts';
+  import Modal from '#lib/components/Modal.svelte';
   import { resolve } from '$app/paths';
   import { ArchiveRestore, Trash2 } from '@lucide/svelte';
   import SettingsHeading from '#lib/components/SettingsHeading.svelte';
@@ -99,12 +99,7 @@
   {/if}
 </section>
 
-<dialog
-  {@attach closeOutside}
-  bind:this={dialog}
-  class="dialog-content"
-  aria-labelledby={`${id}-delete`}
->
+<Modal shown={false} bind:dialog class="dialog-content" aria-labelledby={`${id}-delete`}>
   <h2 id={`${id}-delete`} class="dialog-title">
     {target === 'all'
       ? `Delete ${archived.length} archived chat${archived.length === 1 ? '' : 's'}?`
@@ -117,4 +112,4 @@
     <button class="button subtle" onclick={() => dialog?.close()}>Cancel</button>
     <button class="button danger" onclick={remove}>Delete</button>
   </div>
-</dialog>
+</Modal>

@@ -70,3 +70,18 @@
     gap: var(--space-2);
   }
 }
+
+/* A label that changes without moving the buttons beside it: both take the same cell. */
+.same-width {
+  display: inline-grid;
+}
+.same-width > span {
+  grid-area: 1 / 1;
+}
+.same-width > span:last-child,
+.same-width.copied > span:first-child {
+  visibility: hidden;
+}
+.same-width.copied > span:last-child {
+  visibility: visible;
+}

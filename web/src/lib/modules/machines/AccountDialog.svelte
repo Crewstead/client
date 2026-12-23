@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { closeOutside } from '#lib/close-outside.ts';
+  import Modal from '#lib/components/Modal.svelte';
   import type { ClaudeAccount, MachineView } from '@crewstead/core/protocol';
   import type { Program } from './programs.ts';
   import '@crewstead/ui/dialogs.css';
@@ -41,11 +41,9 @@
   }
 </script>
 
-<dialog
-  {@attach closeOutside}
+<Modal
   class="dialog-content claude-account-dialog"
   aria-labelledby={`${id}-title`}
-  {@attach (node) => node.showModal()}
   onclose={() => close(saved)}
 >
   <form onsubmit={submit}>
@@ -80,4 +78,4 @@
       >
     </div>
   </form>
-</dialog>
+</Modal>

@@ -1,9 +1,9 @@
 <script lang="ts">
-  import { closeOutside } from '#lib/close-outside.ts';
-  import { onMount } from 'svelte';
+  import Modal from '#lib/components/Modal.svelte';
   import type { ConnectionView, ContextId, ProviderInfo } from '@crewstead/core/protocol';
   import type { ConnectOption } from '#lib/modules/types.ts';
   import ProviderPicker from './ProviderPicker.svelte';
+  import { copyText } from '#lib/clipboard.ts';
   import { connections } from './api.ts';
   import ChooseModels, { type Choice } from './ChooseModels.svelte';
   import { isPriced } from './format.ts';
@@ -53,16 +53,29 @@
     }
   });
   const fallbackName = $derived((selected?.address && host) || (selected?.label ?? provider));
+  const signInOptions = () => ({
+    context,
+    provider,
+    ...(label.trim() ? { label: label.trim() } : {}),
+    ...(plan ? {} : { dailyLimitUsd: Number(limit) }),
+  });
+  /** The consent page's address, for another browser; it is copied and this dialog stays. */
+  let copied = $state(false);
+  async function copyLink() {
+    error = '';
+    try {
+      await copyText((await connections.signInLink(signInOptions())).authorizeUrl);
+      copied = true;
+      setTimeout(() => (copied = false), 1500);
+    } catch (cause) {
+      error = cause instanceof Error ? cause.message : 'Could not copy the link';
+    }
+  }
   async function signIn() {
     busy = true;
     error = '';
     try {
-      await connections.signIn({
-        context,
-        provider,
-        ...(label.trim() ? { label: label.trim() } : {}),
-        ...(plan ? {} : { dailyLimitUsd: Number(limit) }),
-      });
+      await connections.signIn(signInOptions());
       // In the app the consent screen is in the computer's browser, and this dialog stays.
       busy = false;
     } catch (cause) {
@@ -118,12 +131,10 @@
       busy = false;
     }
   }
-  onMount(() => dialog?.showModal());
 </script>
 
-<dialog
-  {@attach closeOutside}
-  bind:this={dialog}
+<Modal
+  bind:dialog
   class="dialog-content wide-dialog"
   aria-labelledby={`${id}-title`}
   onclose={() => (view ? void done() : close())}
@@ -263,6 +274,10 @@
             onclick={() => dialog?.close()}
             disabled={busy}>Cancel</button
           >
+          <button type="button" class="button subtle" onclick={copyLink} disabled={busy}
+            ><span class="same-width" class:copied><span>Copy link</span><span>Copied</span></span
+            ></button
+          >
           <button type="submit" class="button primary" disabled={busy}
             >{busy ? 'Opening…' : 'Sign in'}</button
           >
@@ -290,4 +305,4 @@
       </div>
     </form>
   {/if}
-</dialog>
+</Modal>

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { closeOutside } from '#lib/close-outside.ts';
+  import Modal from '#lib/components/Modal.svelte';
   import { Search } from '@lucide/svelte';
   import type { Model } from '@crewstead/core/protocol';
   import { effortsFor, type EffortChoice } from '#lib/effort.svelte.ts';
@@ -26,7 +26,7 @@
     chooseEffort: (choice: EffortChoice) => void;
     close: () => void;
   } = $props();
-  let dialog: HTMLDialogElement;
+  let dialog = $state<HTMLDialogElement>();
   let query = $state('');
   let active = $state(0);
   const words = $derived(query.trim().toLowerCase().split(/\s+/).filter(Boolean));
@@ -54,7 +54,7 @@
   });
   function pick(id: string) {
     choose(id);
-    dialog.close();
+    dialog?.close();
   }
   function keys(event: KeyboardEvent) {
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
@@ -62,7 +62,7 @@
       if (!shown.length) return;
       active = (active + (event.key === 'ArrowDown' ? 1 : -1) + shown.length) % shown.length;
       queueMicrotask(() =>
-        dialog.querySelector('.place-choice.active')?.scrollIntoView({ block: 'nearest' }),
+        dialog?.querySelector('.place-choice.active')?.scrollIntoView({ block: 'nearest' }),
       );
     } else if (event.key === 'Enter' && shown[active]) {
       event.preventDefault();
@@ -72,14 +72,7 @@
 </script>
 
 <!-- Which model answers, chosen from a list grouped by where each comes from. -->
-<dialog
-  {@attach closeOutside}
-  class="dialog-content place-dialog"
-  aria-label="Choose a model"
-  bind:this={dialog}
-  {@attach (node) => node.showModal()}
-  onclose={close}
->
+<Modal class="dialog-content place-dialog" aria-label="Choose a model" bind:dialog onclose={close}>
   <div class="search-field">
     <Search size={16} aria-hidden="true" />
     <!-- svelte-ignore a11y_autofocus -->
@@ -130,4 +123,4 @@
       {/each}
     </div>
   {/if}
-</dialog>
+</Modal>

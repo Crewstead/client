@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { closeOutside } from '#lib/close-outside.ts';
+  import Modal from '#lib/components/Modal.svelte';
   import { goto } from '$app/navigation';
   import type { ConnectionView } from '@crewstead/core/protocol';
   import { useWorkspace } from '#lib/workspace.svelte.ts';
@@ -144,12 +144,7 @@
   {#if error}<p class="error-banner" role="alert">{error}</p>{/if}
 </section>
 
-<dialog
-  {@attach closeOutside}
-  bind:this={dialog}
-  class="dialog-content"
-  aria-labelledby={`${id}-remove`}
->
+<Modal shown={false} bind:dialog class="dialog-content" aria-labelledby={`${id}-remove`}>
   <h2 id={`${id}-remove`} class="dialog-title">Disconnect {connection.label}?</h2>
   <p class="dialog-description">
     The saved API key is deleted and its models stop working at once. Past chats stay readable.
@@ -158,4 +153,4 @@
     <button class="button subtle" onclick={() => dialog?.close()}>Cancel</button>
     <button class="button danger" disabled={!!busy} onclick={remove}>Disconnect</button>
   </div>
-</dialog>
+</Modal>

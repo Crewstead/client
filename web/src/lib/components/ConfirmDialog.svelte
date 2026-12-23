@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { closeOutside } from '#lib/close-outside.ts';
+  import Modal from '#lib/components/Modal.svelte';
   import '@crewstead/ui/dialogs.css';
   let {
     title,
@@ -21,13 +21,7 @@
 </script>
 
 <!-- Asks before a change that cannot be taken back. -->
-<dialog
-  {@attach closeOutside}
-  {@attach (node) => node.showModal()}
-  class="dialog-content"
-  aria-labelledby={`${id}-title`}
-  onclose={close}
->
+<Modal class="dialog-content" aria-labelledby={`${id}-title`} onclose={close}>
   <h2 id={`${id}-title`} class="dialog-title">{title}</h2>
   {#if description}<p class="dialog-description">{description}</p>{/if}
   <div class="dialog-actions">
@@ -40,4 +34,4 @@
       }}>{action}</button
     >
   </div>
-</dialog>
+</Modal>

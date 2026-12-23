@@ -1,6 +1,6 @@
 <script lang="ts">
-  import { closeOutside } from '#lib/close-outside.ts';
-  import { onMount, onDestroy } from 'svelte';
+  import Modal from '#lib/components/Modal.svelte';
+  import { onDestroy } from 'svelte';
   import { X } from '@lucide/svelte';
   import { useAuthentication } from './auth.svelte.ts';
   import CredentialsForm from './CredentialsForm.svelte';
@@ -9,18 +9,17 @@
   const auth = useAuthentication();
   const connection = auth.connecting!;
   const id = $props.id();
-  let dialog: HTMLDialogElement;
   let busy = $state(false);
   function close() {
     if (!busy) auth.connecting = null;
   }
-  onMount(() => {
-    dialog.showModal();
+  /** Once open: the field to fill first, the password for a saved account. */
+  const focusField = (node: HTMLDialogElement) => {
     const field = connection.account.login
       ? 'input[type="password"]'
       : 'input[autocomplete="username"]';
-    dialog.querySelector<HTMLInputElement>(field)?.focus();
-  });
+    node.querySelector<HTMLInputElement>(field)?.focus();
+  };
   onDestroy(() => {
     const trigger = document.querySelector<HTMLButtonElement>('.account-trigger');
     const target = trigger?.getClientRects().length
@@ -30,9 +29,8 @@
   });
 </script>
 
-<dialog
-  {@attach closeOutside}
-  bind:this={dialog}
+<Modal
+  {@attach focusField}
   class="dialog-content account-dialog"
   aria-labelledby={`${id}-title`}
   oncancel={(event) => {
@@ -53,4 +51,4 @@
     onbusy={(value) => (busy = value)}
     oncomplete={() => (auth.connecting = null)}
   />
-</dialog>
+</Modal>

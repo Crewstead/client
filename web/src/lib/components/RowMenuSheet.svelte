@@ -1,9 +1,10 @@
 <script lang="ts">
+  import Modal from '#lib/components/Modal.svelte';
   import { Check } from '@lucide/svelte';
   import type { MenuItem } from './RowMenu.svelte';
   import '@crewstead/ui/action-sheet.css';
   let { title, items, close }: { title: string; items: MenuItem[]; close: () => void } = $props();
-  let dialog: HTMLDialogElement;
+  let dialog = $state<HTMLDialogElement>();
   /** The label of the destructive item asking again. */
   let confirming = $state<string>();
   function choose(item: MenuItem) {
@@ -11,20 +12,20 @@
       confirming = item.label;
       return;
     }
-    dialog.close();
+    dialog?.close();
     void item.run();
   }
 </script>
 
 <!-- A row's settings on touch screens: the same items as the "…" menu, in a sheet from below. -->
-<dialog
+<Modal
+  outside={false}
   class="action-sheet"
   aria-label={title}
-  bind:this={dialog}
-  {@attach (node) => node.showModal()}
+  bind:dialog
   onclose={close}
   onclick={(event) => {
-    if (event.target === event.currentTarget) dialog.close();
+    if (event.target === event.currentTarget) dialog?.close();
   }}
 >
   <p class="action-sheet-title">{title}</p>
@@ -45,5 +46,5 @@
       </button>
     {/each}
   </div>
-  <button class="action-sheet-cancel" onclick={() => dialog.close()}>Cancel</button>
-</dialog>
+  <button class="action-sheet-cancel" onclick={() => dialog?.close()}>Cancel</button>
+</Modal>

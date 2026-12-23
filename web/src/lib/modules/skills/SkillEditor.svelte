@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { closeOutside } from '#lib/close-outside.ts';
+  import Modal from '#lib/components/Modal.svelte';
   import { FileUp } from '@lucide/svelte';
   import { parseSkillFile, type Skill, type SkillScope } from '@crewstead/core/protocol';
   import { skills, type SkillFields } from './api.ts';
@@ -59,11 +59,9 @@
   }
 </script>
 
-<dialog
-  {@attach closeOutside}
+<Modal
   class="dialog-content skill-editor"
   aria-labelledby={`${id}-title`}
-  {@attach (node) => node.showModal()}
   onclose={() => close(saved)}
 >
   <form onsubmit={submit}>
@@ -149,4 +147,4 @@
       >
     </div>
   </form>
-</dialog>
+</Modal>
