@@ -11,13 +11,16 @@ export type Block =
   | { type: 'table'; align: Align[]; head: Inline[][]; rows: Inline[][][] }
   | { type: 'rule' }
   /** A LaTeX formula on its own lines: `$$ … $$`, `\[ … \]` or a ```math fence. */
-  | { type: 'math'; tex: string; closed: boolean };
+  | { type: 'math'; tex: string; closed: boolean }
+  /** `[kind:ref]` on a line of its own: a module's element, e.g. `[walkthrough:2]`; `text` is the line. */
+  | { type: 'embed'; kind: string; ref: string; text: string };
 
 const fence = /^ {0,3}(`{3,}|~{3,})\s*([\w+#.-]*)/;
 const heading = /^ {0,3}(#{1,6})\s+(.*?)\s*#*\s*$/;
 const rule = /^ {0,3}([-*_])(\s*\1){2,}\s*$/;
 const bullet = /^(\s*)([-*+]|\d{1,9}[.)])\s+(.*)$/;
 const mathOpen = /^ {0,3}(\$\$|\\\[)(.*)$/;
+const embed = /^\s*\[([a-z][a-z-]*):(\d{1,6})\]\s*$/;
 const divider = /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/;
 
 const cells = (line: string) =>
@@ -79,6 +82,12 @@ export function parseBlocks(source: string): Block[] {
       const closed = rest.includes(end);
       body.push(closed ? rest.slice(0, rest.indexOf(end)) : rest);
       blocks.push({ type: 'math', tex: body.join('\n'), closed });
+      continue;
+    }
+    const element = embed.exec(line);
+    if (element) {
+      blocks.push({ type: 'embed', kind: element[1]!, ref: element[2]!, text: line.trim() });
+      i++;
       continue;
     }
     const title = heading.exec(line);

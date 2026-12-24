@@ -35,6 +35,7 @@
   import { usageOf } from '#lib/components/plan-usage.ts';
   import { chatBackgrounds } from '#lib/chat-backgrounds.svelte.ts';
   import { rememberChat } from '#lib/chat-back.svelte.ts';
+  import { shownPart } from '#lib/chat-piece.svelte.ts';
   /** The message being edited in the timeline (Up in an empty message box opens the last one). */
   let editing = $state<string>();
   const workspace = useWorkspace();
@@ -274,7 +275,13 @@
       {#if session.pins?.length}<PinnedBar
           pins={session.pins}
           viewport={timeline?.scroller()}
-          below={(id) => timeline?.below(id) ?? false}
+          below={(id) =>
+            conversation.piece.items
+              ? conversation.piece.below(
+                  id,
+                  (session.pins ?? []).map((pin) => pin.id),
+                )
+              : (timeline?.below(id) ?? false)}
           jump={(id) => timeline?.goTo(id)}
           unpin={(id) => actions.pin(id, false)}
         />{/if}
@@ -282,10 +289,7 @@
       <!-- Each chat starts drawn from its latest messages. -->
       {#key session.id}<Timeline
           bind:this={timeline}
-          items={session.items}
-          earlier={conversation.earlier}
-          loadEarlier={(count) => conversation.loadEarlier(count)}
-          {...session.branches ? { branches: session.branches } : {}}
+          {...shownPart(conversation, session)}
           {actions}
           {decide}
           bind:editing

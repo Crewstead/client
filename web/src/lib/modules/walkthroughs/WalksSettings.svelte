@@ -64,7 +64,7 @@
     </div>
   {:else if list}
     <EmptyState text="No walkthroughs yet. Ask a chat to explain something step by step." />
-  {:else}
+  {:else if !error}
     <div class="settings-card"><LoadingRows label="Loading walkthroughs" /></div>
   {/if}
 </section>

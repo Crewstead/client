@@ -109,6 +109,11 @@ export interface ClientModule {
   projectActions?: ProjectAction[];
   /** How a chat shows calls of this module's own tools, by tool name, instead of the plain tool row. */
   toolViews?: Record<string, Lazy<{ item: TimelineItem; chat?: string }>>;
+  /**
+   * What a reply can place on a line of its own as `[kind:ref]`, by kind: e.g. `[walkthrough:2]`
+   * shows the chat's second walkthrough card there. `chat` is the chat shown.
+   */
+  embeds?: Record<string, Lazy<{ ref: string; chat: string }>>;
   /** Names offered after "@" in the prompt box. */
   mentions?: () => Promise<Mention[]>;
   /**

@@ -47,6 +47,12 @@ export class DrawnWindow {
     this.size = end - at + ABOVE;
   }
 
+  /** Keeps what is drawn as it is while entries are added after the last one. */
+  hold() {
+    const last = this.entries().at(-1);
+    if (last) this.until = entryId(last);
+  }
+
   /** Back to the chat's latest entries. */
   latest() {
     this.until = undefined;

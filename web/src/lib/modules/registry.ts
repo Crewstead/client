@@ -46,6 +46,10 @@ export function activeModules(modules: ModuleInfo[] | undefined): ClientModule[]
 export const toolViewFor = (modules: ClientModule[], tool: string | undefined) =>
   tool ? modules.find((module) => module.toolViews?.[tool])?.toolViews?.[tool] : undefined;
 
+/** The view a running module gives `[kind:ref]` in a chat's text, if any. */
+export const embedFor = (modules: ClientModule[], kind: string) =>
+  modules.find((module) => module.embeds?.[kind])?.embeds?.[kind];
+
 export const connectOptionsFor = (modules: ClientModule[]): ConnectOption[] =>
   modules.flatMap((module) => module.connectOptions ?? []);
 
