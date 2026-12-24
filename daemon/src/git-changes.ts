@@ -119,6 +119,9 @@ export async function readStatus(root: string): Promise<GitStatus | null> {
   return remotes.trim() ? { ...status, remote: true } : status;
 }
 
+/** Lines of context that take in a whole file. */
+const WHOLE_FILE = 1_000_000;
+
 export async function gitChanges(home: string, action: GitChangesAction): Promise<Answer> {
   const project = openProject(home, action.projectId).path;
   if (action.kind === 'git_repos') return { repos: await findRepos(project) };
@@ -129,10 +132,19 @@ export async function gitChanges(home: string, action: GitChangesAction): Promis
   // The file must be inside the project, through links too; Git then reads it by its own path.
   await projectPath(root, action.path);
   const plain = ['--no-color', '--no-ext-diff', '--no-textconv'];
-  const args = action.untracked
-    ? ['diff', ...plain, '--no-index', '--', '/dev/null', action.path]
-    : ['diff', ...plain, ...(action.staged ? ['--cached'] : []), '--', action.path];
-  const diff = await git(root, args, action.untracked ? [0, 1] : [0]);
+  const read = (context: string[]) =>
+    git(
+      root,
+      action.untracked
+        ? ['diff', ...plain, ...context, '--no-index', '--', '/dev/null', action.path]
+        : ['diff', ...plain, ...context, ...(action.staged ? ['--cached'] : []), '--', action.path],
+      action.untracked ? [0, 1] : [0],
+    );
+  // The whole file around the changes, so the page can open what lies between them as VS Code
+  // does; a file too long for that (or for the output Git may give) is sent with only a few lines
+  // around each change, and a real failure shows there.
+  const whole = await read([`--unified=${WHOLE_FILE}`]).catch(() => undefined);
+  const diff = whole !== undefined && whole.length <= GIT_DIFF_MAX ? whole : await read([]);
   return diff.length > GIT_DIFF_MAX
     ? { diff: diff.slice(0, diff.lastIndexOf('\n', GIT_DIFF_MAX) + 1), cut: true }
     : { diff };

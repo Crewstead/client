@@ -32,14 +32,16 @@
     session,
     project,
     close,
+    usedBrowser = false,
   }: {
     session: Session;
     /** The chat's project, while its computer is online. */
     project?: Project | undefined;
     close: () => void;
+    /** The chat used a browser, so its section stays once they have closed. */
+    usedBrowser?: boolean;
   } = $props();
   let picked = $state(savedView());
-  let collapsed = $state(false);
   // Source control and plans belong to a project folder, not the cloud or the whole computer.
   const place = $derived(
     session.projectId && !session.projectId.endsWith(':computer') ? session.projectId : undefined,
@@ -80,13 +82,9 @@
 </script>
 
 <!-- Experimental (Appearance): the details panel as VS Code's side bar, one view per icon. -->
-<aside class="chat-panel activity-layout" class:collapsed aria-label="Chat details">
-  {#if !collapsed}<ResizeHandle
-      panel={chatPanelWidth}
-      edge="left"
-      label="Resize the details panel"
-    />{/if}
-  <ActivityBar {views} bind:current={() => view, (to) => (picked = to)} bind:collapsed />
+<aside class="chat-panel activity-layout" aria-label="Chat details">
+  <ResizeHandle panel={chatPanelWidth} edge="left" label="Resize the details panel" />
+  <ActivityBar {views} bind:current={() => view, (to) => (picked = to)} />
   <header class="chat-panel-header">
     <h2 class="activity-title">{views.find((entry) => entry.id === view)?.label}</h2>
     {#if view === 'git' && place && git.repos?.length}<button
@@ -127,7 +125,7 @@
         {#if entry.id === 'subagents'}<PanelSubagents {session} full />
         {:else if entry.id === 'watches'}<PanelWatches {session} />
         {:else if entry.id === 'terminals'}<PanelTerminals />
-        {:else if entry.id === 'browsers'}<PanelBrowsers {session} />
+        {:else if entry.id === 'browsers'}<PanelBrowsers {session} used={usedBrowser} />
         {:else if entry.id === 'git'}<GitView {git} sessionId={session.id} online={!!project} />
         {:else if entry.id === 'plans'}<ModuleSlot
             slot="chat-panel"

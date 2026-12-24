@@ -1,4 +1,4 @@
-import type { ContextId, TimelineItem } from '@crewstead/core/protocol';
+import { walkthroughOf, type ContextId, type TimelineItem } from '@crewstead/core/protocol';
 import { request, scoped } from '#lib/api.ts';
 
 /** Deletes a walkthrough from its chat, for the owner and the model alike. */
@@ -24,9 +24,13 @@ export interface WalkEntry {
   createdAt: string;
 }
 
-/** Every walkthrough of the workspace's chats, newest first. */
-export const listWalks = async (context: ContextId) =>
-  (await request<{ walkthroughs: WalkEntry[] }>(scoped('/walkthroughs', context))).walkthroughs;
+/** Every walkthrough of the workspace's chats, or of one `chat`, newest first. */
+export const listWalks = async (context: ContextId, chat?: string) =>
+  (
+    await request<{ walkthroughs: WalkEntry[] }>(
+      scoped('/walkthroughs', context) + (chat ? `&chat=${chat}` : ''),
+    )
+  ).walkthroughs;
 
 /** One walkthrough's call arguments, to open it outside its chat. */
 export const readWalk = async (chat: string, item: string, context: ContextId) =>
@@ -43,3 +47,10 @@ export const walkByNumber = async (chat: string, number: string, context: Contex
       scoped(`/sessions/${chat}/walkthroughs/number/${number}`, context),
     )
   ).item;
+
+/** A listed walkthrough's content, to open it in the viewer; throws when it cannot be read. */
+export async function loadWalk(entry: WalkEntry, context: ContextId) {
+  const data = walkthroughOf(await readWalk(entry.chat, entry.item, context));
+  if (!data) throw new Error('This walkthrough cannot be read.');
+  return data;
+}

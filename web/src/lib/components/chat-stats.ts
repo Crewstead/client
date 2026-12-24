@@ -1,6 +1,6 @@
 import type { ModelUsage, Session } from '@crewstead/core/protocol';
 import { kindOf } from './tool-kinds.ts';
-import { changedFiles } from './timeline-entries.ts';
+import type { ChatFacts } from './panel/chat-facts.types.ts';
 
 export interface ChatStats {
   messages: number;
@@ -21,10 +21,8 @@ const empty = (): ModelUsage => ({
   output: 0,
 });
 
-/** Counts for the statistics panel, all from the chat as saved. */
-export function chatStats(session: Session): ChatStats {
-  const tools = session.items.filter((item) => item.role === 'tool');
-  const files = changedFiles(session.items);
+/** Counts for the statistics panel: the whole chat's, as the hub sums it up; none until read. */
+export function chatStats(session: Session, facts: ChatFacts | undefined): ChatStats {
   const models = Object.entries(session.usage ?? {})
     .map(([id, usage]) => ({ id, ...usage }))
     .sort((a, b) => b.input + b.output - (a.input + a.output));
@@ -32,20 +30,24 @@ export function chatStats(session: Session): ChatStats {
     for (const key of Object.keys(sum) as Array<keyof ModelUsage>) sum[key] += model[key];
     return sum;
   }, empty());
+  const calls = Object.entries(facts?.tools ?? {});
+  const of = (kinds: string[]) =>
+    calls.reduce((sum, [name, n]) => sum + (kinds.includes(kindOf(name)) ? n : 0), 0);
+  const files = facts?.changes ?? [];
   return {
-    messages: session.items.filter((item) => item.role === 'user').length,
-    replies: session.items.filter((item) => item.role === 'assistant' && item.text).length,
+    messages: facts?.messages ?? 0,
+    replies: facts?.replies ?? 0,
     tools: {
-      total: tools.length,
-      reads: tools.filter((item) => kindOf(item.toolName) === 'read').length,
-      changes: tools.filter((item) => ['change', 'note'].includes(kindOf(item.toolName))).length,
-      commands: tools.filter((item) => kindOf(item.toolName) === 'command').length,
-      declined: tools.filter((item) => item.status === 'rejected').length,
+      total: calls.reduce((sum, [, n]) => sum + n, 0),
+      reads: of(['read']),
+      changes: of(['change', 'note']),
+      commands: of(['command']),
+      declined: facts?.declined ?? 0,
     },
     approvals: {
-      asked: tools.filter((item) => item.approvalId).length,
-      automatic: tools.filter((item) => item.autoApproved).length,
-      reviewed: tools.filter((item) => item.review && item.review.outcome !== 'checking').length,
+      asked: facts?.asked ?? 0,
+      automatic: facts?.automatic ?? 0,
+      reviewed: facts?.reviewed ?? 0,
     },
     files: {
       count: files.length,

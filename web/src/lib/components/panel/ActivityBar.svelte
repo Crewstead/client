@@ -18,7 +18,6 @@
   let {
     views,
     current = $bindable(),
-    collapsed = $bindable(),
   }: {
     views: {
       id: ActivityView;
@@ -28,16 +27,11 @@
       badge?: number;
     }[];
     current: ActivityView;
-    /** Only the strip shows; picking the open view again folds or unfolds the panel. */
-    collapsed: boolean;
   } = $props();
+  /** Opens a view; the open one picked again stays as it is. */
   function pick(view: ActivityView) {
-    if (view === current) {
-      collapsed = !collapsed;
-      return;
-    }
+    if (view === current) return;
     current = view;
-    collapsed = false;
     try {
       localStorage.setItem(KEY, view);
     } catch {
@@ -67,7 +61,7 @@
       class="activity-item"
       aria-label={view.label}
       title={view.label}
-      aria-selected={current === view.id && !collapsed}
+      aria-selected={current === view.id}
       aria-controls={`activity-pane-${view.id}`}
       tabindex={current === view.id ? 0 : -1}
       onclick={() => pick(view.id)}

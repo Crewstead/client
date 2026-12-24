@@ -1,29 +1,15 @@
 /**
  * Scrolls the chat to a message: one taller than what shows of the chat from its start, a shorter one
  * in the middle. What shows is the chat between the pinned bar and the message box, which both cover
- * its edges. Messages off screen stand at a guessed height until drawn: as those the jump passes are
- * drawn the message moves, so it is put back until it stays.
+ * its edges.
  */
 export function showItem(viewport: HTMLElement, node: HTMLElement) {
-  const shown = () => {
-    const { top, bottom } = shownArea(viewport);
-    return { top: top + 12, bottom: bottom - 12 };
-  };
-  const place = () => {
-    const { top, bottom } = shown();
-    const at = node.getBoundingClientRect();
-    viewport.scrollTop +=
-      at.height > bottom - top ? at.top - top : at.top + at.height / 2 - (top + bottom) / 2;
-  };
-  place();
-  let last = node.getBoundingClientRect().top;
-  let frames = 0;
-  const settle = () => {
-    if (Math.abs(node.getBoundingClientRect().top - last) > 1) place();
-    last = node.getBoundingClientRect().top;
-    if (++frames < 20) requestAnimationFrame(settle);
-  };
-  requestAnimationFrame(settle);
+  const { top, bottom } = shownArea(viewport);
+  const from = top + 12;
+  const to = bottom - 12;
+  const at = node.getBoundingClientRect();
+  viewport.scrollTop +=
+    at.height > to - from ? at.top - from : at.top + at.height / 2 - (from + to) / 2;
 }
 
 /** What shows of the chat, on screen: between the pinned bar and the message box. */

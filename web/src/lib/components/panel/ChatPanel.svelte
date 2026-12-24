@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { untrack } from 'svelte';
   import ResizeHandle from '../ResizeHandle.svelte';
   import { chatPanelWidth } from '#lib/panel-widths.svelte.ts';
   import { ChartNoAxesColumn, FileDiff, Paperclip, Folder, Monitor, X } from '@lucide/svelte';
@@ -9,9 +8,8 @@
   import { useWorkspace } from '#lib/workspace.svelte.ts';
   import Attachments from '../attachments/Attachments.svelte';
   import { compact, percent } from '../chat-stats.ts';
-  import { changedFiles } from '../timeline-entries.ts';
   import ChangeList from '../ChangeList.svelte';
-  import { chatFiles } from './chat-facts.ts';
+  import { useChatFacts } from './chat-facts.svelte.ts';
   import { planName, shownWindows } from '../plan-usage.ts';
   import PanelBrowsers from './PanelBrowsers.svelte';
   import PanelSubagents from './PanelSubagents.svelte';
@@ -19,6 +17,7 @@
   import PanelTerminals from './PanelTerminals.svelte';
   import PanelSection from './PanelSection.svelte';
   import PanelTabs, { savedTab } from './PanelTabs.svelte';
+  import { chatPanel } from '#lib/chat-panel.svelte.ts';
   import ActivityPanel from './ActivityPanel.svelte';
   import { panelLayout } from '#lib/panel-layout.svelte.ts';
   import '@crewstead/ui/chat-panel.css';
@@ -29,7 +28,6 @@
     project,
     close,
     details,
-    loadAll,
   }: {
     session: Session;
     model?: Model;
@@ -38,20 +36,16 @@
     close: () => void;
     /** Opens the full statistics. */
     details: () => void;
-    /** Loads the chat's messages not sent yet: the panel counts the whole chat. */
-    loadAll?: () => Promise<void>;
   } = $props();
-  $effect(() => {
-    void session.id;
-    untrack(() => void loadAll?.());
-  });
+  const facts = useChatFacts(() => session);
+  const usedBrowser = $derived(!!facts.current?.browsers.browser || !!facts.current?.browsers.web);
   const workspace = useWorkspace();
-  let tab = $state(savedTab());
-  const files = $derived(chatFiles(session));
+  let tab = $state(chatPanel.takeTab() ?? savedTab());
+  const files = $derived(facts.current?.files ?? []);
   // The newest files; a few over that are shown rather than hidden behind the button.
   let allFiles = $state(false);
   const shownFiles = $derived(allFiles || files.length <= 12 ? files : files.slice(0, 8));
-  const changes = $derived(changedFiles(session.items));
+  const changes = $derived(facts.current?.changes ?? []);
   const tokens = $derived(
     Object.values(session.usage ?? {}).reduce((sum, usage) => sum + usage.input + usage.output, 0),
   );
@@ -84,7 +78,7 @@
 </script>
 
 <!-- Experimental (Appearance): VS Code's activity bar in place of the tabs. -->
-{#if panelLayout.activityBar}<ActivityPanel {session} {project} {close} />{:else}
+{#if panelLayout.activityBar}<ActivityPanel {session} {project} {close} {usedBrowser} />{:else}
   <aside class="chat-panel" aria-label="Chat details">
     <ResizeHandle panel={chatPanelWidth} edge="left" label="Resize the details panel" />
     <header class="chat-panel-header">
@@ -104,7 +98,7 @@
         <PanelSubagents {session} />
         <PanelWatches {session} />
         <PanelTerminals />
-        <PanelBrowsers {session} />
+        <PanelBrowsers {session} used={usedBrowser} />
         <p class="panel-empty panel-pane-empty">
           Nothing running. Subagents, background commands, terminals and browsers show here.
         </p>

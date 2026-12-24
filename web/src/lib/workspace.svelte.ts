@@ -39,6 +39,10 @@ export class Workspace {
   draftKey(value: string) {
     return `crewstead:draft:${this.scope}:${value}`;
   }
+  /** Where a chat's unsent message is kept while it is not open. */
+  chatDraftKey(chat: string) {
+    return this.draftKey(`draft:${this.context}:${chat}`);
+  }
   dispose() {
     this.disposed = true;
     this.generation++;

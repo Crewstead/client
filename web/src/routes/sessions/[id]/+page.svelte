@@ -50,7 +50,7 @@
     const [id, projectId] = terminalsFor.split('|');
     return terminals.follow(id!, projectId || undefined);
   });
-  onMount(() => chatPanel.load());
+  onMount(() => chatPanel.load(page.url));
   const mockEnabled = $derived(
     workspace.catalog?.modules.find((item) => item.id === 'mock-provider')?.enabled ?? false,
   );
@@ -244,12 +244,7 @@
                 : 'Connecting…'}</span
           >
         </div>
-        <ChatStats
-          bind:this={stats}
-          {session}
-          {models}
-          loadAll={() => conversation.loadEarlier()}
-        />
+        <ChatStats bind:this={stats} {session} {models} />
         <span class="header-tools"
           ><ModuleSlot slot="chat-header" props={{ session, extras: conversation.extras }} /></span
         >
@@ -298,7 +293,7 @@
         />{/key}
       <TerminalDrawer />
       {#key session.id}<Composer
-          draftKey={workspace.draftKey(`draft:${workspace.context}:${session.id}`)}
+          draftKey={workspace.chatDraftKey(session.id)}
           busy={session.status === 'running' || session.status === 'awaiting_approval'}
           connected={conversation.connected}
           paused={switching}
@@ -382,7 +377,6 @@
         {...projects.find((entry) => entry.id === session.projectId)
           ? { project: projects.find((entry) => entry.id === session.projectId) }
           : {}}
-        loadAll={() => conversation.loadEarlier()}
         close={() => chatPanel.set(false)}
         details={() => stats?.open()}
       />{/if}

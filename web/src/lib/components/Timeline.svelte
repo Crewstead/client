@@ -200,6 +200,8 @@
   export function bottom(smooth = false) {
     // Drawn only up to a message jumped to, or a piece around it, the chat draws its end again.
     const jumped = !!drawn.until || later;
+    // The message gone to is done with: nothing brings the reader back to it.
+    picked = undefined;
     if (later) leave?.();
     if (jumped) drawn.latest();
     void tick().then(() => {
@@ -281,7 +283,7 @@
               answer={(text) => actions?.answer(text) ?? Promise.resolve(false)}
             />
           </div>
-        {:else if item.role === 'tool'}<div class="tool-row">
+        {:else if item.role === 'tool'}<div class="tool-row" data-item-id={item.id}>
             <ToolRow {item} {chat} {decide} />
           </div>
         {:else if item.role === 'notice' && item.notice}

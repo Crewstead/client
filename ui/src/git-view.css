@@ -258,6 +258,10 @@
   align-content: start;
   max-height: none;
 }
+.scm-diff .diff-split {
+  flex: 1;
+  min-height: 0;
+}
 .scm-diff > .panel-empty {
   padding: 16px;
 }

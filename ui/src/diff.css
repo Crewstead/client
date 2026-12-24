@@ -41,6 +41,59 @@
   text-align: right;
   user-select: none;
 }
+/* Coloured code: the line's tint says added or removed, its text keeps the code's colours. */
+.diff-view.diff-code > :is(.add, .del) {
+  color: var(--text);
+}
+/* Unchanged lines folded between changes; one opens them in place, as in VS Code. */
+.diff-view > .diff-fold {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 1.6em;
+  padding: 0 14px 0 6ch;
+  border: 0;
+  background: color-mix(in srgb, var(--text) 5%, transparent);
+  color: var(--muted);
+  font: inherit;
+  text-align: left;
+  white-space: pre;
+}
+.diff-view > button.diff-fold {
+  cursor: pointer;
+}
+.diff-view > button.diff-fold:hover {
+  color: var(--text);
+  background: color-mix(in srgb, var(--text) 9%, transparent);
+}
+/* Side by side: the old file on the left, the new on the right; they scroll down together and
+   sideways each on its own, and a line missing on one side leaves a striped gap there. */
+.diff-split {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-content: start;
+  overflow-y: auto;
+}
+.diff-split > .diff-view {
+  min-width: 0;
+  max-height: none;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+.diff-split > .diff-view + .diff-view {
+  border-left: 1px solid var(--line-subtle);
+}
+.diff-split .diff-fold {
+  padding-left: 14px;
+}
+.diff-view > .fill {
+  background: repeating-linear-gradient(
+    -45deg,
+    transparent 0 6px,
+    color-mix(in srgb, var(--text) 5%, transparent) 6px 7px
+  );
+}
+.diff-view.numbered > span > i:only-of-type,
 .diff-view.numbered > span > i + i {
   margin-right: 1ch;
 }

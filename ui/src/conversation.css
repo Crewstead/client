@@ -80,12 +80,6 @@
      under the box's tab row, where the chat fades out). */
   padding: 24px 32px 48px;
 }
-/* The browser skips drawing chat entries off screen; the last few, which grow and ask, always draw.
-   An entry with focus (an open menu) draws whole too: skipped drawing would clip its menu. */
-.timeline-content > :not(:nth-last-child(-n + 3), :focus-within, :has([aria-expanded='true'])) {
-  content-visibility: auto;
-  contain-intrinsic-size: auto 120px;
-}
 .message {
   margin: 0 0 32px;
 }

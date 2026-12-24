@@ -271,7 +271,7 @@
   word-break: break-all;
 }
 /* Subagents (and walkthroughs): one row each, its state as a dot like the chat list's; the row opens it. */
-.panel-subagents :is(a, button):not(.panel-stop) {
+.panel-subagents li > :is(a, button):not(.icon-button) {
   display: flex;
   width: 100%;
   border: 0;
@@ -290,7 +290,7 @@
 .panel-subagents + .change-more {
   margin-left: 8px;
 }
-.panel-subagents :is(a, button):not(.panel-stop):hover {
+.panel-subagents li > :is(a, button):not(.icon-button):hover {
   background: var(--surface-hover);
 }
 .panel-subagent-text {
@@ -347,8 +347,9 @@
 .panel-subagents .chat-state.done {
   background: var(--faint);
 }
-/* A row with Stop beside it (a running terminal), as a watch's. */
-.panel-subagents li:has(> .panel-stop) {
+/* A row with buttons beside it: Stop (a running terminal, a watch), or a plan's Run and menu. */
+.panel-subagents li:has(> .panel-stop),
+.panel-subagents li.panel-plan-row {
   display: flex;
   align-items: center;
   gap: 2px;
