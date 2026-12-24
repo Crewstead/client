@@ -31,20 +31,58 @@ jobs:
             --jq '.[] | select(.commit.sha == env.GITHUB_SHA) | .name' | grep '^v' || true)
           echo "tagged=$([ -n "$tags" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
 
-  check:
-    needs: tagged
-    if: ${{ !cancelled() && github.event_name != 'workflow_dispatch' && needs.tagged.outputs.tagged != 'true' }}
-    # Pull requests from forks never reach the hub's server.
-    runs-on: ${{ github.event.pull_request.head.repo.fork && 'ubuntu-24.04' || 'crewstead-vps' }}
+  # A version tag starts a draft release at once, on one of GitHub's machines (the hub server's runner
+  # stays free for the checks), so the checks and every desktop build run side by side and add to it.
+  # It is published once every desktop app has joined it: the apps' updater reads the latest published
+  # release, and one without its system's latest*.yml fails their update check.
+  draft:
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
     permissions:
       contents: write
     outputs:
-      systems: ${{ steps.mac.outputs.systems }}
+      builds: ${{ steps.mac.outputs.builds }}
     steps:
       - uses: actions/checkout@v4
         with:
           # The tags, to compare a release with the one before it.
           fetch-depth: 0
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" --draft --generate-notes --verify-tag
+      # macOS minutes cost ten times Linux ones, so the Mac app is built only when the app itself
+      # changed since the release before (desktop/, daemon/, dependencies). Otherwise that release's Mac
+      # installers and latest-mac.yml join this one, and Macs keep that version. Windows builds its
+      # installer and its portable app on two machines at once.
+      - name: Mac app, built or carried over
+        id: mac
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          builds='[{"os":"crewstead-vps","part":"all"},{"os":"windows-2025","part":"installer"},{"os":"windows-2025","part":"portable"}'
+          previous=$(git describe --tags --abbrev=0 --match 'v*' HEAD^ 2>/dev/null || true)
+          if [ -n "$previous" ] \
+            && git diff --quiet "$previous" HEAD -- desktop daemon package.json pnpm-lock.yaml pnpm-workspace.yaml \
+            && gh release download "$previous" --dir mac --pattern 'latest-mac.yml' --pattern '*-mac-*'; then
+            gh release upload "$GITHUB_REF_NAME" mac/* --clobber
+            echo "Carried over the Mac app of $previous."
+          else
+            builds="$builds"',{"os":"macos-15","part":"installer"}'
+          fi
+          echo "builds=$builds]" >> "$GITHUB_OUTPUT"
+
+  check:
+    needs: [tagged, draft]
+    if: >-
+      ${{ !cancelled() && github.event_name != 'workflow_dispatch' && needs.tagged.outputs.tagged != 'true'
+      && needs.draft.result != 'failure' }}
+    # Pull requests from forks never reach the hub's server.
+    runs-on: ${{ github.event.pull_request.head.repo.fork && 'ubuntu-24.04' || 'crewstead-vps' }}
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
       # Read-only deploy key of the private Crewstead/core, which pnpm fetches over SSH.
       - uses: webfactory/ssh-agent@v0.9.1
         with:
@@ -78,33 +116,12 @@ jobs:
       - run: pnpm build
       - name: Pack the web app
         run: tar -czf crewstead-web-${{ github.ref_name }}.tar.gz -C web/build .
-      # A version tag starts a draft release with the compiled web app. It is published once every
-      # desktop app has joined it: the apps' updater reads the latest published release, and one
-      # without its system's latest*.yml fails their update check.
-      - name: Release
+      # The web app these checks passed joins the release: the hub serves this very build.
+      - name: Add the web app to the release
         if: startsWith(github.ref, 'refs/tags/v')
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "${{ github.ref_name }}" crewstead-web-*.tar.gz --draft --generate-notes --verify-tag
-      # macOS minutes cost ten times Linux ones, so the Mac app is built only when the app itself
-      # changed since the release before (desktop/, daemon/, dependencies). Otherwise that release's Mac
-      # installers and latest-mac.yml join this one, and Macs keep that version.
-      - name: Mac app, built or carried over
-        id: mac
-        if: startsWith(github.ref, 'refs/tags/v')
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          systems='["crewstead-vps","windows-2025","macos-15"]'
-          previous=$(git describe --tags --abbrev=0 --match 'v*' HEAD^ 2>/dev/null || true)
-          if [ -n "$previous" ] \
-            && git diff --quiet "$previous" HEAD -- desktop daemon package.json pnpm-lock.yaml pnpm-workspace.yaml \
-            && gh release download "$previous" --dir mac --pattern 'latest-mac.yml' --pattern '*-mac-*'; then
-            gh release upload "$GITHUB_REF_NAME" mac/* --clobber
-            echo "Carried over the Mac app of $previous."
-            systems='["crewstead-vps","windows-2025"]'
-          fi
-          echo "systems=$systems" >> "$GITHUB_OUTPUT"
+        run: gh release upload "$GITHUB_REF_NAME" crewstead-web-*.tar.gz --clobber
 
   # The computer service's Windows-specific parts (the Claude Code tool bridge's named pipe, which
   # folders may be projects, the command sandbox), on a real Windows machine. A release tests them
@@ -140,15 +157,16 @@ jobs:
       - run: pnpm exec vitest run tests/unit/tool-bridge.test.ts tests/unit/sandbox-windows.test.ts
 
   # A version tag also builds the desktop app on each system and adds its installers to the release.
+  # Alongside the checks, not after them: the release is published only once both passed.
   desktop:
-    needs: [check, windows]
+    needs: [draft, windows]
     if: >-
-      ${{ !cancelled() && startsWith(github.ref, 'refs/tags/v') && needs.check.result == 'success'
+      ${{ !cancelled() && startsWith(github.ref, 'refs/tags/v') && needs.draft.result == 'success'
       && (needs.windows.result == 'success' || needs.windows.result == 'skipped') }}
     strategy:
       fail-fast: false
       matrix:
-        os: ${{ fromJSON(needs.check.outputs.systems) }}
+        include: ${{ fromJSON(needs.draft.outputs.builds) }}
     runs-on: ${{ matrix.os }}
     permissions:
       contents: write
@@ -174,14 +192,20 @@ jobs:
         if: runner.os == 'Windows'
         run: |
           cargo build --release --locked --manifest-path sandbox-windows/Cargo.toml
-          pnpm exec vitest run tests/unit/tool-bridge.test.ts tests/unit/sandbox-windows.test.ts
+          if ('${{ matrix.part }}' -ne 'portable') {
+            pnpm exec vitest run tests/unit/tool-bridge.test.ts tests/unit/sandbox-windows.test.ts
+          }
       - name: Version from the tag
         shell: bash
         working-directory: desktop
         run: npm pkg set "version=${GITHUB_REF_NAME#v}"
-      - run: pnpm --filter @crewstead/desktop dist
+      - if: matrix.part != 'portable'
+        run: pnpm --filter @crewstead/desktop dist
       # Linux and Windows: also one file that installs nothing and keeps its data beside it.
-      - run: pnpm --filter @crewstead/desktop dist:portable
+      - if: matrix.part == 'portable'
+        run: pnpm --filter @crewstead/desktop build
+      - if: matrix.part != 'installer'
+        run: pnpm --filter @crewstead/desktop dist:portable
       - name: Add the installers to the release
         shell: bash
         env:
@@ -196,8 +220,10 @@ jobs:
   # Every installer is there: the release goes public. A failed build leaves it a draft, so the
   # apps keep the release before it.
   publish:
-    needs: desktop
-    if: ${{ !cancelled() && startsWith(github.ref, 'refs/tags/v') && needs.desktop.result == 'success' }}
+    needs: [check, desktop]
+    if: >-
+      ${{ !cancelled() && startsWith(github.ref, 'refs/tags/v') && needs.check.result == 'success'
+      && needs.desktop.result == 'success' }}
     runs-on: crewstead-vps
     permissions:
       contents: write
