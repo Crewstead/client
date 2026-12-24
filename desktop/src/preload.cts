@@ -87,6 +87,11 @@ contextBridge.exposeInMainWorld('crewsteadDesktop', {
       return () => void ipcRenderer.off('hub-state', forward);
     },
   },
+  /**
+   * Starting with the computer: whether it is on (undefined where this build cannot), or set it and
+   * hear the result.
+   */
+  autostart: (on?: boolean) => ipcRenderer.invoke('autostart', on) as Promise<boolean | undefined>,
   /** The app's updates: what is known, a check now, the restart that installs one, and changes. */
   updates: {
     state: () => ipcRenderer.invoke('update-state') as Promise<unknown>,

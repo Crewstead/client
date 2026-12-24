@@ -5,7 +5,7 @@ import { dirname, join } from 'node:path';
 /** What the app remembers on this computer: the hub it opens and how it starts. */
 export interface Settings {
   hub?: string;
-  /** Start with the computer (in the tray); on unless turned off. */
+  /** Start with the computer (in the tray); off unless turned on. */
   autostart?: boolean;
   /** The owner said no to letting chats use this computer for this hub; asked again from the tray. */
   declined?: string;

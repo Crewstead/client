@@ -1,5 +1,5 @@
 import { app, Menu, Tray, type MenuItem, type MenuItemConstructorOptions } from 'electron';
-import { portable } from './portable.ts';
+import { autostartSupported } from './autostart.ts';
 import type { ComputerState } from './computer.ts';
 
 const states: Record<ComputerState, string> = {
@@ -54,7 +54,7 @@ export function createTray(icon: string, actions: TrayActions) {
         { label: states[state], enabled: false },
         ...computer,
         { type: 'separator' },
-        ...(portable
+        ...(!autostartSupported()
           ? []
           : [
               {

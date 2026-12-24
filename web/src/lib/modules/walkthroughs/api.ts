@@ -13,3 +13,25 @@ export const deleteItem = (run: () => unknown) => ({
   confirm: 'Delete? The model loses it too',
   run,
 });
+
+/** A walkthrough one of the workspace's chats shows, as Settings → Walkthroughs lists it. */
+export interface WalkEntry {
+  chat: string;
+  chatTitle: string;
+  item: string;
+  title: string;
+  steps: number;
+  createdAt: string;
+}
+
+/** Every walkthrough of the workspace's chats, newest first. */
+export const listWalks = async (context: ContextId) =>
+  (await request<{ walkthroughs: WalkEntry[] }>(scoped('/walkthroughs', context))).walkthroughs;
+
+/** One walkthrough's call arguments, to open it outside its chat. */
+export const readWalk = async (chat: string, item: string, context: ContextId) =>
+  (
+    await request<{ arguments: string }>(
+      scoped(`/sessions/${chat}/walkthroughs/${encodeURIComponent(item)}`, context),
+    )
+  ).arguments;

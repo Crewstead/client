@@ -170,3 +170,42 @@
   color: var(--danger);
   font-size: var(--text-xs);
 }
+/* A row that opens something in place (a walkthrough), with a link beside it. */
+.link-row > button {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  min-height: 54px;
+  padding: 10px var(--space-4);
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+/* The whole row lights up, the link beside the button too. */
+.link-row:has(> button):hover {
+  background: var(--surface-hover);
+}
+.settings-card > ul > li.link-row:has(> button):first-child {
+  border-radius: var(--radius) var(--radius) 0 0;
+}
+.settings-card > ul > li.link-row:has(> button):last-child {
+  border-radius: 0 0 var(--radius) var(--radius);
+}
+.settings-card > ul > li.link-row:has(> button):only-child {
+  border-radius: var(--radius);
+}
+.link-row > button > svg {
+  color: var(--faint);
+  flex-shrink: 0;
+}
+.link-row > button + .icon-button {
+  flex: none;
+  min-height: 0;
+  margin-right: var(--space-3);
+  padding: 0;
+}
