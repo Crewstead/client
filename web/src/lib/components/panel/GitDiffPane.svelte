@@ -1,7 +1,7 @@
 <script lang="ts">
-  import { Minus, Plus, X } from '@lucide/svelte';
+  import { Columns2, Minus, Plus, X } from '@lucide/svelte';
   import type { GitFile } from '@crewstead/core/protocol';
-  import DiffView from '../DiffView.svelte';
+  import GitDiff from './GitDiff.svelte';
   import type { GitRepo } from './git-changes.svelte.ts';
   let {
     repo,
@@ -19,6 +19,24 @@
   } = $props();
   let diff = $state<{ diff: string; cut: boolean }>();
   let error = $state('');
+  const SPLIT_KEY = 'crewstead-diff-split';
+  /** The old file beside the new, as VS Code's diff editor; remembered on this device. */
+  let split = $state(read());
+  function read() {
+    try {
+      return localStorage.getItem(SPLIT_KEY) === '1';
+    } catch {
+      return false;
+    }
+  }
+  function toggle() {
+    split = !split;
+    try {
+      localStorage.setItem(SPLIT_KEY, split ? '1' : '0');
+    } catch {
+      // For this window only.
+    }
+  }
   $effect(() => {
     diff = undefined;
     error = '';
@@ -73,6 +91,15 @@
           >{file.path.slice(0, at)}</span
         >{/if}</span
     >
+    <button
+      type="button"
+      class="icon-button"
+      class:active={split}
+      aria-label="Side by side"
+      aria-pressed={split}
+      title={split ? 'Inline view' : 'Side by side'}
+      onclick={toggle}><Columns2 size={16} /></button
+    >
     {#if file.status !== 'C'}<button
         type="button"
         class="icon-button"
@@ -90,7 +117,7 @@
   {:else if body !== undefined && !body.trim()}
     <p class="panel-empty">No text changes.</p>
   {:else if body !== undefined}
-    <DiffView diff={body} numbers />
+    <GitDiff diff={body} path={file.path} {split} />
     {#if diff?.cut}<p class="panel-empty">The rest of this diff is too long to show.</p>{/if}
   {/if}
 </section>

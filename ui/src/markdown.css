@@ -109,7 +109,8 @@
 }
 /* Code colours (Shiki's CSS-variable theme): quiet hues from the chart palette. */
 .md-code,
-.walk-code {
+.walk-code,
+.diff-code {
   --code-foreground: var(--text);
   --code-background: transparent;
   --code-token-keyword: #b4a9f0;

@@ -6,6 +6,7 @@
   import { request, scoped } from '#lib/api.ts';
   import { useWorkspace } from '#lib/workspace.svelte.ts';
   import { chatStats, compact } from './chat-stats.ts';
+  import { useChatFacts } from './panel/chat-facts.svelte.ts';
   import ContextBreakdown from './ContextBreakdown.svelte';
   import SummarizerPicker from './SummarizerPicker.svelte';
   import '@crewstead/ui/dialogs.css';
@@ -13,20 +14,21 @@
   let {
     session,
     models,
-    loadAll,
   }: {
     session: Session;
     models: Model[];
-    /** Loads the chat's messages not sent yet, which its counts need. */
-    loadAll?: () => Promise<void>;
   } = $props();
   const workspace = useWorkspace();
   const id = $props.id();
   let dialog = $state<HTMLDialogElement>();
-  // Counted only while shown: counting goes over the whole chat, which changes as a reply streams.
+  // Read only while shown: the hub sums up the whole chat, which changes as a reply streams.
   let shown = $state(false);
   let cost = $state<{ usd: number; estimated: boolean; byModel: Record<string, number> }>();
-  const stats = $derived(chatStats(session));
+  const facts = useChatFacts(
+    () => session,
+    () => shown,
+  );
+  const stats = $derived(chatStats(session, facts.current));
   const label = (modelId: string) => modelLabel(models, modelId);
   const contextWindow = $derived(
     models.find((model) => model.id === session.modelId)?.contextTokens,
@@ -74,7 +76,6 @@
     shown = true;
     dialog?.showModal();
     readCost();
-    void loadAll?.();
   }
 </script>
 

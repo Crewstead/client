@@ -3,12 +3,13 @@
   import '@crewstead/ui/settings-cards.css';
   import { BookOpen, MessageSquare } from '@lucide/svelte';
   import { resolve } from '$app/paths';
-  import { walkthroughOf, type WalkthroughArguments } from '@crewstead/core/protocol';
+  import type { WalkthroughArguments } from '@crewstead/core/protocol';
   import SettingsHeading from '#lib/components/SettingsHeading.svelte';
   import EmptyState from '#lib/components/EmptyState.svelte';
   import LoadingRows from '#lib/components/LoadingRows.svelte';
   import { useWorkspace } from '#lib/workspace.svelte.ts';
-  import { listWalks, readWalk, type WalkEntry } from './api.ts';
+  import { listWalks, loadWalk, type WalkEntry } from './api.ts';
+  import { askInChat } from './ask.ts';
   const workspace = useWorkspace();
   let list = $state<WalkEntry[]>();
   let error = $state('');
@@ -22,9 +23,7 @@
   async function open(entry: WalkEntry) {
     error = '';
     try {
-      const data = walkthroughOf(await readWalk(entry.chat, entry.item, workspace.context));
-      if (data) opened = { entry, data };
-      else error = 'This walkthrough cannot be read.';
+      opened = { entry, data: await loadWalk(entry, workspace.context) };
     } catch (cause) {
       error = cause instanceof Error ? cause.message : 'The walkthrough did not open.';
     }
@@ -75,6 +74,7 @@
       data={opened.data}
       store="walk:{opened.entry.item}"
       close={() => (opened = undefined)}
+      ask={(text) => askInChat(workspace, opened!.entry.chat, opened!.entry.item, text)}
     />
   {/await}
 {/if}

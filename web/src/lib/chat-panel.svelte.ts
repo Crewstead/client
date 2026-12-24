@@ -6,8 +6,11 @@ const key = 'crewstead-chat-panel';
  */
 class ChatPanelSetting {
   open = $state(false);
+  /** The tab a link asked for (?panel=chat, a question about a walkthrough), instead of the last one. */
+  private asked: 'chat' | undefined;
 
-  load() {
+  /** A link that asks for the panel opens it this time; what the owner chose stays remembered. */
+  load(url: { searchParams: { get(name: string): string | null } }) {
     let saved: string | null = null;
     try {
       saved = localStorage.getItem(key);
@@ -15,6 +18,15 @@ class ChatPanelSetting {
       // Without storage the default applies.
     }
     this.open = saved === null ? window.matchMedia('(min-width: 1101px)').matches : saved === '1';
+    this.asked = url.searchParams.get('panel') === 'chat' ? 'chat' : undefined;
+    if (this.asked) this.open = true;
+  }
+
+  /** The tab the panel opens on this once, when a link asked for one. */
+  takeTab() {
+    const tab = this.asked;
+    this.asked = undefined;
+    return tab;
   }
 
   set(open: boolean) {

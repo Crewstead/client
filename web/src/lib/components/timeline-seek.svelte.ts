@@ -1,4 +1,4 @@
-import { untrack } from 'svelte';
+import { tick, untrack } from 'svelte';
 import type { TimelineItem } from '@crewstead/core/protocol';
 import { holds, type TimelineBlock } from './timeline-lines.ts';
 import { showItem } from './timeline-scroll.ts';
@@ -41,7 +41,9 @@ export function seekMessage(state: () => Seek, parts: SeekParts) {
     const { target, key, items, entries, earlier, later, loadAround, loadEarlier } = state();
     if (!target) return;
     if ((earlier || later) && !items.some((item) => item.id === target)) {
-      const from = `${key}:${items[0]?.id}`;
+      // A piece around the message loads once for each ask: after the reader leaves it, the message
+      // is not loaded again. Without pieces, earlier pages load one after another until it comes.
+      const from = loadAround ? key : `${key}:${items[0]?.id}`;
       const load = loadAround ? () => loadAround(target) : loadEarlier && (() => loadEarlier(200));
       if (!load || seeking || sought === from) return;
       sought = from;
@@ -58,17 +60,20 @@ export function seekMessage(state: () => Seek, parts: SeekParts) {
     const { target, key, items } = state();
     if (!target || focused === key || !items.some((item) => item.id === target)) return;
     focused = key;
-    setTimeout(() => {
+    // Once the window is drawn around it.
+    void tick().then(() => {
       const viewport = parts.viewport();
       const node = viewport?.querySelector<HTMLElement>(`[data-item-id="${CSS.escape(target)}"]`);
       if (!viewport || !node) return;
       // The reader asked for this message: the chat stops following to show it.
       parts.release();
       showItem(viewport, node);
-      // The message's own bubble is marked, not the whole row.
-      const marked = node.querySelector<HTMLElement>('.message-content, summary') ?? node;
+      // A message's own bubble is marked, not the whole row; a tool's row is its card.
+      const marked = node.classList.contains('tool-row')
+        ? node
+        : (node.querySelector<HTMLElement>('.message-content, summary') ?? node);
       marked.classList.add('found-item');
       setTimeout(() => marked.classList.remove('found-item'), 2_400);
-    }, 60);
+    });
   });
 }

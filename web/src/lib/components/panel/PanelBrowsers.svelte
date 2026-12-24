@@ -14,8 +14,14 @@
   import { useWorkspace } from '#lib/workspace.svelte.ts';
   import LiveScreen from '../live/LiveScreen.svelte';
   import LiveTabs from '../live/LiveTabs.svelte';
-  import { browserState } from './chat-facts.ts';
-  let { session }: { session: Session } = $props();
+  let {
+    session,
+    used = false,
+  }: {
+    session: Session;
+    /** The chat used a browser, so the section stays once they have closed. */
+    used?: boolean;
+  } = $props();
   const workspace = useWorkspace();
   const live = new LiveBrowsers();
   const bases = $derived(liveSources(activeModules(workspace.catalog?.modules)));
@@ -42,13 +48,9 @@
     const url = current?.url ?? entry.url;
     return { title: pageName(current?.title || entry.title, url), url };
   };
-  // The chat used a browser, so the section stays once they have closed.
-  const used = $derived(
-    [browserState(session, 'browser'), browserState(session, 'web')].filter((state) => state),
-  );
 </script>
 
-{#if open.length || used.length}
+{#if open.length || used}
   <PanelSection
     id="browsers"
     label="Browsers"

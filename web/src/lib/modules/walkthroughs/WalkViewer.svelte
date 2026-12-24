@@ -20,11 +20,14 @@
     data,
     store,
     close,
+    ask: askAbout = compose,
   }: {
     data: WalkthroughArguments;
     /** Where this walkthrough's place is remembered in the browser. */
     store: string;
     close: () => void;
+    /** Puts a question about a step in the chat's message box; by default the box on this page. */
+    ask?: (text: string) => void;
   } = $props();
   const reader = untrack(() => new WalkState(data, store));
   const walk = reader.walk;
@@ -110,11 +113,12 @@
     const entry = walk.glossary?.[term.dataset.term ?? ''];
     sheet = { title: entry?.[0] ?? term.textContent ?? '', text: entry?.[1] ?? '' };
   }
+  function compose(text: string) {
+    window.dispatchEvent(new CustomEvent('crewstead:compose', { detail: text }));
+  }
   /** Fills the chat's message box with this step's title, for a question about it. */
   function ask() {
-    window.dispatchEvent(
-      new CustomEvent('crewstead:compose', { detail: `«${shown.step.title}»: ` }),
-    );
+    askAbout(`«${shown.step.title}»: `);
     dialog?.close();
   }
 

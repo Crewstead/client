@@ -15,7 +15,7 @@ describe('chat statistics', () => {
       items: [],
       usage,
     } as unknown as Session;
-    const stats = chatStats(session);
+    const stats = chatStats(session, undefined);
     expect(stats.models.map((model) => model.id)).toEqual(['a', 'b']);
     expect(stats.total).toMatchObject({ input: 157, output: 16, requests: 1 });
   });
