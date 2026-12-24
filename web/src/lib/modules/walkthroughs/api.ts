@@ -1,4 +1,4 @@
-import type { ContextId } from '@crewstead/core/protocol';
+import type { ContextId, TimelineItem } from '@crewstead/core/protocol';
 import { request, scoped } from '#lib/api.ts';
 
 /** Deletes a walkthrough from its chat, for the owner and the model alike. */
@@ -35,3 +35,11 @@ export const readWalk = async (chat: string, item: string, context: ContextId) =
       scoped(`/sessions/${chat}/walkthroughs/${encodeURIComponent(item)}`, context),
     )
   ).arguments;
+
+/** A chat's walkthrough card by its number, counted from the first (as `[walkthrough:n]` names it). */
+export const walkByNumber = async (chat: string, number: string, context: ContextId) =>
+  (
+    await request<{ item: TimelineItem }>(
+      scoped(`/sessions/${chat}/walkthroughs/number/${number}`, context),
+    )
+  ).item;

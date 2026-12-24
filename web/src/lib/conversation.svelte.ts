@@ -15,6 +15,7 @@ import { newId } from './ids.ts';
 import { replyActivity } from './reply-activity.svelte.ts';
 import { StreamedText } from './streamed-text.ts';
 import { LATEST, forgetChat, keepChat, keptChat } from './recent-chats.ts';
+import { ChatPiece } from './chat-piece.svelte.ts';
 
 const RETRY_MAX_MS = 30_000;
 
@@ -38,6 +39,17 @@ export class Conversation {
   private context?: ContextId;
   private loading?: Promise<void>;
   private streamed = new StreamedText(() => this.session?.items);
+  /** A piece around a message far up, shown instead of the latest messages while it is open. */
+  readonly piece = new ChatPiece(
+    () => ({ session: this.session, context: this.context }),
+    (items, branches, earlier) => {
+      if (!this.session) return;
+      this.session.items.unshift(...items);
+      this.session.branches = { ...branches, ...this.session.branches };
+      this.earlier = earlier;
+    },
+    (message) => (this.error = message),
+  );
 
   async open(id: string, context: ContextId) {
     this.close();
@@ -381,5 +393,6 @@ export class Conversation {
     this.sending = false;
     this.retryMs = 1_000;
     this.loading = undefined;
+    this.piece.leave();
   }
 }

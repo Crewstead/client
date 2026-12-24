@@ -18,5 +18,6 @@ export const walkthroughsClient: ClientModule = {
     },
   ],
   sidebarLinks: [{ label: 'Walkthroughs', href: '/settings?tab=walkthroughs', icon: BookOpen }],
+  embeds: { walkthrough: () => import('./WalkEmbed.svelte') },
   toolViews: { [WALKTHROUGH_TOOL]: () => import('./WalkCard.svelte') },
 };

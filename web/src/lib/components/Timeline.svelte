@@ -10,13 +10,14 @@
     type TimelineItem,
   } from '@crewstead/core/protocol';
   import Markdown from '#lib/markdown/Markdown.svelte';
+  import { provideEmbeds } from '#lib/markdown/embeds.ts';
   import UserText from './UserText.svelte';
   import { useMentions } from '#lib/mention-list.svelte.ts';
   import ToolRow from './ToolRow.svelte';
   import ToolLines from './ToolLines.svelte';
-  import { showItem } from './timeline-scroll.ts';
   import { FollowEnd } from './follow-end.svelte.ts';
   import { DrawnWindow, near } from './timeline-window.svelte.ts';
+  import { seekMessage } from './timeline-seek.svelte.ts';
   import QuestionCard from './QuestionCard.svelte';
   import QuestionNudge from './QuestionNudge.svelte';
   import { QuestionDraft } from './question-draft.svelte.ts';
@@ -27,7 +28,7 @@
   import { timelineEntries } from './timeline-entries.ts';
   import { entryId, holds, joinLines } from './timeline-lines.ts';
   import { useWorkspace } from '#lib/workspace.svelte.ts';
-  import { activeModules, toolViewFor } from '#lib/modules/registry.ts';
+  import { activeModules, embedFor, toolViewFor } from '#lib/modules/registry.ts';
   import { watchReport } from './watch-report.ts';
   import WatchNotice from './WatchNotice.svelte';
   import NoticeDivider from './NoticeDivider.svelte';
@@ -48,6 +49,10 @@
     editing = $bindable(),
     earlier = 0,
     loadEarlier,
+    later = false,
+    loadLater,
+    loadAround,
+    leave,
   }: {
     items: TimelineItem[];
     /** Other versions of the chat from its prompts on. */
@@ -65,6 +70,14 @@
     earlier?: number;
     /** Loads earlier messages: `count` of them, or all. */
     loadEarlier?: (count?: number) => Promise<void>;
+    /** Messages after these are not loaded: they are a piece around a message far up. */
+    later?: boolean;
+    /** Loads messages after the piece; whether any came. */
+    loadLater?: () => Promise<boolean>;
+    /** Shows the piece around a message that is not loaded. */
+    loadAround?: (id: string) => Promise<void>;
+    /** Back from the piece to the latest messages. */
+    leave?: () => void;
   } = $props();
   const mentions = useMentions();
   // The chat shown, where its owner may change it (a module's card can then act on it).
@@ -76,6 +89,7 @@
   const MORE = 40;
   const workspace = useWorkspace();
   const modules = $derived(activeModules(workspace.catalog?.modules));
+  provideEmbeds(() => (chat ? { chat, view: (kind) => embedFor(modules, kind) } : undefined));
   const entries = $derived(
     joinLines(
       timelineEntries(items, running),
@@ -107,15 +121,27 @@
     });
   }
   $effect(() => near(viewport, top, '800px 0px 0px 0px', more));
-  function later() {
+  let fetchingLater = false;
+  function drawLater() {
+    // The piece is drawn to its end: what follows it loads first.
+    if (!drawn.until) {
+      if (!later || !loadLater || fetchingLater) return;
+      fetchingLater = true;
+      drawn.hold();
+      void loadLater().then((loaded) => {
+        fetchingLater = false;
+        if (loaded) void tick().then(drawLater);
+      });
+      return;
+    }
     drawn.down(MORE);
     void tick().then(() => {
       const gap =
         lower && lower.getBoundingClientRect().top - viewport.getBoundingClientRect().bottom;
-      if (gap !== undefined && gap < 800) later();
+      if (gap !== undefined && gap < 800) drawLater();
     });
   }
-  $effect(() => near(viewport, lower, '0px 0px 800px 0px', later));
+  $effect(() => near(viewport, lower, '0px 0px 800px 0px', drawLater));
   // A pinned message picked: `at` changes each time, so the same one can be gone to again.
   let picked = $state<{ id: string; at: number }>();
   const target = $derived(picked?.id ?? focus);
@@ -123,29 +149,19 @@
   export function goTo(id: string) {
     picked = { id, at: Date.now() };
   }
-  // A message asked for further up is drawn, with what follows it. Earlier messages load a page at a
-  // time until it is among them, not the whole chat.
-  let seeking = $state(false);
-  // The first message when a page was asked for: a page that brought none is not asked for again.
-  let sought = '';
-  // The message the window was last drawn around: once, so the reader can then scroll away.
-  let placed = '';
-  $effect(() => {
-    if (!target) return;
-    if (earlier && loadEarlier && !items.some((item) => item.id === target)) {
-      const from = `${target}:${items[0]?.id}`;
-      if (seeking || sought === from) return;
-      sought = from;
-      seeking = true;
-      void loadEarlier(200).finally(() => (seeking = false));
-      return;
-    }
-    const key = `${target}:${picked?.at ?? ''}`;
-    const at = placed === key ? -1 : entries.findIndex((entry) => holds(entry, target));
-    if (at < 0) return;
-    placed = key;
-    untrack(() => drawn.around(at));
-  });
+  seekMessage(
+    () => ({
+      target,
+      key: `${target}:${picked?.at ?? ''}`,
+      items,
+      entries,
+      earlier,
+      later,
+      loadEarlier,
+      loadAround,
+    }),
+    { drawn, viewport: () => viewport, release: () => follow?.release() },
+  );
   const versions = $derived(promptVersions(items, branches));
   const lastTurn = $derived(items.at(-1)?.id);
   // The model's questions waiting for the owner: the chat's latest item, while nothing runs.
@@ -182,8 +198,9 @@
   }
   /** Also when the owner sends, answers, retries or edits, wherever they had scrolled to. */
   export function bottom(smooth = false) {
-    // Drawn only up to a message jumped to, the chat draws its end again.
-    const jumped = !!drawn.until;
+    // Drawn only up to a message jumped to, or a piece around it, the chat draws its end again.
+    const jumped = !!drawn.until || later;
+    if (later) leave?.();
     if (jumped) drawn.latest();
     void tick().then(() => {
       if (follow) follow.follow(smooth && !jumped);
@@ -192,7 +209,7 @@
   }
   // The end is not drawn: the chat does not follow it.
   $effect(() => {
-    if (drawn.until && follow?.following) follow.release();
+    if ((drawn.until || later) && follow?.following) follow.release();
   });
   // While the reader is away from the end, the button marks that messages changed below.
   const change = $derived(
@@ -203,25 +220,6 @@
     untrack(() => {
       if (follow && !follow.following) follow.unseen = true;
     });
-  });
-  // Shows the message asked for once it is drawn, instead of the newest messages.
-  let focused = '';
-  $effect(() => {
-    const id = target;
-    const key = `${id}:${picked?.at ?? ''}`;
-    if (!id || focused === key || !items.some((item) => item.id === id)) return;
-    focused = key;
-    setTimeout(() => {
-      const node = viewport?.querySelector<HTMLElement>(`[data-item-id="${CSS.escape(id)}"]`);
-      if (!node) return;
-      // The reader asked for this message: the chat stops following to show it.
-      follow?.release();
-      showItem(viewport, node);
-      // The message's own bubble is marked, not the whole row.
-      const marked = node.querySelector<HTMLElement>('.message-content, summary') ?? node;
-      marked.classList.add('found-item');
-      setTimeout(() => marked.classList.remove('found-item'), 2_400);
-    }, 60);
   });
 </script>
 
@@ -379,7 +377,7 @@
           </article>{/if}
       {/if}
     {/each}
-    {#if drawn.until}<div class="timeline-later" bind:this={lower}></div>{/if}
+    {#if drawn.until || later}<div class="timeline-later" bind:this={lower}></div>{/if}
   </div>
   <!-- Inside the scroller, so the wheel over it scrolls the chat as over any message. -->
   {#if follow && !follow.following}<div class="jump-dock">

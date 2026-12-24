@@ -95,3 +95,19 @@ export const getEarlier = (id: string, context: ContextId, before: string, limit
     `${scoped(`/sessions/${id}/earlier`, context)}&before=${encodeURIComponent(before)}` +
       (limit ? `&limit=${limit}` : ''),
   );
+/** A message and `around` messages on each side, with how many come before and after them. */
+export const getAround = (id: string, context: ContextId, item: string, around: number) =>
+  request<{
+    items: TimelineItem[];
+    branches: Record<string, ChatBranch>;
+    earlier: number;
+    later: number;
+  }>(
+    `${scoped(`/sessions/${id}/around`, context)}&item=${encodeURIComponent(item)}` +
+      `&above=${around}&below=${around}`,
+  );
+/** Up to `limit` messages after the message `after`, and how many follow them. */
+export const getLater = (id: string, context: ContextId, after: string, limit: number) =>
+  request<{ items: TimelineItem[]; branches: Record<string, ChatBranch>; later: number }>(
+    `${scoped(`/sessions/${id}/later`, context)}&after=${encodeURIComponent(after)}&limit=${limit}`,
+  );
