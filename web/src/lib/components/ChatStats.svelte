@@ -136,8 +136,8 @@
       <h3>Files changed</h3>
       <p class="stats-value">{count(stats.files.count)}</p>
       <dl>
-        {@render line('Lines added', `+${count(stats.files.added)}`, 'added')}
-        {@render line('Lines removed', `−${count(stats.files.removed)}`, 'removed')}
+        {@render line('Added', `+${count(stats.files.added)}`, 'added')}
+        {@render line('Removed', `−${count(stats.files.removed)}`, 'removed')}
       </dl>
     </section>
     <section aria-label="Approvals">

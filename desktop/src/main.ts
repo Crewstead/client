@@ -4,7 +4,7 @@ import { app, dialog, ipcMain, Notification, type BrowserWindow, type Rectangle 
 import { join } from 'node:path';
 import { computerSettings } from '../../daemon/src/computer.ts';
 import { machineHome, readConfig } from '../../daemon/src/config.ts';
-import { setAutostart } from './autostart.ts';
+import { autostartOn, autostartSupported, chooseAutostart, setAutostart } from './autostart.ts';
 import { addToLauncher } from './launcher.ts';
 import { terminalPath } from './shell-path.ts';
 import {
@@ -87,7 +87,7 @@ function refreshTray() {
   tray?.update(
     updateState().ready,
     computer.state,
-    !portable && readSettings().autostart !== false,
+    autostartOn(),
     computerSettings(machineHome()).enabled,
   );
 }
@@ -187,6 +187,15 @@ ipcMain.handle('update-state', (event) => (fromHub(event) ? updateState() : unde
 ipcMain.handle('update-check', (event) => (fromHub(event) ? check() : undefined));
 ipcMain.handle('update-restart', (event) => {
   if (fromHub(event)) restartToUpdate();
+});
+// Settings → Desktop app: starting with the computer, the same choice as in the tray's menu.
+ipcMain.handle('autostart', (event, on: unknown) => {
+  if (!fromHub(event) || !autostartSupported()) return undefined;
+  if (typeof on === 'boolean') {
+    chooseAutostart(on);
+    refreshTray();
+  }
+  return autostartOn();
 });
 
 // Whole-computer settings of this computer, from its own window: turning them on happens at the
@@ -322,10 +331,7 @@ void app.whenReady().then(() => {
         (error: Error) =>
           new Notification({ title: 'Crewstead', body: error.message.slice(0, 200) }).show(),
       ),
-    autostart: (on) => {
-      writeSettings({ autostart: on });
-      setAutostart(on);
-    },
+    autostart: chooseAutostart,
     changeHub: () => {
       writeSettings({ hub: undefined });
       openHub();
@@ -336,7 +342,8 @@ void app.whenReady().then(() => {
   });
   // A portable build leaves nothing on the computer: no start with it, no launcher entry.
   if (!portable) {
-    setAutostart(readSettings().autostart !== false);
+    // Applied again at each start: an AppImage's entry follows the file to its updated version.
+    setAutostart(autostartOn());
     addToLauncher(join(assets, 'icon-256.png'));
   }
   openHub();
