@@ -41,7 +41,7 @@
   {#if list?.length}
     <div class="settings-card">
       <ul aria-label="Walkthroughs">
-        {#each list as entry (entry.item)}
+        {#each list as entry (`${entry.chat}:${entry.item}`)}
           <li class="link-row">
             <button type="button" onclick={() => open(entry)}>
               <BookOpen size={16} aria-hidden="true" />
