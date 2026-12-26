@@ -1,29 +1,45 @@
-import { sandboxAvailable } from './tools/command.ts';
+import { linuxSandbox } from './sandbox-linux.ts';
 import {
   ownerSid,
+  sandboxProgram,
   setUpWindowsSandbox,
   windowsSandbox,
   type WindowsSandbox,
 } from './tools/sandbox-windows.ts';
 
-/** Where commands run on this computer: bubblewrap on Linux, crewstead-sandbox.exe on Windows. */
-export function commandSandbox(home: string): { sandbox: boolean; windows?: WindowsSandbox } {
-  if (process.platform !== 'win32') return { sandbox: sandboxAvailable() };
+/**
+ * Where commands run on this computer: bubblewrap on Linux, crewstead-sandbox.exe on Windows; and
+ * without one, why not, for Settings and `crewstead status`.
+ */
+export function commandSandbox(home: string): {
+  sandbox: boolean;
+  bwrap?: string;
+  windows?: WindowsSandbox;
+  sandboxProblem?: string;
+} {
+  if (process.platform !== 'win32') {
+    const { bwrap, problem } = linuxSandbox();
+    return bwrap ? { sandbox: true, bwrap } : { sandbox: false, sandboxProblem: problem };
+  }
   const windows = windowsSandbox(home);
-  return windows ? { sandbox: true, windows } : { sandbox: false };
+  if (windows) return { sandbox: true, windows };
+  return {
+    sandbox: false,
+    sandboxProblem: sandboxProgram()
+      ? 'The Windows sandbox (crewstead-sandbox.exe) did not start.'
+      : 'The Windows sandbox (crewstead-sandbox.exe) is missing beside the service.',
+  };
 }
 
 /** The sandbox, as `crewstead status` describes it. */
 export function sandboxLine(home: string) {
-  const { sandbox, windows } = commandSandbox(home);
+  const { sandbox, windows, bwrap, sandboxProblem } = commandSandbox(home);
   if (windows === 'users')
     return 'Windows sandbox users (no reading your files; network only when asked)';
   if (windows === 'restricted')
     return 'Windows, writes only in the project (crewstead sandbox setup isolates them fully)';
-  if (sandbox) return 'bubblewrap';
-  return process.platform === 'win32'
-    ? 'none: commands run as you, each one approved'
-    : 'none: commands run as you, each one approved (install bubblewrap to isolate them)';
+  if (sandbox) return bwrap === 'bwrap' ? 'bubblewrap' : `bubblewrap (${bwrap})`;
+  return `none: commands run as you, each one approved. ${sandboxProblem}`;
 }
 
 /** `crewstead sandbox setup|remove`: Windows asks for an administrator once (UAC). */

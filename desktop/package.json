@@ -69,7 +69,10 @@
       ],
       "category": "public.app-category.developer-tools",
       "icon": "assets/icon.png",
-      "identity": null
+      "identity": null,
+      "extendInfo": {
+        "NSMicrophoneUsageDescription": "Crewstead turns what you say into a message."
+      }
     },
     "executableName": "crewstead",
     "publish": [

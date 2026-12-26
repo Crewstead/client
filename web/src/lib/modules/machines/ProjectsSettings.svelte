@@ -123,8 +123,9 @@
               </li>
             {/each}
             {#if machine.projects.length && !machine.sandbox}<li class="provider-empty">
-                No sandbox here: commands run as you, each one approved. Install bubblewrap (bwrap)
-                to isolate them.
+                No sandbox here: commands run as you, each one approved. {#each (machine.sandboxProblem ?? 'Install bubblewrap (`bwrap`) to isolate them.').split('`') as part, index (index)}{#if index % 2}<code
+                      >{part}</code
+                    >{:else}{part}{/if}{/each}
               </li>{/if}
             {#if machine.projects.length && machine.online && !machine.browser}<li
                 class="provider-empty"

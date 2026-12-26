@@ -15,7 +15,7 @@
   import { insertMention, marked, markMentions, mentionAt } from '#lib/mentions.ts';
   import { useMentions } from '#lib/mention-list.svelte.ts';
   import { PendingFiles } from '#lib/pending-files.svelte.ts';
-  import { keepCaret, takeCaret } from './composer-caret.ts';
+  import { Dictation, keepCaret, takeCaret } from './composer-caret.ts';
   import '@crewstead/ui/composer.css';
   import '@crewstead/ui/mentions.css';
   let {
@@ -91,6 +91,13 @@
     queueMicrotask(() => input?.focus());
   }
   let text = $state('');
+  /** Words said into the box at the caret while voice input runs; null ends it. */
+  let dictation = $state<Dictation>();
+  function say(words: string | null) {
+    if (words === null) return void (dictation = undefined);
+    dictation ??= new Dictation(text, input?.selectionStart ?? text.length);
+    text = dictation.put(words, input);
+  }
   /** A command chosen from the menu, with its options, in place of the text. */
   let invoking = $state<CommandDraft>();
   let failure = $state('');
@@ -342,6 +349,7 @@
           onclick={track}
           onpaste={paste}
           rows="1"
+          readonly={!!dictation}
           maxlength="8000"
           onscroll={() => marks && input && (marks.scrollTop = input.scrollTop)}
           placeholder={enabled ? 'Ask anything, or describe a task…' : unavailable}></textarea>
@@ -375,6 +383,9 @@
           queue={!!queue}
           {stop}
           {resume}
+          chat={chat?.id}
+          heard={say}
+          failed={(message) => (failure = message)}
         />
       </div>
     </form>

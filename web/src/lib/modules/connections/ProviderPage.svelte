@@ -172,7 +172,7 @@
           {/if}
         </div>
       </section>
-      {#if connection.models.length || !connection.imageModels}<ModelList
+      {#if connection.models.length || !(connection.imageModels || provider?.speech)}<ModelList
           {connection}
           note={provider?.priceNote}
           {changed}

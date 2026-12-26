@@ -12,6 +12,7 @@
     effort = false,
     effortChoice = $bindable('auto'),
     loading = false,
+    label: name = 'Choose model',
   }: {
     models: Model[];
     value: string;
@@ -22,6 +23,8 @@
     effortChoice?: EffortChoice;
     /** The workspace's models have not arrived yet. */
     loading?: boolean;
+    /** Its accessible name, e.g. for the voice input model beside the microphone. */
+    label?: string;
   } = $props();
   const model = $derived(models.find((model) => model.id === value));
   const label = $derived(model?.label);
@@ -45,10 +48,10 @@
     {disabled}
     class="place-trigger model-picker"
     aria-haspopup="dialog"
-    aria-label="Choose model"
-    title={summary ?? 'Choose model'}
+    aria-label={name}
+    title={summary ?? name}
     onclick={() => (open = true)}
-    ><span class="picker-label">{summary ?? 'Choose model'}</span><ChevronDown size={12} /></button
+    ><span class="picker-label">{summary ?? name}</span><ChevronDown size={12} /></button
   >
 {:else}
   <span class="model-label">{summary ?? 'No model available'}</span>
