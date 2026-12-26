@@ -33,6 +33,7 @@
     failed: (message: string) => void;
   } = $props();
   const workspace = useWorkspace();
+  let send = $state<HTMLDivElement>();
   const voice = new VoiceInput((text) => heard(text));
   let models = $state<Model[]>([]);
   let picked = $state('');
@@ -70,6 +71,10 @@
 </script>
 
 <svelte:window
+  onsubmit={(event) => {
+    // Sending takes the box as it is: the recording stops, and what it was still making out is dropped.
+    if (voice.state !== 'idle' && send?.closest('form') === event.target) voice.cancel();
+  }}
   onkeydown={(event) => {
     if (event.key === 'Escape' && voice.state === 'recording') {
       event.preventDefault();
@@ -80,7 +85,7 @@
 />
 
 <!-- The box's send end: voice, then queue, stop, continue (in send's place while the box is empty) or send. -->
-<div class="composer-send">
+<div class="composer-send" bind:this={send}>
   {#if voice.state === 'recording'}<div class="composer-wave" aria-hidden="true">
       {#each voice.levels as level, index (index)}<span
           style:height="{Math.max(2, Math.round(level * 20))}px"
