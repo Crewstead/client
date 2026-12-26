@@ -156,12 +156,26 @@ jobs:
         working-directory: sandbox-windows
       - run: pnpm exec vitest run tests/unit/tool-bridge.test.ts tests/unit/sandbox-windows.test.ts
 
+  # The Linux app's bubblewrap is built in a container (scripts/bwrap.sh); the hub server's runner
+  # has no Docker, so a GitHub machine builds it and the Linux build takes it from there.
+  bwrap:
+    if: ${{ startsWith(github.ref, 'refs/tags/v') }}
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: sh desktop/scripts/bwrap.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bwrap
+          path: desktop/build-bwrap
+
   # A version tag also builds the desktop app on each system and adds its installers to the release.
   # Alongside the checks, not after them: the release is published only once both passed.
   desktop:
-    needs: [draft, windows]
+    needs: [draft, windows, bwrap]
     if: >-
       ${{ !cancelled() && startsWith(github.ref, 'refs/tags/v') && needs.draft.result == 'success'
+      && needs.bwrap.result == 'success'
       && (needs.windows.result == 'success' || needs.windows.result == 'skipped') }}
     strategy:
       fail-fast: false
@@ -195,6 +209,13 @@ jobs:
           if ('${{ matrix.part }}' -ne 'portable') {
             pnpm exec vitest run tests/unit/tool-bridge.test.ts tests/unit/sandbox-windows.test.ts
           }
+      - if: runner.os == 'Linux'
+        uses: actions/download-artifact@v4
+        with:
+          name: bwrap
+          path: desktop/build-bwrap
+      - if: runner.os == 'Linux'
+        run: chmod +x desktop/build-bwrap/bwrap
       - name: Version from the tag
         shell: bash
         working-directory: desktop
