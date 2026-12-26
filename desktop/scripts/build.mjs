@@ -2,7 +2,7 @@
 // package) as one file the app runs on Electron's own Node, and the web interface the window shows.
 import { build } from 'esbuild';
 import { spawnSync } from 'node:child_process';
-import { copyFileSync, cpSync, mkdirSync, rmSync } from 'node:fs';
+import { copyFileSync, cpSync, existsSync, mkdirSync, rmSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -52,6 +52,19 @@ if (process.platform === 'win32') {
     resolve(crate, 'target/release/crewstead-sandbox.exe'),
     resolve(out, 'daemon/crewstead-sandbox.exe'),
   );
+}
+// On Linux, bubblewrap built from its source (scripts/bwrap.sh), for computers without their own:
+// the service tries the system's first. Built once per checkout; a release build needs it.
+if (process.platform === 'linux') {
+  const bwrap = resolve(root, 'build-bwrap');
+  if (!existsSync(resolve(bwrap, 'bwrap')))
+    spawnSync('sh', [resolve(root, 'scripts/bwrap.sh')], { stdio: 'inherit' });
+  if (existsSync(resolve(bwrap, 'bwrap'))) {
+    copyFileSync(resolve(bwrap, 'bwrap'), resolve(out, 'daemon/bwrap'));
+    copyFileSync(resolve(bwrap, 'COPYING'), resolve(out, 'daemon/bwrap-COPYING'));
+    copyFileSync(resolve(bwrap, 'SOURCE'), resolve(out, 'daemon/bwrap-SOURCE'));
+  } else if (process.env.CI) throw new Error('Bubblewrap (scripts/bwrap.sh) did not build.');
+  else console.warn('Bubblewrap did not build (it needs Docker); the app relies on the system’s.');
 }
 // The interface, built fresh from this checkout's web app (never an older build left in web/build).
 const web = resolve(root, '../web');

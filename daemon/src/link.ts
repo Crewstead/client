@@ -144,6 +144,7 @@ async function linkOnce(options: LinkOptions, connected: () => void) {
     antigravity: options.agy ? await agyHello(options.agy, options.tools.home) : null,
     projects: await icons.mark(listProjects(options.tools.home)),
     sandbox: options.tools.sandbox,
+    ...(options.tools.sandboxProblem ? { sandboxProblem: options.tools.sandboxProblem } : {}),
     // Without its sandbox users, Windows keeps commands from writing outside the project only.
     sandboxKind: options.tools.windows === 'restricted' ? 'writes' : 'full',
     folders: listFolders(options.tools.home),

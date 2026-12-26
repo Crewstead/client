@@ -75,8 +75,15 @@ export function stayOn(window: BrowserWindow, origin: () => string | undefined) 
     event.preventDefault();
     external(url);
   });
-  // No camera, microphone, location or other device access for page code.
-  window.webContents.session.setPermissionRequestHandler((_contents, permission, done) =>
-    done(permission === 'notifications' || permission === 'clipboard-sanitized-write'),
-  );
+  // No camera, location or other device access for page code; the hub's own page may use the
+  // microphone for voice input, sound only.
+  window.webContents.session.setPermissionRequestHandler((_contents, permission, done, details) => {
+    if (permission === 'media') {
+      const types = 'mediaTypes' in details ? (details.mediaTypes ?? []) : [];
+      return done(
+        allowed(details.requestingUrl) && types.length > 0 && types.every((t) => t === 'audio'),
+      );
+    }
+    done(permission === 'notifications' || permission === 'clipboard-sanitized-write');
+  });
 }

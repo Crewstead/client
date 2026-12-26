@@ -28,6 +28,8 @@ export interface ToolHost extends SandboxOptions {
   home: string;
   /** Commands can run in a sandbox here. */
   sandbox?: boolean;
+  /** Without one, why not (command-sandbox.ts). */
+  sandboxProblem?: string;
   /** Headless browsers for the browser tools; without one they are refused. */
   browser?: BrowserPool;
   /** sudo's password questions, where sudo is installed. */
