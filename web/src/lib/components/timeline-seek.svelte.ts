@@ -45,7 +45,8 @@ export function seekMessage(state: () => Seek, parts: SeekParts) {
       // is not loaded again. Without pieces, earlier pages load one after another until it comes.
       const from = loadAround ? key : `${key}:${items[0]?.id}`;
       const load = loadAround ? () => loadAround(target) : loadEarlier && (() => loadEarlier(200));
-      if (!load || seeking || sought === from) return;
+      // A newer piece replaces one still loading (its load is dropped); earlier pages load one at a time.
+      if (!load || sought === from || (seeking && !loadAround)) return;
       sought = from;
       seeking = true;
       void load().finally(() => (seeking = false));

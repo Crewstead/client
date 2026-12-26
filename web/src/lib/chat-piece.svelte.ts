@@ -24,6 +24,8 @@ export class ChatPiece {
   /** How many messages come before the piece. */
   earlier = $state(0);
   branches = $state<Branches>({});
+  /** The piece being loaded: a newer ask, or going back to the latest messages, drops it. */
+  private loading?: AbortController;
 
   constructor(
     private chat: () => PieceChat,
@@ -37,14 +39,18 @@ export class ChatPiece {
     const { session, context } = this.chat();
     if (!session || !context) return;
     if (session.items.some((item) => item.id === id)) return this.leave();
+    this.loading?.abort();
+    const loading = (this.loading = new AbortController());
     try {
-      const page = await getAround(session.id, context, id, AROUND);
-      if (this.chat().session?.id !== session.id) return;
+      const page = await getAround(session.id, context, id, AROUND, loading.signal);
+      if (this.loading !== loading || this.chat().session?.id !== session.id) return;
+      this.loading = undefined;
       this.earlier = page.earlier;
       this.branches = page.branches;
       this.items = page.items;
       this.meet(page.items, page.later);
     } catch (error) {
+      if (loading.signal.aborted) return;
       this.failed(error instanceof Error ? error.message : 'Could not load that message');
     }
   }
@@ -80,6 +86,8 @@ export class ChatPiece {
 
   /** Back to the latest messages. */
   leave() {
+    this.loading?.abort();
+    this.loading = undefined;
     this.items = undefined;
     this.branches = {};
     this.earlier = 0;
