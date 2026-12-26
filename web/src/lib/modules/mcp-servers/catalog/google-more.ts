@@ -2,6 +2,7 @@ import {
   siGmail,
   siGooglebigquery,
   siGooglecalendar,
+  siGoogledocs,
   siGoogledrive,
   siGooglemaps,
   siMake,
@@ -13,6 +14,7 @@ import { oauth, own, google, type CatalogEntry } from './entries.ts';
 export const googleMore: CatalogEntry[] = [
   google('gmail', 'Gmail', 'Read mail, draft and label', 'gmailmcp', siGmail),
   google('google_drive', 'Google Drive', 'Files in Drive', 'drivemcp', siGoogledrive),
+  google('google_docs', 'Google Docs', 'Read and edit documents', 'docsmcp', siGoogledocs),
   google(
     'google_calendar',
     'Google Calendar',
