@@ -49,8 +49,25 @@ export interface SettingsTab {
   load: Lazy<Record<string, never>>;
 }
 export type SettingsPanel = {
-  [Slot in SlotName]: { slot: Slot; order: number; load: Lazy<SlotProps[Slot]> };
+  [Slot in SlotName]: {
+    slot: Slot;
+    order: number;
+    load: Lazy<SlotProps[Slot]>;
+    /** A chat-panel part that takes an icon of its own in the experimental activity bar. */
+    view?: ChatView;
+  };
 }[SlotName];
+
+/** An icon in a chat's activity bar and the view it opens, as VS Code's side bar views. */
+export interface ChatView {
+  id: string;
+  label: string;
+  icon: Component<{ size?: number }>;
+  /** Shown in the view while it holds nothing. */
+  empty: string;
+  /** Only in chats on a project folder, not the cloud or the whole computer. */
+  project?: boolean;
+}
 
 /** A page at /settings/<section>/<id>, e.g. one organisation. */
 export interface SettingsPage {

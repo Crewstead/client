@@ -1,12 +1,12 @@
 <script lang="ts" module>
-  export type ActivityView = 'subagents' | 'watches' | 'terminals' | 'browsers' | 'git' | 'plans';
+  /** A core view ('subagents', 'git', …) or a module's own (its `view.id`). */
+  export type ActivityView = string;
   const KEY = 'crewstead-activity-view';
-  const VIEWS: ActivityView[] = ['subagents', 'watches', 'terminals', 'browsers', 'git', 'plans'];
   /** The view last opened on this device; browser storage may be off. */
   export function savedView(): ActivityView {
     try {
       const value = localStorage.getItem(KEY) as ActivityView | null;
-      return value && VIEWS.includes(value) ? value : 'subagents';
+      return value || 'subagents';
     } catch {
       return 'subagents';
     }

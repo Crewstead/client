@@ -5,7 +5,6 @@
     GitBranch,
     Globe,
     List,
-    ListChecks,
     ListTree,
     Plus,
     Radar,
@@ -17,6 +16,8 @@
   import ResizeHandle from '../ResizeHandle.svelte';
   import { chatPanelWidth } from '#lib/panel-widths.svelte.ts';
   import ModuleSlot from '#lib/modules/ModuleSlot.svelte';
+  import { activeModules, panelsFor } from '#lib/modules/registry.ts';
+  import { useWorkspace } from '#lib/workspace.svelte.ts';
   import ActivityBar, { savedView, type ActivityView } from './ActivityBar.svelte';
   import PanelBrowsers from './PanelBrowsers.svelte';
   import PanelSubagents from './PanelSubagents.svelte';
@@ -48,17 +49,22 @@
   );
   const git = new GitChanges();
   const terminals = useTerminals();
+  const workspace = useWorkspace();
+  // Modules' own views (Plans, Walkthroughs), in their order.
+  const moduleViews = $derived(
+    panelsFor(activeModules(workspace.catalog?.modules), 'chat-panel').flatMap((panel) =>
+      panel.view && (place || !panel.view.project) ? [panel.view] : [],
+    ),
+  );
   const views = $derived([
     { id: 'subagents' as const, label: 'Subagents', icon: Bot },
     { id: 'watches' as const, label: 'Watches', icon: Radar },
     { id: 'terminals' as const, label: 'Terminals', icon: SquareTerminal },
     { id: 'browsers' as const, label: 'Browsers', icon: Globe },
     ...(place
-      ? [
-          { id: 'git' as const, label: 'Source Control', icon: GitBranch, badge: git.count },
-          { id: 'plans' as const, label: 'Plans', icon: ListChecks },
-        ]
+      ? [{ id: 'git' as const, label: 'Source Control', icon: GitBranch, badge: git.count }]
       : []),
+    ...moduleViews,
   ]);
   const view = $derived<ActivityView>(
     views.some((entry) => entry.id === picked) ? picked : 'subagents',
@@ -72,12 +78,12 @@
     untrack(() => void git.load(place));
   });
   const empty = $derived<Record<ActivityView, string>>({
+    ...Object.fromEntries(moduleViews.map((entry) => [entry.id, entry.empty])),
     subagents: 'No subagents in this chat.',
     watches: 'No watches.',
     terminals: 'No terminals.',
     browsers: 'No browsers open.',
     git: '',
-    plans: 'No plans in this project.',
   });
 </script>
 
@@ -122,15 +128,16 @@
         aria-labelledby={`activity-tab-${entry.id}`}
         hidden={view !== entry.id}
       >
-        {#if entry.id === 'subagents'}<PanelSubagents {session} full />
+        {#if entry.id === 'subagents'}<PanelSubagents {session} full /><ModuleSlot
+            slot="chat-panel"
+            props={{ session, full: true }}
+            view={null}
+          />
         {:else if entry.id === 'watches'}<PanelWatches {session} />
         {:else if entry.id === 'terminals'}<PanelTerminals />
         {:else if entry.id === 'browsers'}<PanelBrowsers {session} used={usedBrowser} />
         {:else if entry.id === 'git'}<GitView {git} sessionId={session.id} online={!!project} />
-        {:else if entry.id === 'plans'}<ModuleSlot
-            slot="chat-panel"
-            props={{ session, full: true }}
-          />{/if}
+        {:else}<ModuleSlot slot="chat-panel" props={{ session, full: true }} view={entry.id} />{/if}
         {#if empty[entry.id]}<p class="panel-empty panel-pane-empty">{empty[entry.id]}</p>{/if}
       </div>
     {/each}

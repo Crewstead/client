@@ -17,7 +17,19 @@ export const walkthroughsClient: ClientModule = {
       load: () => import('./WalksSettings.svelte'),
     },
   ],
-  panels: [{ slot: 'chat-panel', order: 6, load: () => import('./PanelWalks.svelte') }],
+  panels: [
+    {
+      slot: 'chat-panel',
+      order: 6,
+      load: () => import('./PanelWalks.svelte'),
+      view: {
+        id: 'walkthroughs',
+        label: 'Walkthroughs',
+        icon: BookOpen,
+        empty: 'No walkthroughs in this chat.',
+      },
+    },
+  ],
   sidebarLinks: [{ label: 'Walkthroughs', href: '/settings?tab=walkthroughs', icon: BookOpen }],
   embeds: { walkthrough: () => import('./WalkEmbed.svelte') },
   toolViews: { [WALKTHROUGH_TOOL]: () => import('./WalkCard.svelte') },
