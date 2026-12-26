@@ -285,7 +285,7 @@
     }
     if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
       event.preventDefault();
-      void submit();
+      input?.form?.requestSubmit();
     }
   }
 </script>

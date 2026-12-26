@@ -68,6 +68,8 @@ export class VoiceInput {
         stream,
         audio.sampleRate,
         (words) => {
+          // A dropped stream's late words go nowhere.
+          if (this.provider !== provider || this.state === 'idle') return;
           this.words = words;
           this.heard(this.text);
         },
@@ -134,6 +136,7 @@ export class VoiceInput {
   cancel() {
     if (this.state === 'idle') return;
     this.provider?.close();
+    this.provider = undefined;
     this.release();
     this.state = 'idle';
   }
