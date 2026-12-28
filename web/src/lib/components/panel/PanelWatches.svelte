@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { SETTLE_MS } from './settle.ts';
   import PanelSection from './PanelSection.svelte';
   import { Radar, Square, SquareTerminal } from '@lucide/svelte';
   import { useTerminals } from '#lib/terminals/terminals.svelte.ts';
@@ -31,11 +32,12 @@
       .map((item) => item.status)
       .join(),
   );
+  // Once a burst of updates settles (a chat catching up sends many), not for each of them.
   $effect(() => {
     void session.id;
     void calls;
-    void session.items.length;
-    void load();
+    const timer = setTimeout(load, SETTLE_MS);
+    return () => clearTimeout(timer);
   });
   $effect(() => {
     if (!watches.some((watch) => !watch.ended)) return;

@@ -37,6 +37,7 @@ import {
   PlugZap,
   Unplug,
   Settings2,
+  ArrowDownUp,
 } from '@lucide/svelte';
 import { kindOf, type ToolKind } from './tool-kinds.ts';
 
@@ -53,6 +54,7 @@ const shown: Record<string, { title: string; icon: typeof Wrench }> = {
   browser_type: { title: 'Type', icon: Keyboard },
   browser_select: { title: 'Choose option', icon: ListChecks },
   browser_snapshot: { title: 'Look at page', icon: ScanText },
+  browser_scroll: { title: 'Scroll', icon: ArrowDownUp },
   browser_screenshot: { title: 'Screenshot', icon: Camera },
   browser_logs: { title: 'Browser errors', icon: ListX },
   browser_close: { title: 'Close browser', icon: SquareX },
@@ -105,6 +107,7 @@ const shown: Record<string, { title: string; icon: typeof Wrench }> = {
   web_type: { title: 'Type (server browser)', icon: Keyboard },
   web_select: { title: 'Choose option (server browser)', icon: ListChecks },
   web_snapshot: { title: 'Look at page (server)', icon: ScanText },
+  web_scroll: { title: 'Scroll (server browser)', icon: ArrowDownUp },
   web_screenshot: { title: 'Screenshot (server)', icon: Camera },
   web_logs: { title: 'Server browser errors', icon: ListX },
   web_close: { title: 'Close server browser', icon: SquareX },

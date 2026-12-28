@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { SETTLE_MS } from './settle.ts';
   import PanelSection from './PanelSection.svelte';
   import { Bot } from '@lucide/svelte';
   import { resolve } from '$app/paths';
@@ -32,11 +33,13 @@
       .map((item) => item.status)
       .join(),
   );
+  // Once a burst of updates settles (a chat catching up sends many), not for each of them.
   $effect(() => {
     void session.id;
     void agentCalls;
     void session.status;
-    void load().catch(() => {});
+    const timer = setTimeout(() => void load().catch(() => {}), SETTLE_MS);
+    return () => clearTimeout(timer);
   });
   $effect(() => {
     if (!subagents.some((agent) => busy(agent.status)) && !busy(session.status)) return;

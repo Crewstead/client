@@ -128,7 +128,10 @@ export function shownPart(
 ) {
   const { piece } = chat;
   const open = !!piece.items;
+  const last = session.items.at(-1);
   return {
+    // The chat's own end, whatever part is shown: what is new there, not what loads around a pin.
+    end: `${last?.id}:${last?.text.length ?? 0}:${last?.status}`,
     items: piece.items ?? session.items,
     earlier: open ? piece.earlier : chat.earlier,
     later: open,

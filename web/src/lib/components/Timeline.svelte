@@ -52,6 +52,7 @@
     later = false,
     loadLater,
     loadAround,
+    end,
     leave,
   }: {
     items: TimelineItem[];
@@ -76,6 +77,8 @@
     loadLater?: () => Promise<boolean>;
     /** Shows the piece around a message that is not loaded. */
     loadAround?: (id: string) => Promise<void>;
+    /** Changes when the chat's latest message does (a new one, or more of its text). */
+    end?: string;
     /** Back from the piece to the latest messages. */
     leave?: () => void;
   } = $props();
@@ -213,12 +216,12 @@
   $effect(() => {
     if ((drawn.until || later) && follow?.following) follow.release();
   });
-  // While the reader is away from the end, the button marks that messages changed below.
-  const change = $derived(
-    `${items.length}:${items.at(-1)?.id}:${items.at(-1)?.text.length ?? 0}:${items.at(-1)?.status}`,
-  );
+  // While the reader is away from the end, the button marks that the chat's end changed: not earlier
+  // messages loading above, nor the parts around a pin.
+  // Derived, so the same end read again (the part shown changed, e.g. earlier messages loaded) is no change.
+  const chatEnd = $derived(end);
   $effect(() => {
-    void change;
+    void chatEnd;
     untrack(() => {
       if (follow && !follow.following) follow.unseen = true;
     });

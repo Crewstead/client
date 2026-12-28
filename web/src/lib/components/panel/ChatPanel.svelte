@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { SETTLE_MS } from './settle.ts';
   import ResizeHandle from '../ResizeHandle.svelte';
   import { chatPanelWidth } from '#lib/panel-widths.svelte.ts';
   import { ChartNoAxesColumn, FileDiff, Paperclip, Folder, Monitor, X } from '@lucide/svelte';
@@ -50,15 +51,19 @@
     Object.values(session.usage ?? {}).reduce((sum, usage) => sum + usage.input + usage.output, 0),
   );
   let cost = $state<{ usd: number; estimated: boolean }>();
-  // Cost changes when a reply ends; read again whenever the chat settles.
+  // Cost changes when a reply ends; read again once the chat settles, not for each update of a burst.
   $effect(() => {
     if (session.status === 'running' || session.status === 'awaiting_approval') return;
     void session.updatedAt;
-    void request<{ usd: number; estimated: boolean }>(
-      scoped(`/sessions/${session.id}/cost`, workspace.context),
-    )
-      .then((value) => (cost = value))
-      .catch(() => (cost = undefined));
+    const id = session.id;
+    const timer = setTimeout(() => {
+      void request<{ usd: number; estimated: boolean }>(
+        scoped(`/sessions/${id}/cost`, workspace.context),
+      )
+        .then((value) => (cost = value))
+        .catch(() => (cost = undefined));
+    }, SETTLE_MS);
+    return () => clearTimeout(timer);
   });
   const rules = $derived(
     project?.kind === 'computer'
