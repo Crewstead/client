@@ -60,6 +60,11 @@ use this computer. After that it runs in the tray and starts with the computer.
 The token comes from the hub: **Settings → Projects → Connect a computer**. To start it with the
 computer, run it from a systemd user unit or Task Scheduler. `--headless help` lists its commands.
 
+## Documentation
+
+[The documentation](docs/README.md) covers models, chats, approvals, computers and projects, tools,
+skills, automation, and running a hub.
+
 ## Development
 
 ```bash
