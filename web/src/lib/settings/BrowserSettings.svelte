@@ -3,26 +3,34 @@
   import LoadingRows from '#lib/components/LoadingRows.svelte';
   import OptionPicker from '#lib/components/OptionPicker.svelte';
   import { siteData, type SiteCount } from '#lib/desktop/site-data.ts';
+  import { notices } from '#lib/notices.svelte.ts';
   import '@crewstead/ui/settings-cards.css';
   import '@crewstead/ui/projects.css';
   import '@crewstead/ui/providers.css';
   import '@crewstead/ui/site-data.css';
   const plural = (count: number) => (count === 1 ? '1 cookie' : `${count} cookies`);
-  const reason = (cause: unknown) =>
-    (cause instanceof Error ? cause.message : String(cause)).replace(/^Error invoking[^:]*: /, '');
+  /** Shows why the app could not do it, without the app's own prefix. */
+  const failed = (cause: unknown) =>
+    notices.show(
+      (cause instanceof Error ? cause.message : String(cause)).replace(
+        /^Error invoking[^:]*: /,
+        '',
+      ),
+    );
 
   let kept = $state<SiteCount[]>();
-  let error = $state('');
+  /** The kept sites could not be read: no more loading rows. */
+  let unread = $state(false);
   async function refresh() {
     try {
       kept = await siteData.kept();
     } catch (cause) {
-      error = reason(cause);
+      unread = true;
+      failed(cause);
     }
   }
   async function remove(site: string) {
-    error = '';
-    await siteData.remove(site).catch((cause) => (error = reason(cause)));
+    await siteData.remove(site).catch(failed);
     await refresh();
   }
 
@@ -41,18 +49,16 @@
     sites = undefined;
     chosen = [];
     note = '';
-    error = '';
     if (!id) return;
     try {
       sites = await siteData.sites(id);
     } catch (cause) {
-      error = reason(cause);
+      failed(cause);
     }
   }
   async function bring() {
     busy = true;
     note = '';
-    error = '';
     try {
       const done = await siteData.import(source, chosen);
       if (!done.cancelled) {
@@ -63,7 +69,7 @@
         await refresh();
       }
     } catch (cause) {
-      error = reason(cause);
+      failed(cause);
     } finally {
       busy = false;
     }
@@ -82,12 +88,10 @@
   The browser chats on this computer use, in the panel beside the chat. It keeps its own sign-ins,
   apart from your other browsers.
 </SettingsHeading>
-{#if error}<p class="error-banner" role="alert">{error}</p>{/if}
-
 <section class="settings-section" aria-label="Sites in the app browser">
   <SettingsHeading title="Sites it keeps data for" />
   <div class="settings-card setting-lines site-kept">
-    {#if !kept}<LoadingRows label="Loading sites" />{/if}
+    {#if !kept && !unread}<LoadingRows label="Loading sites" />{/if}
     <ul>
       {#each kept ?? [] as entry (entry.site)}
         <li aria-label={entry.site}>

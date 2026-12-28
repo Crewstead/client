@@ -190,6 +190,3 @@
   color: var(--muted);
   font-size: 12px;
 }
-.summarizer-error {
-  color: var(--danger);
-}

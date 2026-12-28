@@ -1,9 +1,10 @@
 <script lang="ts">
   import { SquareTerminal } from '@lucide/svelte';
   import type { MachineView } from '@crewstead/core/protocol';
+  import { notices, showError } from '#lib/notices.svelte.ts';
   import { computerProjects } from './api.ts';
   import RowMenu, { type MenuItem } from '#lib/components/RowMenu.svelte';
-  let { machine, changed }: { machine: MachineView; changed: (error?: string) => void } = $props();
+  let { machine, changed }: { machine: MachineView; changed: () => void } = $props();
   /** Inside the Crewstead app on this very computer, which may also turn terminals on. */
   const desktop = (
     globalThis as {
@@ -21,16 +22,17 @@
     const problem = await desktop!.computerSetting!('terminals', true).catch(
       () => 'That did not work.',
     );
+    if (problem) notices.show(problem);
     // The computer tells the hub a moment later.
-    setTimeout(() => changed(problem || undefined), 1_200);
+    setTimeout(changed, 1_200);
   }
   async function turnOff() {
     try {
       await computerProjects.computer(machine.id, { terminals: false });
-      changed();
     } catch (cause) {
-      changed(cause instanceof Error ? cause.message : 'That did not work.');
+      showError(cause, 'That did not work.');
     }
+    changed();
   }
   // Like the whole computer: on only at the computer itself, off from anywhere.
   const items = $derived<MenuItem[]>(

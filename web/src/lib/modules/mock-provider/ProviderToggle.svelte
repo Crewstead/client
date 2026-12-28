@@ -2,15 +2,14 @@
   import Modal from '#lib/components/Modal.svelte';
   import { useWorkspace } from '#lib/workspace.svelte.ts';
   import { request } from '#lib/api.ts';
+  import { showError } from '#lib/notices.svelte.ts';
   let { enabled }: { enabled: boolean } = $props();
   const workspace = useWorkspace();
   const id = $props.id();
   let dialog = $state<HTMLDialogElement>();
   let busy = $state(false);
-  let error = $state('');
   async function toggle() {
     busy = true;
-    error = '';
     try {
       await request('/modules/mock-provider', {
         method: 'PATCH',
@@ -19,7 +18,7 @@
       await workspace.refresh();
       dialog?.close();
     } catch (cause) {
-      error = cause instanceof Error ? cause.message : 'Could not change this setting';
+      showError(cause, 'Could not change this setting');
     } finally {
       busy = false;
     }
@@ -39,7 +38,6 @@
     <p id={`${id}-description`} class="dialog-description">
       Any test reply in progress stops. Your chats stay readable.
     </p>
-    {#if error}<p role="alert" class="error-banner">{error}</p>{/if}
     <div class="dialog-actions">
       <button class="button subtle" onclick={() => dialog?.close()}>Cancel</button><button
         class="button danger"
@@ -52,5 +50,4 @@
   <button class="button subtle small" disabled={busy} onclick={toggle}
     >{busy ? 'Turning on…' : 'Turn on'}</button
   >
-  {#if error}<p class="row-error" role="alert">{error}</p>{/if}
 {/if}

@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import type { MachineView } from '@crewstead/core/protocol';
+  import { notices, showError } from '#lib/notices.svelte.ts';
   import type { Program } from './programs.ts';
   let {
     program,
@@ -19,13 +20,11 @@
     /** A code was sent and the program is checking it. */
     sent?: boolean;
   } = $props();
-  let error = $state('');
   /** The sign-in is being started; its page follows shortly. */
   let starting = $state(false);
   const account = $derived(program.of(machine)?.accounts[0]);
   /** Starts the program's sign-in there, which prints the provider's page for the owner. */
   async function start() {
-    error = '';
     sent = false;
     starting = true;
     try {
@@ -33,7 +32,7 @@
       if (account) await program.api.login(machine.id, account.id);
       else await begin();
     } catch (cause) {
-      error = cause instanceof Error ? cause.message : 'Could not start the sign-in.';
+      showError(cause, 'Could not start the sign-in.');
       starting = false;
     }
   }
@@ -44,22 +43,22 @@
   /** Sends the pasted code to the waiting sign-in; Connect calls it. */
   export async function connect() {
     if (!account || !code.trim()) return;
-    error = '';
     try {
       await program.api.code(machine.id, account.id, code.trim());
       code = '';
       sent = true;
     } catch (cause) {
-      error = cause instanceof Error ? cause.message : 'Could not send the code.';
+      showError(cause, 'Could not send the code.');
     }
   }
   // A sign-in that ended without signing in: that code did not work.
   $effect(() => {
     if (sent && account && !account.signingIn && !account.signedIn) {
       sent = false;
-      error =
+      notices.show(
         account.signInError ??
-        'That code did not work. Open the sign-in again and paste the new code.';
+          'That code did not work. Open the sign-in again and paste the new code.',
+      );
     }
   });
   onMount(() => {
@@ -105,4 +104,3 @@
   </ol>
   {#if sent}<p role="status">Checking the code…</p>{/if}
 {/if}
-{#if error}<p class="error-banner" role="alert">{error}</p>{/if}

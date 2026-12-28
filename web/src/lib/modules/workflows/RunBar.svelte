@@ -3,9 +3,9 @@
   import type { Session, WorkflowRun } from '@crewstead/core/protocol';
   import { runs } from './api.ts';
   import { runState, watchRun } from './run-state.svelte.ts';
+  import { showError } from '#lib/notices.svelte.ts';
   import '@crewstead/ui/workflows.css';
   let { session }: { session: Session } = $props();
-  let error = $state('');
   let busy = $state(false);
   // Read again as the chat changes: each step's message and reply move the run.
   const moves = $derived(
@@ -29,11 +29,10 @@
   const title = $derived(at && 'title' in at ? at.title : '');
   async function act(action: () => Promise<WorkflowRun>) {
     busy = true;
-    error = '';
     try {
       runState.runs[session.id] = await action();
     } catch (cause) {
-      error = cause instanceof Error ? cause.message : 'That did not work';
+      showError(cause, 'That did not work');
     } finally {
       busy = false;
     }
@@ -80,6 +79,5 @@
             >{/each}
         </div>{/if}
     {:else if run.status === 'paused' && run.reason}<p class="wf-run-ask">{run.reason}</p>{/if}
-    {#if error}<p class="wf-run-ask failed" role="alert">{error}</p>{/if}
   </section>
 {/if}

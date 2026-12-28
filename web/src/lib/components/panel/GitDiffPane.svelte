@@ -3,6 +3,7 @@
   import type { GitFile } from '@crewstead/core/protocol';
   import GitDiff from './GitDiff.svelte';
   import type { GitRepo } from './git-changes.svelte.ts';
+  import { showError } from '#lib/notices.svelte.ts';
   let {
     repo,
     file,
@@ -18,7 +19,6 @@
     close: () => void;
   } = $props();
   let diff = $state<{ diff: string; cut: boolean }>();
-  let error = $state('');
   const SPLIT_KEY = 'crewstead-diff-split';
   /** The old file beside the new, as VS Code's diff editor; remembered on this device. */
   let split = $state(read());
@@ -39,11 +39,10 @@
   }
   $effect(() => {
     diff = undefined;
-    error = '';
     repo
       .diff(file, staged)
       .then((answer) => (diff = answer))
-      .catch((cause) => (error = cause instanceof Error ? cause.message : 'Could not read it.'));
+      .catch((cause: unknown) => showError(cause, 'Could not read it.'));
   });
   const at = $derived(file.path.lastIndexOf('/'));
   // As VS Code names a diff's tab: the file, then which side of the index it shows.
@@ -112,9 +111,7 @@
       ><X size={16} /></button
     >
   </header>
-  {#if error}
-    <p class="panel-empty failed" role="alert">{error}</p>
-  {:else if body !== undefined && !body.trim()}
+  {#if body !== undefined && !body.trim()}
     <p class="panel-empty">No text changes.</p>
   {:else if body !== undefined}
     <GitDiff diff={body} path={file.path} {split} />

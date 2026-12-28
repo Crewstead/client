@@ -3,20 +3,18 @@
   import { resolve } from '$app/paths';
   import { LoaderCircle, Plus } from '@lucide/svelte';
   import { useWorkspace } from '#lib/workspace.svelte.ts';
+  import { notices } from '#lib/notices.svelte.ts';
   import { addProject, canAddProject } from '#lib/desktop/add-project.ts';
   import '@crewstead/ui/dialogs.css';
   import '@crewstead/ui/place-dialog.css';
   import '@crewstead/ui/add-project.css';
   let {
     added,
-    problem,
     close,
     tile = false,
   }: {
     /** A project was added and the hub lists it: open it. */
     added: (id: string) => void;
-    /** What went wrong, or '' once it is fine again. */
-    problem: (text: string) => void;
     /** Closes the panel on a phone, when a link leaves it. */
     close: () => void;
     /** Shown as a tile at the foot of the projects bar. */
@@ -31,7 +29,7 @@
   async function add() {
     // Projects are on the owner's own computers, which an organisation may not allow.
     if (workspace.context !== 'personal' && !workspace.catalog?.policy.allowPersonal) {
-      problem('This organisation does not allow members’ own computers.');
+      notices.show('This organisation does not allow members’ own computers.');
       return;
     }
     if (!canAddProject()) {
@@ -39,11 +37,10 @@
       return;
     }
     adding = true;
-    problem('');
     const result = await addProject(workspace);
     adding = false;
     if (result === 'cancelled') return;
-    if ('problem' in result) problem(result.problem);
+    if ('problem' in result) notices.show(result.problem);
     else added(result.id);
   }
 </script>

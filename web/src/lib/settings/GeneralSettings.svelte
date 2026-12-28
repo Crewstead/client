@@ -4,6 +4,7 @@
   import ChoicePicker from '#lib/components/ChoicePicker.svelte';
   import DesktopAppSettings from '#lib/desktop/DesktopAppSettings.svelte';
   import { useWorkspace } from '#lib/workspace.svelte.ts';
+  import { showError } from '#lib/notices.svelte.ts';
   import { approvalModes } from '#lib/approval-modes.ts';
   import NotificationsRow from './NotificationsRow.svelte';
   import '@crewstead/ui/projects.css';
@@ -11,14 +12,12 @@
   const mode = $derived(workspace.catalog?.preferences.approvalMode ?? 'ask');
   const current = $derived(approvalModes.find((option) => option.value === mode));
   let busy = $state(false);
-  let error = $state('');
   async function choose(value: ApprovalMode) {
     busy = true;
-    error = '';
     try {
       await workspace.setApprovalMode(value);
     } catch (cause) {
-      error = cause instanceof Error ? cause.message : 'Could not change approvals.';
+      showError(cause, 'Could not change approvals.');
     } finally {
       busy = false;
     }
@@ -35,7 +34,6 @@
           <span class="row-status"
             >{current?.hint}. Applies to new chats; each chat can change its own.</span
           >
-          {#if error}<span class="row-error" role="alert">{error}</span>{/if}
         </span>
         <ChoicePicker
           label="How tool calls are approved"

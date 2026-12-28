@@ -20,6 +20,7 @@
   } from '@crewstead/core/protocol';
   import { fileName, saveFile } from '#lib/download.ts';
   import { workflowFile, workflows } from './api.ts';
+  import { showError } from '#lib/notices.svelte.ts';
   import FlowNodeView from './FlowNode.svelte';
   import NodeFields from './NodeFields.svelte';
   import EdgeFields from './EdgeFields.svelte';
@@ -45,7 +46,6 @@
   let nodes = $state.raw<FlowNode[]>([]);
   let edges = $state.raw<FlowEdge[]>([]);
   let selected = $state<{ node?: string; edge?: string }>({});
-  let error = $state('');
   let saved = $state(true);
   let busy = $state(false);
   let confirming = $state(false);
@@ -61,7 +61,7 @@
       ({ nodes, edges } = toFlow(workflow.graph));
       vars = workflow.graph.vars ?? {};
     } catch (cause) {
-      error = cause instanceof Error ? cause.message : 'Could not load the workflow';
+      showError(cause, 'Could not load the workflow');
     }
   });
   const edited = () => (saved = false);
@@ -101,12 +101,11 @@
   };
   async function save() {
     busy = true;
-    error = '';
     try {
       workflow = await workflows.update(id, { name: name.trim() || 'Workflow', graph });
       saved = true;
     } catch (cause) {
-      error = cause instanceof Error ? cause.message : 'Could not save';
+      showError(cause, 'Could not save');
     } finally {
       busy = false;
     }
@@ -122,7 +121,7 @@
       await workflows.remove(id);
       await goto(back);
     } catch (cause) {
-      error = cause instanceof Error ? cause.message : 'Could not delete';
+      showError(cause, 'Could not delete');
       busy = false;
     }
   }
@@ -166,7 +165,6 @@
       onclick={save}>{saved ? 'Saved' : 'Save'}</button
     >
   </header>
-  {#if error}<p class="error-banner" role="alert">{error}</p>{/if}
   {#if workflow && problems.length && !saved}<p class="wf-problem">{problems[0]}</p>{/if}
   <div class="wf-body">
     <div class="wf-canvas">

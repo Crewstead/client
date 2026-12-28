@@ -9,7 +9,6 @@
   let { session, extras }: { session: Session; extras: Record<string, unknown> } = $props();
   /** The chat's tasks, once read; until then the soonest run came with the chat itself. */
   let list = $state<ScheduledTask[]>();
-  let error = $state('');
   let open = $state(false);
   let editing = $state<{ task?: ScheduledTask }>();
   async function load() {
@@ -95,15 +94,11 @@
           open = false;
           editing = { task };
         }}
-        changed={(problem) => {
-          error = problem ?? '';
-          void load();
-        }}
+        changed={() => void load()}
       />
     {:else}<p class="popover-empty">
         Nothing yet. Schedule a prompt to run here later or on repeat, or ask the model to.
       </p>{/if}
-    {#if error}<p class="popover-empty failed" role="alert">{error}</p>{/if}
   </div>
   <div class="popover-foot">
     <button type="button" onclick={schedule}><Plus size={14} />Schedule a task</button>

@@ -123,9 +123,6 @@
 .panel-actions .panel-link {
   margin-top: 0;
 }
-.panel-empty.failed {
-  color: var(--danger);
-}
 .panel-facts {
   display: grid;
   grid-template-columns: max-content minmax(0, 1fr);

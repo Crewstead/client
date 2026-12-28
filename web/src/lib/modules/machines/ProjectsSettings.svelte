@@ -12,6 +12,7 @@
   import TerminalsRow from './TerminalsRow.svelte';
   import AddComputer from './AddComputer.svelte';
   import { useWorkspace } from '#lib/workspace.svelte.ts';
+  import { notices, showError } from '#lib/notices.svelte.ts';
   import '@crewstead/ui/settings-cards.css';
   import '@crewstead/ui/providers.css';
   import '@crewstead/ui/projects.css';
@@ -21,7 +22,8 @@
   // The hub's own Claude Code service runs only Claude Code: no projects, terminals or whole computer.
   const computers = $derived(list.filter((machine) => !machine.hosted));
   let loaded = $state(false);
-  let error = $state('');
+  /** The list is polled: a failure shows once, not again on every try until it works. */
+  let loadFailed = false;
   const workspace = useWorkspace();
   let adding = $state(false);
   let connecting = $state(false);
@@ -31,7 +33,8 @@
     const result = await addProject(workspace);
     adding = false;
     if (result === 'cancelled') return;
-    await changed('problem' in result ? result.problem : undefined);
+    if ('problem' in result) notices.show(result.problem);
+    await load();
   }
   async function load() {
     try {
@@ -40,18 +43,16 @@
         machines.list(),
         computerProjects.workspaces().catch(() => ({})),
       ]);
-      error = '';
+      loadFailed = false;
     } catch (cause) {
-      error = cause instanceof Error ? cause.message : 'Could not load your computers.';
+      if (!loadFailed) showError(cause, 'Could not load your computers.');
+      loadFailed = true;
     } finally {
       loaded = true;
     }
   }
-  /** After a change: reload, and show what went wrong if anything did. */
-  async function changed(problem?: string) {
-    await load();
-    if (problem) error = problem;
-  }
+  /** After a change: reload. */
+  const changed = () => void load();
   onMount(() => {
     void load();
     // Projects change when they are added on a computer, or it goes on- or offline.
@@ -69,7 +70,6 @@
           ><Plus size={14} aria-hidden="true" />Add project</button
         >{/if}{/snippet}
   </SettingsHeading>
-  {#if error}<p class="error-banner" role="alert">{error}</p>{/if}
   {#if !loaded}
     <div class="settings-card"><LoadingRows label="Loading your computers" rows={3} /></div>
   {/if}

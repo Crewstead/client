@@ -19,6 +19,7 @@
   import LiveScreen from './LiveScreen.svelte';
   import LiveTabs from './LiveTabs.svelte';
   import LiveToolbar from './LiveToolbar.svelte';
+  import { showError } from '#lib/notices.svelte.ts';
   import '@crewstead/ui/live-browser.css';
   import '@crewstead/ui/live-zoom.css';
   const workspace = useWorkspace();
@@ -53,7 +54,6 @@
     const url = current?.url ?? session.url;
     return { title: pageName(current?.title || session.title, url), chat: chatTitle(session), url };
   };
-  let error = $state('');
   let controlling = $state(false);
   /** The browser takes the whole screen (for a phone): no sidebar, no heading. */
   let full = $state(false);
@@ -66,9 +66,7 @@
   });
   /** Inputs go one after another, so the page gets them in order. */
   let sending = Promise.resolve();
-  const failed = (cause: unknown) => {
-    error = cause instanceof Error ? cause.message : 'The browser did not take that.';
-  };
+  const failed = (cause: unknown) => showError(cause, 'The browser did not take that.');
   function send(session: Watchable, input: LiveInput) {
     sending = sending.then(() =>
       request(livePath(session, 'input'), { method: 'POST', body: JSON.stringify(input) }).then(
@@ -93,7 +91,6 @@
   }
   let toolbar = $state<LiveToolbar>();
   async function control(session: Watchable, action: LiveControl) {
-    error = '';
     try {
       const opened = await live.control(session, action);
       if (action === 'close' || opened) await live.refresh(bases);
@@ -106,7 +103,6 @@
     }
   }
   async function go(session: Watchable, typed: string) {
-    error = '';
     try {
       await live.navigate(session, typed);
     } catch (cause) {
@@ -167,7 +163,6 @@
           go={(typed) => go(selected, typed)}
           openChat={() => goto(resolve('/sessions/[id]', { id: selected.chatId }))}
         />
-        {#if error}<p class="error-banner" role="alert">{error}</p>{/if}
         {#key selectedId}
           <LiveScreen
             base={selectedBase}

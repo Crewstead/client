@@ -62,6 +62,4 @@
       <GitRepoView git={repo} tree={git.tree} {sessionId} />
     {/if}
   </div>
-{:else if git.error}
-  <p class="panel-empty failed" role="alert">{git.error}</p>
 {/if}

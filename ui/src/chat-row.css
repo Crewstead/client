@@ -137,12 +137,6 @@
 .chat-actions button:focus-visible {
   outline-offset: 0;
 }
-.chat-error {
-  font-size: var(--text-xs);
-  color: var(--danger);
-  padding: 4px 10px;
-  margin: 0;
-}
 /* A chat's state at the end of its row: working, waiting for the owner, or a reply not seen yet. */
 .chat-state {
   flex-shrink: 0;

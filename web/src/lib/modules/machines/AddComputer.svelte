@@ -4,6 +4,7 @@
   import type { MachineView } from '@crewstead/core/protocol';
   import { serverUrl } from '#lib/auth/connection.ts';
   import CopyLine from '#lib/components/CopyLine.svelte';
+  import { showError } from '#lib/notices.svelte.ts';
   import { machines } from './api.ts';
   import '@crewstead/ui/dialogs.css';
   /** Connects a computer with no window to sign in from (a server): a command and a one-time token. */
@@ -12,14 +13,11 @@
   const command = `Crewstead --headless connect ${serverUrl()}`;
   let created = $state<{ machine: MachineView; token: string }>();
   let online = $state(false);
-  let error = $state('');
   onMount(() => {
     machines
       .create('New computer')
       .then((made) => (created = made))
-      .catch(
-        (cause) => (error = cause instanceof Error ? cause.message : 'Could not create a token'),
-      );
+      .catch((cause) => showError(cause, 'Could not create a token'));
     const timer = setInterval(async () => {
       if (!created || online) return;
       const list = await machines.list().catch(() => []);
@@ -47,7 +45,6 @@
     </li>
   </ol>
   {#if created}<p role="status">{online ? 'Connected.' : 'Waiting for it to connect…'}</p>{/if}
-  {#if error}<p class="error-banner" role="alert">{error}</p>{/if}
   <div class="dialog-actions">
     <button
       class="button primary"

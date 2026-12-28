@@ -181,9 +181,6 @@
   font-size: var(--text-sm);
   white-space: pre-wrap;
 }
-.wf-run-ask.failed {
-  color: var(--danger);
-}
 .wf-run-buttons {
   flex-wrap: wrap;
   margin: 4px 0 2px;

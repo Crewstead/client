@@ -48,6 +48,8 @@
     session.projectId && !session.projectId.endsWith(':computer') ? session.projectId : undefined,
   );
   const git = new GitChanges();
+  /** How often Source Control is read again while a reply changes files. */
+  const RUNNING_READ_MS = 5_000;
   const terminals = useTerminals();
   const workspace = useWorkspace();
   // Modules' own views (Plans, Walkthroughs), in their order.
@@ -69,13 +71,19 @@
   const view = $derived<ActivityView>(
     views.some((entry) => entry.id === picked) ? picked : 'subagents',
   );
-  // Read again when the chat settles, the project comes online, or Source Control is opened.
+  // Read when the project comes online, Source Control is opened or the chat settles; while a reply
+  // runs, at most every few seconds and never over a read still under way.
+  let readAt = 0;
   $effect(() => {
     if (!place || !project) return;
-    if (session.status === 'running' || session.status === 'awaiting_approval') return;
+    const running = session.status === 'running' || session.status === 'awaiting_approval';
     void session.updatedAt;
     void (view === 'git');
-    untrack(() => void git.load(place));
+    untrack(() => {
+      if (running && (git.loading || (git.repos && Date.now() - readAt < RUNNING_READ_MS))) return;
+      readAt = Date.now();
+      void git.load(place);
+    });
   });
   const empty = $derived<Record<ActivityView, string>>({
     ...Object.fromEntries(moduleViews.map((entry) => [entry.id, entry.empty])),

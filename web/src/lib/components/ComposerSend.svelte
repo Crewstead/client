@@ -5,6 +5,7 @@
   import { speechModels, VoiceInput } from '#lib/voice/input.svelte.ts';
   import ModelPicker from './ModelPicker.svelte';
   import { useWorkspace } from '#lib/workspace.svelte.ts';
+  import { showError } from '#lib/notices.svelte.ts';
   let {
     busy,
     ready,
@@ -14,7 +15,6 @@
     resume,
     chat,
     heard,
-    failed,
   }: {
     busy: boolean;
     /** Something is typed or attached. */
@@ -30,7 +30,6 @@
     chat?: string | undefined;
     /** Puts the words said so far in the box, replacing the last ones; null when it is over. */
     heard: (text: string | null) => void;
-    failed: (message: string) => void;
   } = $props();
   const workspace = useWorkspace();
   let send = $state<HTMLDivElement>();
@@ -60,12 +59,11 @@
     was = voice.state;
   });
   async function speak() {
-    failed('');
     try {
       if (voice.state === 'idle' && via) await voice.start(workspace.context, via.id, chat);
       else if (voice.state === 'recording') await voice.stop();
     } catch (error) {
-      failed(error instanceof Error ? error.message : 'Voice input failed.');
+      showError(error, 'Voice input failed.');
     }
   }
 </script>

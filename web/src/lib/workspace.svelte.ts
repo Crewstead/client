@@ -5,6 +5,7 @@ import { request, scoped, type Catalog, type ChatSummary } from './api';
 import type { ListView } from './components/list-view.ts';
 import { newReply, notifier } from './notifications.svelte.ts';
 import { effortSetting, type EffortChoice } from './effort.svelte.ts';
+import { showError } from './notices.svelte.ts';
 
 /** A chat whose reply is still going (working, or waiting for the owner). */
 export const busy = (status: Session['status']) =>
@@ -22,7 +23,6 @@ export class Workspace {
   unseen = new SvelteMap<string, 'done' | 'failed'>();
   /** The chat open now; its own endings are seen as they happen. */
   private open = '';
-  error = $state('');
   ready = $state(false);
   /** The workspaces this user belongs to; kept while another one loads, so its name shows at once. */
   contexts = $state<Catalog['contexts']>([]);
@@ -290,11 +290,10 @@ export class Workspace {
       this.contexts = catalog.contexts;
       this.listChats(sessions, note);
       this.settled = true;
-      this.error = '';
       this.ready = true;
     } catch (error) {
       if (generation !== this.generation) return;
-      this.error = error instanceof Error ? error.message : 'Could not connect to the server';
+      showError(error, 'Could not connect to the server');
     }
   }
 

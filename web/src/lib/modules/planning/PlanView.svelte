@@ -14,6 +14,7 @@
     type PlanDetail,
   } from './api.ts';
   import { uploadAttachment } from '#lib/attachments.ts';
+  import { showError } from '#lib/notices.svelte.ts';
   import PlanActions from './PlanActions.svelte';
   import { provideReview } from './review.ts';
   import Readiness from './Readiness.svelte';
@@ -29,19 +30,17 @@
     reload,
   }: { project: string; detail: PlanDetail; reload: () => Promise<void> } = $props();
   let comments = $state<PlanComment[]>([]);
-  let problem = $state('');
   $effect(() => void (comments = detail.comments));
   provideReview({
     get comments() {
       return comments;
     },
     async add(item, text) {
-      problem = '';
       try {
         comments = [...comments, await addComment(project, detail.row.folder, item, text)];
         return true;
       } catch (cause) {
-        problem = cause instanceof Error ? cause.message : 'The comment was not saved.';
+        showError(cause, 'The comment was not saved.');
         return false;
       }
     },
@@ -53,33 +52,30 @@
       return detail.view;
     },
     async addImages(item, files) {
-      problem = '';
       try {
         for (const file of files) {
           const uploaded = await uploadAttachment(file);
           await addPlanImage(project, detail.row.folder, item, uploaded.id);
         }
       } catch (cause) {
-        problem = cause instanceof Error ? cause.message : 'The picture was not added.';
+        showError(cause, 'The picture was not added.');
       }
       await reload();
     },
     async removeImage(item, file) {
-      problem = '';
       try {
         await removePlanImage(project, detail.row.folder, item, file);
         await reload();
       } catch (cause) {
-        problem = cause instanceof Error ? cause.message : 'The picture was not removed.';
+        showError(cause, 'The picture was not removed.');
       }
     },
     async reopen(id) {
-      problem = '';
       try {
         await reopenFinding(project, detail.row.folder, id);
         await reload();
       } catch (cause) {
-        problem = cause instanceof Error ? cause.message : 'The finding was not reopened.';
+        showError(cause, 'The finding was not reopened.');
       }
     },
   });
@@ -179,8 +175,7 @@
 
   <p class="plan-lead">{plan.short}</p>
   <blockquote class="plan-request" aria-label="What was asked">{plan.request}</blockquote>
-  <PlanActions {project} {detail} {openComments} {reload} report={(text) => (problem = text)} />
-  {#if problem}<p class="plan-note bad" role="alert">{problem}</p>{/if}
+  <PlanActions {project} {detail} {openComments} {reload} />
   <Readiness {plan} />
   {#if general.length}<ul class="plan-findings">
       {#each general as finding (finding.message)}<li data-severity={finding.severity}>

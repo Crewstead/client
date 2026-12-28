@@ -1,4 +1,5 @@
 import type { Skill } from '@crewstead/core/protocol';
+import { showError } from '#lib/notices.svelte.ts';
 import { skills, usableSkills } from './api.ts';
 
 /**
@@ -8,7 +9,6 @@ import { skills, usableSkills } from './api.ts';
 class ChatSkillsState {
   available = $state<Skill[]>([]);
   chosen = $state<Record<string, string[]>>({});
-  error = $state('');
 
   async load(sessionId: string) {
     try {
@@ -24,12 +24,11 @@ class ChatSkillsState {
     const before = this.chosen[sessionId] ?? [];
     const next = on ? [...before, name] : before.filter((entry) => entry !== name);
     this.chosen[sessionId] = next;
-    this.error = '';
     try {
       this.chosen[sessionId] = (await skills.setForChat(sessionId, next)).names;
     } catch (cause) {
       this.chosen[sessionId] = before;
-      this.error = cause instanceof Error ? cause.message : 'Could not change the chat’s skills.';
+      showError(cause, 'Could not change the chat’s skills.');
     }
   }
 }

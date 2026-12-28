@@ -3,6 +3,7 @@
   import { goto } from '$app/navigation';
   import type { ConnectionView } from '@crewstead/core/protocol';
   import { useWorkspace } from '#lib/workspace.svelte.ts';
+  import { showError } from '#lib/notices.svelte.ts';
   import { connections } from './api.ts';
   import '@crewstead/ui/dialogs.css';
   let {
@@ -20,17 +21,15 @@
   let replacing = $state(false);
   let apiKey = $state('');
   let busy = $state('');
-  let error = $state('');
   let notice = $state('');
   let dialog = $state<HTMLDialogElement>();
   async function run(action: string, work: () => Promise<void>) {
     busy = action;
-    error = '';
     notice = '';
     try {
       await work();
     } catch (cause) {
-      error = cause instanceof Error ? cause.message : 'Action failed';
+      showError(cause, 'Action failed');
     } finally {
       busy = '';
     }
@@ -141,7 +140,6 @@
     </div>
   </div>
   {#if notice}<p class="muted-text" role="status">{notice}</p>{/if}
-  {#if error}<p class="error-banner" role="alert">{error}</p>{/if}
 </section>
 
 <Modal shown={false} bind:dialog class="dialog-content" aria-labelledby={`${id}-remove`}>

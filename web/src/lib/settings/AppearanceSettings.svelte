@@ -2,6 +2,7 @@
   import { X } from '@lucide/svelte';
   import SettingsHeading from '#lib/components/SettingsHeading.svelte';
   import { useWorkspace } from '#lib/workspace.svelte.ts';
+  import { showError } from '#lib/notices.svelte.ts';
   import { chatBackgrounds, type Background } from '#lib/chat-backgrounds.svelte.ts';
   import { panelLayout } from '#lib/panel-layout.svelte.ts';
   import BackgroundDialog from './BackgroundDialog.svelte';
@@ -21,7 +22,6 @@
   let target = $state<Row>();
   let editing = $state<{ row: Row; background: Background }>();
   let reading = $state(false);
-  let error = $state('');
   function choose(row: Row) {
     target = row;
     picker.click();
@@ -29,11 +29,10 @@
   async function picked(file: File | undefined) {
     if (!file || !target) return;
     reading = true;
-    error = '';
     try {
       editing = { row: target, background: await chatBackgrounds.read(file) };
     } catch (cause) {
-      error = cause instanceof Error ? cause.message : 'Could not use this picture.';
+      showError(cause, 'Could not use this picture.');
     } finally {
       reading = false;
     }
@@ -44,7 +43,7 @@
       chatBackgrounds.save(editing.row.id, background);
       editing = undefined;
     } catch (cause) {
-      error = cause instanceof Error ? cause.message : 'Could not keep this picture.';
+      showError(cause, 'Could not keep this picture.');
       editing = undefined;
     }
   }
@@ -54,7 +53,6 @@
   <SettingsHeading page title="Appearance"
     >A picture behind your chats. Kept in this browser only for now.</SettingsHeading
   >
-  {#if error}<p class="error-banner" role="alert">{error}</p>{/if}
   <input
     bind:this={picker}
     type="file"

@@ -1,6 +1,7 @@
 import { getContext, setContext } from 'svelte';
 import type { TerminalInfo, TerminalSize } from '@crewstead/core/protocol';
 import { request } from '../api';
+import { showError } from '../notices.svelte.ts';
 
 /** How often the list is refreshed while a chat is open (a watch may start or end meanwhile). */
 const REFRESH_MS = 4_000;
@@ -16,7 +17,6 @@ export class ChatTerminals {
   /** Terminals shown as tabs in the drawer, in the order opened. */
   shown = $state<string[]>([]);
   active = $state<string>();
-  error = $state('');
   private timer?: ReturnType<typeof setInterval>;
   private sessionId = '';
   private projectId: string | undefined;
@@ -34,7 +34,6 @@ export class ChatTerminals {
     this.shown = [];
     this.active = undefined;
     this.unavailable = undefined;
-    this.error = '';
     void this.refresh();
     this.timer = setInterval(() => void this.refresh(), REFRESH_MS);
     return () => clearInterval(this.timer);
@@ -73,10 +72,12 @@ export class ChatTerminals {
     if (this.active === id) this.active = this.shown.at(-1);
   }
 
-  /** Opens a shell; with `run`, the shell runs that command at once (a code block's Run). */
+  /**
+   * Opens a shell; with `run`, the shell runs that command at once (a code block's Run). Whether it
+   * opened; why not shows as a notice.
+   */
   async open(size: TerminalSize, run?: string) {
     if (!this.projectId) return false;
-    this.error = '';
     try {
       const info = await request<TerminalInfo>('/terminals', {
         method: 'POST',
@@ -91,7 +92,7 @@ export class ChatTerminals {
       this.show(info.id);
       return true;
     } catch (error) {
-      this.error = error instanceof Error ? error.message : 'Could not open a terminal.';
+      showError(error, 'Could not open a terminal.');
       return false;
     }
   }
@@ -101,7 +102,7 @@ export class ChatTerminals {
     try {
       await request(`/terminals/${id}`, { method: 'DELETE' });
     } catch (error) {
-      this.error = error instanceof Error ? error.message : 'Could not close it.';
+      showError(error, 'Could not close it.');
     }
     void this.refresh();
   }

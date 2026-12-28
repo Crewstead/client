@@ -36,7 +36,6 @@
   let expanded = $state(false);
   let copied = $state(false);
   let running = $state(false);
-  let failed = $state('');
   async function copy() {
     await copyText(text);
     copied = true;
@@ -44,9 +43,8 @@
   }
   async function run() {
     running = true;
-    failed = '';
-    if (!(await terminals!.open({ cols: 120, rows: 30 }, text.trim())))
-      failed = terminals!.error || 'Could not open a terminal.';
+    // A terminal that does not open says why in a notice.
+    await terminals!.open({ cols: 120, rows: 30 }, text.trim());
     running = false;
   }
 </script>
@@ -68,12 +66,9 @@
         >{/if}
       {#if runnable}<button
           class="md-copy"
-          class:failed
           onclick={run}
           disabled={running}
-          title={failed || 'Run in a terminal under this chat'}
-          ><Play size={13} />
-          {failed ? 'Failed' : 'Run'}</button
+          title="Run in a terminal under this chat"><Play size={13} /> Run</button
         >{/if}
       <button class="md-copy" onclick={copy} aria-label={copied ? 'Copied' : 'Copy code'}>
         {#if copied}<Check size={13} /> Copied{:else}<Copy size={13} /> Copy{/if}

@@ -3,6 +3,7 @@
   import { Check, ChevronDown } from '@lucide/svelte';
   import { canSummarize, summarizerFor, type Model, type Session } from '@crewstead/core/protocol';
   import { useWorkspace } from '#lib/workspace.svelte.ts';
+  import { showError } from '#lib/notices.svelte.ts';
   import '@crewstead/ui/model-picker.css';
   let {
     session,
@@ -12,7 +13,6 @@
     models: Model[];
   } = $props();
   const workspace = useWorkspace();
-  let error = $state('');
   /** Shown at once, until the chat's live updates say the same, or the hub refuses it. */
   let picked = $state<string | null>();
   $effect(() => {
@@ -27,12 +27,11 @@
     close(true);
     if (modelId === (explicit ? chosen : null)) return;
     picked = modelId;
-    error = '';
     try {
       await workspace.setPreferences(session.id, { compactModelId: modelId });
     } catch (cause) {
       picked = undefined;
-      error = cause instanceof Error ? cause.message : 'Could not change the model';
+      showError(cause, 'Could not change the model');
     }
   }
 </script>
@@ -79,5 +78,4 @@
       </div>
     {/snippet}
   </Dropdown>
-  {#if error}<span class="summarizer-error" role="alert">{error}</span>{/if}
 </p>

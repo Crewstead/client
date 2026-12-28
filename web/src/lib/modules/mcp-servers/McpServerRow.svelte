@@ -16,7 +16,7 @@
   }: {
     server: McpServer;
     edit: () => void;
-    /** Runs a change, then reloads the list (showing any error). */
+    /** Runs a change, then reloads the list. */
     act: (action: () => Promise<unknown>) => Promise<void>;
     /** Opens the server's own sign-in page, for servers that sign their users in. */
     signIn: () => void;

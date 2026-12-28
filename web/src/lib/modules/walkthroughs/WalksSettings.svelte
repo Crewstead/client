@@ -8,24 +8,27 @@
   import EmptyState from '#lib/components/EmptyState.svelte';
   import LoadingRows from '#lib/components/LoadingRows.svelte';
   import { useWorkspace } from '#lib/workspace.svelte.ts';
+  import { showError } from '#lib/notices.svelte.ts';
   import { listWalks, loadWalk, type WalkEntry } from './api.ts';
   import { askInChat } from './ask.ts';
   const workspace = useWorkspace();
   let list = $state<WalkEntry[]>();
-  let error = $state('');
+  let failed = $state(false);
   let opened = $state<{ entry: WalkEntry; data: WalkthroughArguments }>();
   $effect(() => {
     listWalks(workspace.context).then(
       (found) => (list = found),
-      (cause) => (error = cause instanceof Error ? cause.message : 'Could not load walkthroughs.'),
+      (cause: unknown) => {
+        failed = true;
+        showError(cause, 'Could not load walkthroughs.');
+      },
     );
   });
   async function open(entry: WalkEntry) {
-    error = '';
     try {
       opened = { entry, data: await loadWalk(entry, workspace.context) };
     } catch (cause) {
-      error = cause instanceof Error ? cause.message : 'The walkthrough did not open.';
+      showError(cause, 'The walkthrough did not open.');
     }
   }
   const day = (iso: string) =>
@@ -36,7 +39,6 @@
   <SettingsHeading page title="Walkthroughs">
     Step-by-step explanations the chats made.
   </SettingsHeading>
-  {#if error}<p class="error-banner" role="alert">{error}</p>{/if}
   {#if list?.length}
     <div class="settings-card">
       <ul aria-label="Walkthroughs">
@@ -63,7 +65,7 @@
     </div>
   {:else if list}
     <EmptyState text="No walkthroughs yet. Ask a chat to explain something step by step." />
-  {:else if !error}
+  {:else if !failed}
     <div class="settings-card"><LoadingRows label="Loading walkthroughs" /></div>
   {/if}
 </section>

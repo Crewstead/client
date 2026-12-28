@@ -8,6 +8,7 @@
   import { ChevronRight } from '@lucide/svelte';
   import type { ConnectionView, ContextId, ProviderInfo } from '@crewstead/core/protocol';
   import { useWorkspace } from '#lib/workspace.svelte.ts';
+  import { notices, showError } from '#lib/notices.svelte.ts';
   import ModuleSlot from '#lib/modules/ModuleSlot.svelte';
   import { activeModules, connectOptionsFor } from '#lib/modules/registry.ts';
   import type { ConnectOption } from '#lib/modules/types.ts';
@@ -34,8 +35,6 @@
   );
   let setup = $state<ConnectOption>();
   let loaded = $state(false);
-  // A sign-in that failed at the provider comes back here with its reason.
-  let error = $state(page.url.searchParams.get('signin_error') ?? '');
   // A provider's page links back here, wherever "here" is (the Models tab or a workspace page).
   const from = $derived(encodeURIComponent(page.url.pathname + page.url.search));
   const manage = (id: string) =>
@@ -45,9 +44,8 @@
   async function load() {
     try {
       [list, providers] = await Promise.all([connections.list(context), connections.providers()]);
-      error = '';
     } catch (cause) {
-      error = cause instanceof Error ? cause.message : 'Could not load providers';
+      showError(cause, 'Could not load providers');
     } finally {
       loaded = true;
     }
@@ -56,7 +54,12 @@
     connecting = false;
     await Promise.all([load(), workspace.refresh()]);
   }
-  onMount(load);
+  onMount(() => {
+    // A sign-in that failed at the provider comes back here with its reason.
+    const signInError = page.url.searchParams.get('signin_error');
+    if (signInError) notices.show(signInError);
+    void load();
+  });
 </script>
 
 <section class="settings-section" aria-label={title}>
@@ -66,7 +69,6 @@
           onclick={() => (connecting = true)}>Connect provider</button
         >{/if}{/snippet}</SettingsHeading
   >
-  {#if error}<p class="error-banner" role="alert">{error}</p>{/if}
   {#if !loaded}
     <div class="settings-card"><LoadingRows label={`Loading ${title}`} /></div>
   {/if}

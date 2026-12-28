@@ -16,6 +16,7 @@
   import ChatTitle from '#lib/components/ChatTitle.svelte';
   import ChatPlace from '#lib/components/ChatPlace.svelte';
   import ChatStats from '#lib/components/ChatStats.svelte';
+  import { showError } from '#lib/notices.svelte.ts';
   import { chatCommands } from '#lib/commands.ts';
   import { summarizeWith, summarizerChoices } from '#lib/summarizers.ts';
   import { goto } from '$app/navigation';
@@ -219,7 +220,7 @@
       await workspace.setPreferences(conversation.session!.id, { approvalMode: 'all' });
       return true;
     } catch (cause) {
-      conversation.error = cause instanceof Error ? cause.message : 'Could not change approvals';
+      showError(cause, 'Could not change approvals');
       return false;
     }
   }
@@ -280,7 +281,6 @@
           jump={(id) => timeline?.goTo(id)}
           unpin={(id) => actions.pin(id, false)}
         />{/if}
-      {#if conversation.error}<div class="error-banner" role="alert">{conversation.error}</div>{/if}
       <!-- Each chat starts drawn from its latest messages. -->
       {#key session.id}<Timeline
           bind:this={timeline}
@@ -382,8 +382,7 @@
       />{/if}
   </div>
 {:else}<div class="page-container">
-    {#if conversation.error}<div class="error-banner" role="alert">{conversation.error}</div>
-      <a class="back-link" href={resolve('/')}>Back to chats</a>{:else}<p
+    {#if conversation.lost}<a class="back-link" href={resolve('/')}>Back to chats</a>{:else}<p
         class="chat-loading"
         role="status"
         aria-label="Loading chat"

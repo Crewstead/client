@@ -8,25 +8,27 @@
   import { fileName, saveFile } from '#lib/download.ts';
   import { skillFile, skills } from './api.ts';
   import SkillEditor from './SkillEditor.svelte';
+  import { showError } from '#lib/notices.svelte.ts';
   import '@crewstead/ui/switch.css';
   import '@crewstead/ui/skills.css';
   let view = $state<SkillsView>();
-  let error = $state('');
+  let failed = $state(false);
   let editing = $state<{ scope: SkillScope; skill?: Skill }>();
   async function refresh() {
     try {
       view = await skills.list();
+      failed = false;
     } catch (cause) {
-      error = cause instanceof Error ? cause.message : 'Could not load skills.';
+      failed = true;
+      showError(cause, 'Could not load skills.');
     }
   }
   $effect(() => void refresh());
   async function act(action: () => Promise<unknown>) {
-    error = '';
     try {
       await action();
     } catch (cause) {
-      error = cause instanceof Error ? cause.message : 'That did not work.';
+      showError(cause, 'That did not work.');
     }
     await refresh();
   }
@@ -75,7 +77,6 @@
   as
   <code>@name</code> in a message, or keep it on for a chat from its header.
 </SettingsHeading>
-{#if error}<p class="error-banner" role="alert">{error}</p>{/if}
 {#each sections as section (section.scope)}
   <section class="settings-section" aria-label={section.title}>
     <SettingsHeading title={section.title}
@@ -86,7 +87,9 @@
           >{/if}{/snippet}</SettingsHeading
     >
     {#if !view}
-      <div class="settings-card"><LoadingRows label={`Loading ${section.title}`} /></div>
+      {#if !failed}<div class="settings-card">
+          <LoadingRows label={`Loading ${section.title}`} />
+        </div>{/if}
     {:else if section.list.length}
       <ul class="settings-card skill-list" aria-label={section.title}>
         {#each section.list as skill (skill.id)}

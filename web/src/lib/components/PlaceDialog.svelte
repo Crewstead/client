@@ -13,6 +13,7 @@
   } from '@lucide/svelte';
   import type { Project } from '@crewstead/core/protocol';
   import { useWorkspace } from '#lib/workspace.svelte.ts';
+  import { notices, showError } from '#lib/notices.svelte.ts';
   import '@crewstead/ui/dialogs.css';
   import '@crewstead/ui/search.css';
   import '@crewstead/ui/place-dialog.css';
@@ -26,7 +27,7 @@
     projects: Project[];
     /** The project id, or '' for the cloud. */
     value: string;
-    /** Takes the place; a promise that fails keeps the dialog open with its message. */
+    /** Takes the place; a promise that fails keeps the dialog open and shows why as a notice. */
     choose: (id: string) => unknown;
     close: () => void;
     /** What the dialog is for, for screen readers; by default choosing where a chat works. */
@@ -38,15 +39,16 @@
   const desktop = (globalThis as { crewsteadDesktop?: { addProject?: () => Promise<string> } })
     .crewsteadDesktop;
   let adding = $state(false);
-  let problem = $state('');
+  /** Says a folder was added but is not listed yet. */
+  let note = $state('');
   /** Adds a folder of this computer as a project and, once the hub lists it, chooses it. */
   async function addProject() {
     adding = true;
-    problem = '';
+    note = '';
     const before = new Set(projects.map((project) => project.id));
     const answer = await desktop!.addProject!().catch(() => 'Could not add that folder.');
     if (answer) {
-      if (answer !== 'cancelled') problem = answer;
+      if (answer !== 'cancelled') notices.show(answer);
       adding = false;
       return;
     }
@@ -58,7 +60,7 @@
       await new Promise((resolve) => setTimeout(resolve, 500));
     }
     adding = false;
-    problem = 'Added. It will show here once the computer reports it.';
+    note = 'Added. It will show here once the computer reports it.';
   }
   let query = $state('');
   /** The highlighted place, by id: the list is read again every few seconds, and that must not move it. */
@@ -93,12 +95,11 @@
   async function pick(id: string) {
     if (picking) return;
     picking = true;
-    problem = '';
     try {
       await choose(id);
       dialog?.close();
     } catch (cause) {
-      problem = cause instanceof Error ? cause.message : 'That did not work.';
+      showError(cause, 'That did not work.');
     } finally {
       picking = false;
     }
@@ -191,8 +192,8 @@
     {/each}
     {#if !choices.length}<p class="place-empty">Nothing matches “{query.trim()}”.</p>{/if}
   </div>
-  {#if problem}
-    <p class="place-footer" role="status">{problem}</p>
+  {#if note}
+    <p class="place-footer" role="status">{note}</p>
   {:else if !desktop?.addProject}
     <p class="place-footer">
       To add a project, open Crewstead on that computer: Add project is there.

@@ -15,6 +15,7 @@
   import { insertMention, marked, markMentions, mentionAt } from '#lib/mentions.ts';
   import { useMentions } from '#lib/mention-list.svelte.ts';
   import { PendingFiles } from '#lib/pending-files.svelte.ts';
+  import { notices } from '#lib/notices.svelte.ts';
   import { Dictation, keepCaret, takeCaret } from './composer-caret.ts';
   import '@crewstead/ui/composer.css';
   import '@crewstead/ui/mentions.css';
@@ -100,7 +101,6 @@
   }
   /** A command chosen from the menu, with its options, in place of the text. */
   let invoking = $state<CommandDraft>();
-  let failure = $state('');
 
   let initialized = $state(false);
   let input: HTMLTextAreaElement;
@@ -114,7 +114,8 @@
       !pending.failed,
   );
   function attach(files: Iterable<File>) {
-    failure = pending.add(files);
+    const refused = pending.add(files);
+    if (refused) notices.show(refused);
     input?.focus();
   }
   function paste(event: ClipboardEvent) {
@@ -206,7 +207,7 @@
     if (invoked?.command.run) {
       const original = text;
       const result = await runCommand(invoked.command, invoked.values);
-      failure = result.failure ?? '';
+      if (result.failure) notices.show(result.failure);
       // A command that cannot be done stays in the box.
       const done = 'failure' in result ? false : result.done;
       if (done === false || invoking !== draft) return;
@@ -374,7 +375,7 @@
             onclick={() => picker.click()}><Paperclip size={16} /></button
           >
           {#if controls}{@render controls()}{:else}<span>{modelLabel}</span>{/if}
-          <ApprovalPicker {chat} failed={(message) => (failure = message)} />
+          <ApprovalPicker {chat} />
         </div>
         <ComposerSend
           {busy}
@@ -385,13 +386,10 @@
           {resume}
           chat={chat?.id}
           heard={say}
-          failed={(message) => (failure = message)}
         />
       </div>
     </form>
   </div>
-  {#if failure}<p class="composer-caption failed" role="alert">{failure}</p>
-  {/if}
   {#if hasImages && !images}<p class="composer-caption" role="status">
       This model can’t see images; it gets their names only.
     </p>{/if}

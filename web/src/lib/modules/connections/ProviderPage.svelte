@@ -5,6 +5,7 @@
   import { ArrowLeft } from '@lucide/svelte';
   import type { ConnectionView, ProviderInfo } from '@crewstead/core/protocol';
   import { useWorkspace } from '#lib/workspace.svelte.ts';
+  import { showError } from '#lib/notices.svelte.ts';
   import { connections } from './api.ts';
   import { money } from './format.ts';
   import ConnectionActions from './ConnectionActions.svelte';
@@ -28,7 +29,6 @@
   /** Requests at once; '' for no limit. */
   let running = $state<number | ''>('');
   let busy = $state(false);
-  let error = $state('');
   const share = $derived(
     connection ? Math.min(100, (connection.spentTodayUsd / connection.dailyLimitUsd) * 100) : 0,
   );
@@ -42,11 +42,10 @@
   async function saveLimit(event: SubmitEvent) {
     event.preventDefault();
     busy = true;
-    error = '';
     try {
       await changed(await connections.update(id, { dailyLimitUsd: Number(limit) }));
     } catch (cause) {
-      error = cause instanceof Error ? cause.message : 'Could not save the limit';
+      showError(cause, 'Could not save the limit');
     } finally {
       busy = false;
     }
@@ -54,12 +53,11 @@
   async function saveRunning(event: SubmitEvent) {
     event.preventDefault();
     busy = true;
-    error = '';
     try {
       const maxRunning = running === '' || running === null ? null : Number(running);
       await changed(await connections.update(id, { maxRunning }));
     } catch (cause) {
-      error = cause instanceof Error ? cause.message : 'Could not save the limit';
+      showError(cause, 'Could not save the limit');
     } finally {
       busy = false;
     }
@@ -137,7 +135,6 @@
               </form>
             {/if}
           </div>{/if}
-        {#if error}<p class="error-banner" role="alert">{error}</p>{/if}
       </section>
       <section class="settings-section" aria-label="Requests at once">
         <h2>Requests at once</h2>

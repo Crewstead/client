@@ -10,6 +10,7 @@
   import ProjectMark from './ProjectMark.svelte';
   import type { PlaceReorder } from './place-reorder.svelte.ts';
   import { CLOUD, groupsOf, hueOf, placeState, rearranged, type Place } from './sidebar-places.ts';
+  import { showError } from '#lib/notices.svelte.ts';
   import '@crewstead/ui/chat-row.css';
   import '@crewstead/ui/project-rail.css';
   let {
@@ -21,7 +22,6 @@
     drop,
     reorder,
     added,
-    problem,
     close,
   }: {
     places: Place[];
@@ -37,7 +37,6 @@
     reorder: PlaceReorder;
     /** A project was added: open it. */
     added: (id: string) => void;
-    problem: (text: string) => void;
     close: () => void;
   } = $props();
   const workspace = useWorkspace();
@@ -65,9 +64,8 @@
       run: async () => {
         try {
           await action.run(place.id);
-          problem('');
         } catch (cause) {
-          problem(cause instanceof Error ? cause.message : 'That did not work.');
+          showError(cause, 'That did not work.');
         }
         await workspace.refreshCatalog();
         // Gone from the bar (it had no chats): show the cloud instead.
@@ -164,5 +162,5 @@
       at={menu.at}
       close={() => (menu = undefined)}
     />{/if}
-  <div class="rail-add"><AddProject {added} {problem} {close} tile /></div>
+  <div class="rail-add"><AddProject {added} {close} tile /></div>
 </nav>

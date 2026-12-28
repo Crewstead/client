@@ -4,6 +4,7 @@
   import { resolve } from '$app/paths';
   import { chatBack } from '#lib/chat-back.svelte.ts';
   import { importPlan, plansHref, type PlanSummary } from './api.ts';
+  import { showError } from '#lib/notices.svelte.ts';
   import '@crewstead/ui/plans.css';
   let {
     project,
@@ -15,15 +16,13 @@
     value.charAt(0).toUpperCase() + value.slice(1).replace(/_/g, ' ');
   let picker = $state<HTMLInputElement>();
   let busy = $state(false);
-  let error = $state('');
   async function load(file: File) {
     busy = true;
-    error = '';
     try {
       const { folder } = await importPlan(project, await file.text());
       await goto(resolve(plansHref(project, folder) as '/'));
     } catch (cause) {
-      error = cause instanceof Error ? cause.message : 'Could not import the plan.';
+      showError(cause, 'Could not import the plan.');
       busy = false;
     }
   }
@@ -52,7 +51,6 @@
       if (file) void load(file);
     }}
   />
-  {#if error}<p class="error-banner" role="alert">{error}</p>{/if}
   {#if offline}<p class="plan-note" role="status">
       The computer is offline. These are the versions read last.
     </p>{/if}

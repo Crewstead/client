@@ -1,28 +1,32 @@
 <script lang="ts">
   import type { ServerBrowserView } from '@crewstead/core/protocol';
   import { request } from '#lib/api.ts';
+  import { showError } from '#lib/notices.svelte.ts';
   import '@crewstead/ui/settings-cards.css';
   import '@crewstead/ui/switch.css';
   import '@crewstead/ui/providers.css';
   import '@crewstead/ui/projects.css';
   let view = $state<ServerBrowserView>();
   let busy = $state(false);
-  let error = $state('');
+  /** Its state could not be read: the row stops waiting for it. */
+  let failed = $state(false);
   $effect(() => {
     void request<ServerBrowserView>('/server-browser')
       .then((value) => (view = value))
-      .catch((cause) => (error = cause instanceof Error ? cause.message : 'Could not load.'));
+      .catch((cause) => {
+        failed = true;
+        showError(cause, 'Could not load.');
+      });
   });
   async function set(enabled: boolean) {
     busy = true;
-    error = '';
     try {
       view = await request<ServerBrowserView>('/server-browser', {
         method: 'PATCH',
         body: JSON.stringify({ enabled }),
       });
     } catch (cause) {
-      error = cause instanceof Error ? cause.message : 'That did not work.';
+      showError(cause, 'That did not work.');
     } finally {
       busy = false;
     }
@@ -31,13 +35,14 @@
 
 <!-- Drawn at once, so the row never appears late; its state fills in when it arrives. -->
 {#if !view}
-  <li aria-label="Browser on the server" aria-busy="true">
+  <li aria-label="Browser on the server" aria-busy={!failed}>
     <span class="project-text">
       <span class="row-name">Browser on the server</span>
-      <span class="row-status"><span class="status-dot"></span>Checking…</span>
-      {#if error}<span class="row-error" role="alert">{error}</span>{/if}
+      <span class="row-status"
+        ><span class="status-dot"></span>{failed ? 'Unknown' : 'Checking…'}</span
+      >
     </span>
-    <span class="loading-bar control" aria-hidden="true"></span>
+    {#if !failed}<span class="loading-bar control" aria-hidden="true"></span>{/if}
   </li>
 {:else}
   <li aria-label="Browser on the server">
@@ -55,7 +60,6 @@
             ? `On · ${view.sessions} of ${view.limit} in use`
             : 'Off'} · for chats without a project</span
       >
-      {#if error}<span class="row-error" role="alert">{error}</span>{/if}
     </span>
     <input
       type="checkbox"

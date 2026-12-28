@@ -37,6 +37,7 @@
   import UpdateBar from '#lib/desktop/UpdateBar.svelte';
   import WorkspaceMenu from './WorkspaceMenu.svelte';
   import { activeModules } from '#lib/modules/registry.ts';
+  import { notices, showError } from '#lib/notices.svelte.ts';
   import '@crewstead/ui/sidebar-places.css';
   let {
     open = false,
@@ -66,7 +67,7 @@
       ids,
     );
     void workspace.setPlaceOrder(order).catch(() => {
-      moveError = 'The new order could not be saved.';
+      notices.show('The new order could not be saved.');
     });
   });
   // The place whose chats show: the one picked in the projects bar, which follows the open chat (or
@@ -157,7 +158,7 @@
   let naming = $state(false);
   function saveView(next: ListView) {
     void workspace.setListView(next).catch(() => {
-      moveError = 'The list options could not be saved.';
+      notices.show('The list options could not be saved.');
     });
   }
   function nameSection(text: string | null) {
@@ -188,7 +189,7 @@
     const previous = all.indexOf(local[at - 1] ?? '');
     all.splice(next >= 0 ? next : previous >= 0 ? previous + 1 : all.length, 0, id);
     void workspace.setPinnedOrder(all).catch(() => {
-      moveError = 'The new order could not be saved.';
+      notices.show('The new order could not be saved.');
     });
   }
   function pinOver(id: string) {
@@ -213,7 +214,6 @@
   // A chat dragged onto a tile in the projects bar moves there.
   let dragging = $state<{ id: string; from: string }>();
   let over = $state('');
-  let moveError = $state('');
   // While any chat is working, the list checks back every few seconds, so its row changes when it ends;
   // with notifications on, now and then too, for replies the hub starts (scheduled tasks).
   $effect(() => {
@@ -243,11 +243,10 @@
         const chat = dragging.id;
         dragging = undefined;
         over = '';
-        moveError = '';
         try {
           await workspace.move(chat, target === CLOUD ? null : target);
         } catch (cause) {
-          moveError = cause instanceof Error ? cause.message : 'The chat could not be moved.';
+          showError(cause, 'The chat could not be moved.');
         }
       };
       node.addEventListener('dragover', enter);
@@ -317,7 +316,6 @@
       drop={dropZone}
       {reorder}
       added={openPlace}
-      problem={(text) => (moveError = text)}
       {close}
     />{:else if !workspace.ready}<SidebarSkeleton part="rail" />{/if}
   <div class="sidebar-main">
@@ -366,7 +364,6 @@
         />
       </div>{/if}
     <nav class="session-list" class:dragging aria-label="Chats">
-      {#if moveError}<p class="chat-error" role="alert">{moveError}</p>{/if}
       {#if !workspace.ready}<SidebarSkeleton part="list" />
       {:else}
         <ChatBlocks

@@ -13,12 +13,11 @@
   import type { ApprovalMode } from '@crewstead/core/protocol';
   import { useWorkspace } from '#lib/workspace.svelte.ts';
   import { approvalModes } from '#lib/approval-modes.ts';
+  import { showError } from '#lib/notices.svelte.ts';
   import '@crewstead/ui/model-picker.css';
   let {
-    failed,
     chat,
   }: {
-    failed: (message: string) => void;
     /**
      * The open chat, which keeps its own mode and reviewer; without one, the mode a new chat starts
      * with (a reviewer is chosen per chat).
@@ -72,7 +71,7 @@
       else if (patch.approvalMode) await workspace.setApprovalMode(patch.approvalMode);
     } catch (cause) {
       picked = {};
-      failed(cause instanceof Error ? cause.message : 'Could not change approvals');
+      showError(cause, 'Could not change approvals');
     }
   }
   /** Auto-review keeps the menu open in a chat, so its reviewer can be picked next. */

@@ -5,6 +5,7 @@
   import type { MachineView } from '@crewstead/core/protocol';
   import { serverUrl } from '#lib/auth/connection.ts';
   import CopyLine from '#lib/components/CopyLine.svelte';
+  import { showError } from '#lib/notices.svelte.ts';
   import { claudeAccounts, machines } from './api.ts';
   import CodeSignIn from './CodeSignIn.svelte';
   import { claudeProgram, type Program } from './programs.ts';
@@ -50,7 +51,6 @@
   let created = $state<{ machine: MachineView; token: string }>();
   let online = $state(false);
   let busy = $state(false);
-  let error = $state('');
   const command = `Crewstead --headless connect ${serverUrl()}`;
   async function findHub(first = false) {
     hub = (await machines.list().catch(() => [])).find(
@@ -87,24 +87,22 @@
   async function signIn() {
     if (!here) return;
     busy = true;
-    error = '';
     try {
       if (ownAccount) await program.api.login(here.id, ownAccount.id);
       else await adding(here, () => program.api.add(here!.id, program.service));
       await findHere();
     } catch (cause) {
-      error = cause instanceof Error ? cause.message : 'Could not start the sign-in.';
+      showError(cause, 'Could not start the sign-in.');
     } finally {
       busy = false;
     }
   }
   async function createToken() {
     busy = true;
-    error = '';
     try {
       created = await machines.create('New computer');
     } catch (cause) {
-      error = cause instanceof Error ? cause.message : 'Could not create a token';
+      showError(cause, 'Could not create a token');
     } finally {
       busy = false;
     }
@@ -231,7 +229,6 @@
       <p>Open the Crewstead app on that computer; it offers to connect.</p>
     {/if}
   </div>
-  {#if error}<p class="error-banner" role="alert">{error}</p>{/if}
   <div class="dialog-actions">
     {#if pasting}
       {#if signedIn}

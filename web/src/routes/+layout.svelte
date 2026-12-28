@@ -6,6 +6,7 @@
   import NewPassword from '#lib/auth/NewPassword.svelte';
   import AccountDialog from '#lib/auth/AccountDialog.svelte';
   import AppShell from '#lib/components/AppShell.svelte';
+  import Notices from '#lib/components/Notices.svelte';
   import { reloadWhenStale } from '#lib/stale-build.ts';
   import '@crewstead/ui/typography.css';
   import '@crewstead/ui/tokens.css';
@@ -43,3 +44,4 @@
 {:else if auth.user.mustChangePassword}<NewPassword />
 {:else}{#key auth.scope}<AppShell {children} />{/key}{/if}
 {#if auth.connecting}<AccountDialog />{/if}
+<Notices />

@@ -1,9 +1,10 @@
 <script lang="ts">
   import { Monitor } from '@lucide/svelte';
   import type { MachineView } from '@crewstead/core/protocol';
+  import { notices, showError } from '#lib/notices.svelte.ts';
   import { computerProjects } from './api.ts';
   import RowMenu, { type MenuItem } from '#lib/components/RowMenu.svelte';
-  let { machine, changed }: { machine: MachineView; changed: (error?: string) => void } = $props();
+  let { machine, changed }: { machine: MachineView; changed: () => void } = $props();
   const computer = $derived(machine.computer);
   type Setting = 'enabled' | 'commands' | 'browser';
   /** Inside the Crewstead app on this very computer, which may also turn settings on. */
@@ -22,16 +23,17 @@
   /** At the computer itself: on or off, done by the computer's own service. */
   async function set(key: Setting, on: boolean) {
     const problem = await desktop!.computerSetting!(key, on).catch(() => 'That did not work.');
+    if (problem) notices.show(problem);
     // The computer tells the hub a moment later.
-    setTimeout(() => changed(problem || undefined), 1_200);
+    setTimeout(changed, 1_200);
   }
   async function change(patch: { enabled?: false; commands?: boolean; browser?: boolean }) {
     try {
       await computerProjects.computer(machine.id, patch);
-      changed();
     } catch (cause) {
-      changed(cause instanceof Error ? cause.message : 'That did not work.');
+      showError(cause, 'That did not work.');
     }
+    changed();
   }
   // Turned on only at the computer itself (here, in its own Crewstead app); from elsewhere it can
   // be narrowed or turned off.

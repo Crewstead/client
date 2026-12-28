@@ -5,6 +5,7 @@
   import { useAuthentication } from '#lib/auth/auth.svelte.ts';
   import SavedAccounts from '#lib/auth/SavedAccounts.svelte';
   import SignOutDialog from './SignOutDialog.svelte';
+  import { showError } from '#lib/notices.svelte.ts';
   import '@crewstead/ui/dropdown.css';
   import '@crewstead/ui/account-menu.css';
   let { close }: { close: () => void } = $props();
@@ -19,16 +20,14 @@
   let busy = $state(false);
   /** Sign out was chosen: it asks first. */
   let asking = $state(false);
-  let error = $state('');
   async function signOut() {
     if (busy) return;
     busy = true;
-    error = '';
     try {
       await auth.signOut();
       await goto(resolve('/'), { replace: true });
     } catch (cause) {
-      error = cause instanceof Error ? cause.message : 'Could not sign out.';
+      showError(cause, 'Could not sign out.');
     } finally {
       busy = false;
     }
@@ -121,7 +120,6 @@
       asking = true;
     }}><LogOut size={15} />Sign out</button
   >
-  {#if error}<p class="account-menu-error" role="alert">{error}</p>{/if}
 </div>
 {#if asking}<SignOutDialog
     server={serverLabel}

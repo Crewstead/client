@@ -2,11 +2,11 @@
   import { KeyRound } from '@lucide/svelte';
   import type { PasswordPrompt } from '@crewstead/core/protocol';
   import { request } from '#lib/api.ts';
+  import { showError } from '#lib/notices.svelte.ts';
   import '@crewstead/ui/sudo-password.css';
   let { prompt }: { prompt: PasswordPrompt } = $props();
   let password = $state('');
   let sending = $state(false);
-  let error = $state('');
   const bytes = (base64: string) => Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));
   /** Sealed with the computer's one-time key: the hub passes on what it cannot read. */
   async function seal(text: string) {
@@ -24,7 +24,6 @@
   }
   async function answer(give: boolean) {
     sending = true;
-    error = '';
     try {
       const sealed = give ? await seal(password) : null;
       password = '';
@@ -33,7 +32,7 @@
         body: JSON.stringify({ promptId: prompt.id, sealed }),
       });
     } catch (failure) {
-      error = failure instanceof Error ? failure.message : 'It did not go through.';
+      showError(failure, 'It did not go through.');
     } finally {
       sending = false;
     }
@@ -57,5 +56,4 @@
   <button type="button" class="button subtle small" disabled={sending} onclick={() => answer(false)}
     >Decline</button
   >
-  {#if error}<p class="sudo-password-error" role="alert">{error}</p>{/if}
 </form>

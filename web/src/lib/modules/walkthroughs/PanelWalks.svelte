@@ -8,11 +8,11 @@
   } from '@crewstead/core/protocol';
   import PanelSection from '#lib/components/panel/PanelSection.svelte';
   import { useWorkspace } from '#lib/workspace.svelte.ts';
+  import { showError } from '#lib/notices.svelte.ts';
   import { listWalks, loadWalk, type WalkEntry } from './api.ts';
   let { session, full = false }: { session: Session; full?: boolean } = $props();
   const workspace = useWorkspace();
   let list = $state<WalkEntry[]>([]);
-  let error = $state('');
   let opened = $state<{ entry: WalkEntry; data: WalkthroughArguments }>();
   // Read again when the chat changes or a walkthrough in it comes, finishes or goes.
   const cards = $derived(
@@ -32,11 +32,10 @@
     return () => (current = false);
   });
   async function open(entry: WalkEntry) {
-    error = '';
     try {
       opened = { entry, data: await loadWalk(entry, workspace.context) };
     } catch (cause) {
-      error = cause instanceof Error ? cause.message : 'The walkthrough did not open.';
+      showError(cause, 'The walkthrough did not open.');
     }
   }
 </script>
@@ -49,7 +48,6 @@
   count={list.length || undefined}
   empty={!list.length}
 >
-  {#if error}<p class="error-banner" role="alert">{error}</p>{/if}
   <ul class="panel-list panel-subagents">
     {#each full ? list : list.slice(0, 6) as entry (entry.item)}
       <li>

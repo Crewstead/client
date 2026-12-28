@@ -14,6 +14,7 @@
   import { tick } from 'svelte';
   import type { Session } from '@crewstead/core/protocol';
   import { useWorkspace } from '#lib/workspace.svelte.ts';
+  import { showError } from '#lib/notices.svelte.ts';
   import '@crewstead/ui/chat-row.css';
   let {
     session,
@@ -51,11 +52,9 @@
   /** How its last reply ended, when that happened while another chat was open. */
   const ending = $derived(workspace.unseen.get(session.id));
   let busy = $state(false);
-  let error = $state('');
   let pinButton = $state<HTMLButtonElement>();
   async function update(patch: Partial<Pick<Session, 'pinned' | 'archived'>>) {
     busy = true;
-    error = '';
     try {
       await workspace.setPreferences(session.id, patch);
       busy = false;
@@ -64,7 +63,7 @@
         pinButton?.focus();
       }
     } catch (cause) {
-      error = cause instanceof Error ? cause.message : 'Could not update chat';
+      showError(cause, 'Could not update chat');
     } finally {
       busy = false;
     }
@@ -172,7 +171,6 @@
     {fold}
     close={() => (menu = false)}
   />{/if}
-{#if error}<p class="chat-error" role="alert">{error}</p>{/if}
 {#if moving}<PlaceDialog
     label={`Move “${session.title}”`}
     projects={workspace.catalog?.projects ?? []}

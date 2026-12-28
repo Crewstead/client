@@ -166,10 +166,6 @@
   flex: 1;
   min-width: 0;
 }
-.row-error {
-  color: var(--danger);
-  font-size: var(--text-xs);
-}
 /* A row that opens something in place (a walkthrough), with a link beside it. */
 .link-row > button {
   display: flex;

@@ -3,6 +3,7 @@
   import type { Member, Role } from '@crewstead/core/protocol';
   import { organisations } from './api.ts';
   import { useAuthentication } from '#lib/auth/auth.svelte.ts';
+  import { showError } from '#lib/notices.svelte.ts';
   import RolePicker from './RolePicker.svelte';
   let { orgId, role }: { orgId: string; role: Role } = $props();
   const auth = useAuthentication();
@@ -12,29 +13,29 @@
   let login = $state('');
   let newRole = $state<Role>('member');
   let busy = $state(false);
-  let error = $state('');
   const manager = $derived(role !== 'member');
   const assignable = $derived(roles.filter((option) => role === 'owner' || option !== 'owner'));
   /** Admins manage members and admins; only owners touch ownership. */
   const editable = (member: Member) =>
     manager && member.userId !== auth.user?.id && (role === 'owner' || member.role !== 'owner');
+  /** Runs a change and lists the members again; false when it failed. */
   async function run(action: () => Promise<unknown>) {
     busy = true;
-    error = '';
     try {
       const result = await action();
       if (Array.isArray(result)) members = result as Member[];
       else members = await organisations.members(orgId);
+      return true;
     } catch (cause) {
-      error = cause instanceof Error ? cause.message : 'Action failed';
+      showError(cause, 'Action failed');
+      return false;
     } finally {
       busy = false;
     }
   }
   async function add(event: SubmitEvent) {
     event.preventDefault();
-    await run(() => organisations.addMember(orgId, login.trim(), newRole));
-    if (!error) login = '';
+    if (await run(() => organisations.addMember(orgId, login.trim(), newRole))) login = '';
   }
   onMount(() => run(() => organisations.members(orgId)));
 </script>
@@ -90,5 +91,4 @@
       </form>
     {/if}
   </div>
-  {#if error}<p class="error-banner" role="alert">{error}</p>{/if}
 </section>

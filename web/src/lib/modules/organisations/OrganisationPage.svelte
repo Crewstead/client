@@ -8,6 +8,7 @@
   import { organisations } from './api.ts';
   import { useWorkspace } from '#lib/workspace.svelte.ts';
   import { useAuthentication } from '#lib/auth/auth.svelte.ts';
+  import { showError } from '#lib/notices.svelte.ts';
   import ModuleSlot from '../ModuleSlot.svelte';
   import OrgMembers from './OrgMembers.svelte';
   import ChatTitle from '#lib/components/ChatTitle.svelte';
@@ -21,8 +22,6 @@
   let org = $state<Organisation>();
   let loaded = $state(false);
   let busy = $state(false);
-  let error = $state('');
-  let leaveError = $state('');
   const current = $derived(workspace.context === `org:${orgId}`);
   const manager = $derived(org !== undefined && org.role !== 'member');
   async function load() {
@@ -31,13 +30,12 @@
   }
   async function setPolicy(patch: { allowPersonal?: boolean; shareModels?: boolean }) {
     busy = true;
-    error = '';
     try {
       org = await organisations.update(orgId, patch);
       // Sharing changes Personal's models too, wherever this page was opened from.
       if (current || patch.shareModels !== undefined) await workspace.refresh();
     } catch (cause) {
-      error = cause instanceof Error ? cause.message : 'Could not save';
+      showError(cause, 'Could not save');
     } finally {
       busy = false;
     }
@@ -45,14 +43,13 @@
   /** Leaves or deletes the organisation, then returns to the list. */
   async function exit(work: () => Promise<unknown>) {
     busy = true;
-    leaveError = '';
     try {
       await work();
       if (current) await workspace.changeContext('personal');
       else await workspace.refresh();
       await goto(back);
     } catch (cause) {
-      leaveError = cause instanceof Error ? cause.message : 'That did not work.';
+      showError(cause, 'That did not work.');
     } finally {
       busy = false;
     }
@@ -122,7 +119,6 @@
             /></label
           >
         </div>
-        {#if error}<p class="error-banner" role="alert">{error}</p>{/if}
       </section>
       <OrgMembers {orgId} role={org.role} />
       <ModuleSlot
@@ -157,7 +153,6 @@
             {/if}
           </div>
         {/if}
-        {#if leaveError}<p class="error-banner" role="alert">{leaveError}</p>{/if}
       </section>
     </div>
   {:else if loaded}

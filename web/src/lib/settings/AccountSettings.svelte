@@ -6,6 +6,7 @@
   import { useAuthentication } from '#lib/auth/auth.svelte.ts';
   import { sameAccount } from '#lib/auth/saved-accounts.ts';
   import SignOutDialog from '#lib/components/SignOutDialog.svelte';
+  import { showError } from '#lib/notices.svelte.ts';
   import '@crewstead/ui/settings-cards.css';
   import '@crewstead/ui/account-settings.css';
   const auth = useAuthentication();
@@ -23,15 +24,13 @@
   let busy = $state(false);
   /** Sign out was chosen: it asks first. */
   let asking = $state(false);
-  let error = $state('');
   async function signOut() {
     busy = true;
-    error = '';
     try {
       await auth.signOut();
       await goto(resolve('/'), { replace: true });
     } catch (cause) {
-      error = cause instanceof Error ? cause.message : 'Could not sign out.';
+      showError(cause, 'Could not sign out.');
     } finally {
       busy = false;
     }
@@ -54,7 +53,6 @@
     </dl>
     <button class="button subtle small" onclick={() => (asking = true)}>Sign out</button>
   </div>
-  {#if error}<p class="error-banner" role="alert">{error}</p>{/if}
   {#if asking}<SignOutDialog
       server={auth.server}
       {busy}

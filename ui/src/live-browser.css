@@ -161,9 +161,6 @@
   padding: 6px 8px;
   background: var(--tab-active-bg, #2c2e38);
 }
-.live-window > .error-banner {
-  margin: 8px;
-}
 .live-window .live-screen {
   border: 0;
   border-radius: 0;

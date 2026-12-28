@@ -105,9 +105,6 @@
 .usage-note {
   margin-top: var(--space-3);
 }
-.usage-error {
-  color: var(--danger);
-}
 /* Ranked lists: a quiet bar behind each row, its length the share of the largest. */
 .bar-list {
   display: grid;

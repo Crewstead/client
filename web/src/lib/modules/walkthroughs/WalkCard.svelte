@@ -5,17 +5,16 @@
   import RowMenu from '#lib/components/RowMenu.svelte';
   import { fileName, saveFile } from '#lib/download.ts';
   import { useWorkspace } from '#lib/workspace.svelte.ts';
+  import { showError } from '#lib/notices.svelte.ts';
   import { deleteItem, deleteWalk } from './api.ts';
   let { item, chat }: { item: TimelineItem; chat?: string | undefined } = $props();
   const workspace = useWorkspace();
-  let failed = $state('');
   async function remove() {
     if (!chat) return;
-    failed = '';
     try {
       await deleteWalk(chat, item.id, workspace.context);
-    } catch (error) {
-      failed = error instanceof Error ? error.message : 'The walkthrough was not deleted.';
+    } catch (cause) {
+      showError(cause, 'The walkthrough was not deleted.');
     }
   }
   /** Saves the walkthrough as the model sent it: its steps and code. */
@@ -47,7 +46,6 @@
       items={chat ? [exportItem, deleteItem(remove)] : [exportItem]}
     />
   </article>
-  {#if failed}<p class="error-banner" role="alert">{failed}</p>{/if}
   {#if open && data}
     {#await import('./WalkViewer.svelte') then loaded}
       {@const Viewer = loaded.default}

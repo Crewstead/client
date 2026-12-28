@@ -82,9 +82,3 @@
   color: var(--muted);
   flex-shrink: 0;
 }
-.account-menu-error {
-  font-size: var(--text-xs);
-  color: var(--danger);
-  margin: 8px;
-  line-height: 1.5;
-}

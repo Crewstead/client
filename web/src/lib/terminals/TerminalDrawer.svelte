@@ -48,7 +48,6 @@
     {#if !terminals.typing}<p class="terminal-note">
         Watching only. {terminals.unavailable}
       </p>{/if}
-    {#if terminals.error}<p class="terminal-note failed" role="alert">{terminals.error}</p>{/if}
     {#each terminals.shown as id (id)}
       <div class="terminal-pane" hidden={terminals.active !== id}>
         <TerminalView {id} typing={terminals.typing} bind:ended={ended[id]} />

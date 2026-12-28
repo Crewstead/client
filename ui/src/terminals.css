@@ -62,9 +62,6 @@
   color: var(--faint);
   font-size: var(--text-xs);
 }
-.terminal-note.failed {
-  color: var(--danger);
-}
 .terminal-pane {
   flex: 1;
   min-height: 0;

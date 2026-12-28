@@ -4,6 +4,7 @@
   import RowMenu from '#lib/components/RowMenu.svelte';
   import { Check, Copy } from '@lucide/svelte';
   import { request } from '#lib/api.ts';
+  import { showError } from '#lib/notices.svelte.ts';
   import '@crewstead/ui/settings-cards.css';
   import '@crewstead/ui/account-settings.css';
   import '@crewstead/ui/hub-accounts.css';
@@ -17,7 +18,8 @@
   let accounts = $state<Account[]>([]);
   let login = $state('');
   let busy = $state(false);
-  let error = $state('');
+  /** The list was asked for once, whether or not it came. */
+  let loaded = $state(false);
   /** A one-time password just made, shown until dismissed; it is never shown again. */
   let issued = $state<{ login: string; password: string; added: boolean }>();
   let copied = $state(false);
@@ -25,19 +27,20 @@
     try {
       accounts = await request<Account[]>('/hub/accounts');
     } catch (cause) {
-      error = cause instanceof Error ? cause.message : 'Could not load the accounts.';
+      showError(cause, 'Could not load the accounts.');
+    } finally {
+      loaded = true;
     }
   }
   void load();
   async function act(work: () => Promise<void>) {
     busy = true;
-    error = '';
     copied = false;
     try {
       await work();
       await load();
     } catch (cause) {
-      error = cause instanceof Error ? cause.message : 'That did not work.';
+      showError(cause, 'That did not work.');
     } finally {
       busy = false;
     }
@@ -78,7 +81,6 @@
     Everyone who can sign in here. A new account gets a one-time password, and its person chooses
     their own at the first sign-in.
   </SettingsHeading>
-  {#if error}<p class="error-banner" role="alert">{error}</p>{/if}
   {#if issued}
     <div class="settings-card issued-password" role="status">
       <p>
@@ -96,7 +98,7 @@
   {/if}
   <div class="settings-card">
     <!-- The owner is always listed, so an empty list means it is still loading. -->
-    {#if !accounts.length}<LoadingRows label="Loading accounts" />{/if}
+    {#if !accounts.length && !loaded}<LoadingRows label="Loading accounts" />{/if}
     <ul aria-label="Accounts">
       {#each accounts as account (account.id)}
         <li>

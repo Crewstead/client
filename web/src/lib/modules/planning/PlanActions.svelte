@@ -11,19 +11,17 @@
     readPlanFile,
     type PlanDetail,
   } from './api.ts';
+  import { showError } from '#lib/notices.svelte.ts';
   let {
     project,
     detail,
     openComments,
     reload,
-    report,
   }: {
     project: string;
     detail: PlanDetail;
     openComments: number;
     reload: () => Promise<void>;
-    /** Shows why an action was refused, or clears it (''). */
-    report: (problem: string) => void;
   } = $props();
   let busy = $state(false);
   let confirming = $state(false);
@@ -31,7 +29,6 @@
   /** Approve, or send the open comments to the chat that made the plan; then read the plan again. */
   async function act(action: 'approve' | 'revise' | 'delete' | 'export') {
     busy = true;
-    report('');
     try {
       if (action === 'export') {
         const { content } = await readPlanFile(project, detail.row.folder);
@@ -48,7 +45,7 @@
       else await askRevision(project, detail.row.folder);
       await reload();
     } catch (cause) {
-      report(cause instanceof Error ? cause.message : 'That did not work.');
+      showError(cause, 'That did not work.');
     }
     busy = false;
   }

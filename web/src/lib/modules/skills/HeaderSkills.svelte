@@ -101,7 +101,6 @@
           entry,
         )}{/each}
       {#if !shown.length}<p class="popover-empty">Nothing matches “{query.trim()}”.</p>{/if}
-      {#if chatSkills.error}<p class="popover-empty failed" role="alert">{chatSkills.error}</p>{/if}
     </div>
     <div class="popover-foot">
       <a href={resolve('/settings?tab=skills')} onclick={() => (open = false)}

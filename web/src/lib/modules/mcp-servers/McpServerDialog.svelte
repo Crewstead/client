@@ -3,6 +3,7 @@
   import { Plus, X } from '@lucide/svelte';
   import type { McpServer } from '@crewstead/core/protocol';
   import { mcpServers } from './api.ts';
+  import { showError } from '#lib/notices.svelte.ts';
   import '@crewstead/ui/dialogs.css';
   import '@crewstead/ui/skills.css';
   import '@crewstead/ui/mcp.css';
@@ -45,12 +46,10 @@
     );
   }
   let busy = $state(false);
-  let error = $state('');
   let saved = false;
   async function submit(event: SubmitEvent) {
     event.preventDefault();
     busy = true;
-    error = '';
     const changed = changedHeaders();
     try {
       if (server)
@@ -69,7 +68,7 @@
       saved = true;
       (event.target as HTMLElement).closest('dialog')?.close();
     } catch (cause) {
-      error = cause instanceof Error ? cause.message : 'Could not save the server.';
+      showError(cause, 'Could not save the server.');
     } finally {
       busy = false;
     }
@@ -151,7 +150,6 @@
           hub, never shown again, never given to models.</small
         >
       </fieldset>{/if}
-    {#if error}<p class="error-banner" role="alert">{error}</p>{/if}
     <div class="dialog-actions">
       <button
         type="button"

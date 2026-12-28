@@ -4,6 +4,7 @@
   import type { ConnectOption } from '#lib/modules/types.ts';
   import ProviderPicker from './ProviderPicker.svelte';
   import { copyText } from '#lib/clipboard.ts';
+  import { showError } from '#lib/notices.svelte.ts';
   import { connections } from './api.ts';
   import ChooseModels, { type Choice } from './ChooseModels.svelte';
   import { isPriced } from './format.ts';
@@ -38,7 +39,6 @@
   let view = $state<ConnectionView>();
   let choices = $state<Record<string, Choice>>({});
   let busy = $state(false);
-  let error = $state('');
   const selected = $derived(providers.find((item) => item.id === provider));
   // Providers that offer sign-in lead with it; some (ChatGPT) cannot use an API key at all.
   let useKey = $state(false);
@@ -62,24 +62,22 @@
   /** The consent page's address, for another browser; it is copied and this dialog stays. */
   let copied = $state(false);
   async function copyLink() {
-    error = '';
     try {
       await copyText((await connections.signInLink(signInOptions())).authorizeUrl);
       copied = true;
       setTimeout(() => (copied = false), 1500);
     } catch (cause) {
-      error = cause instanceof Error ? cause.message : 'Could not copy the link';
+      showError(cause, 'Could not copy the link');
     }
   }
   async function signIn() {
     busy = true;
-    error = '';
     try {
       await connections.signIn(signInOptions());
       // In the app the consent screen is in the computer's browser, and this dialog stays.
       busy = false;
     } catch (cause) {
-      error = cause instanceof Error ? cause.message : 'Could not start sign-in';
+      showError(cause, 'Could not start sign-in');
       busy = false;
     }
   }
@@ -89,7 +87,6 @@
   async function connect(event: SubmitEvent) {
     event.preventDefault();
     busy = true;
-    error = '';
     try {
       view = await connections.create(context, {
         provider,
@@ -105,7 +102,7 @@
         dialog?.close();
       }
     } catch (cause) {
-      error = cause instanceof Error ? cause.message : 'Could not connect';
+      showError(cause, 'Could not connect');
     } finally {
       busy = false;
     }
@@ -114,7 +111,6 @@
     event.preventDefault();
     if (!view) return;
     busy = true;
-    error = '';
     try {
       for (const [modelId, choice] of chosen) {
         const model = view.models.find((entry) => entry.id === modelId)!;
@@ -126,7 +122,7 @@
       await done();
       dialog?.close();
     } catch (cause) {
-      error = cause instanceof Error ? cause.message : 'Could not turn the models on';
+      showError(cause, 'Could not turn the models on');
     } finally {
       busy = false;
     }
@@ -232,7 +228,6 @@
           >
         </p>
       {/if}
-      {#if error}<p class="error-banner" role="alert">{error}</p>{/if}
       <div class="dialog-actions">
         <button
           type="button"
@@ -240,7 +235,6 @@
           onclick={() => {
             provider = '';
             useKey = false;
-            error = '';
           }}
           disabled={busy}>Back</button
         >
@@ -292,7 +286,6 @@
         dollars per million tokens and count towards the daily spending limit.
       </p>
       <ChooseModels models={view.models} bind:choices disabled={busy} />
-      {#if error}<p class="error-banner" role="alert">{error}</p>{/if}
       <div class="dialog-actions">
         <button type="button" class="button subtle" onclick={() => dialog?.close()} disabled={busy}
           >Skip for now</button

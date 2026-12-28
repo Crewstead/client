@@ -1,5 +1,6 @@
 import type { GitFile, GitStatus } from '@crewstead/core/protocol';
 import { request } from '#lib/api.ts';
+import { showError } from '#lib/notices.svelte.ts';
 
 const base = (project: string) => `/projects/${encodeURIComponent(project)}/git`;
 const TREE_KEY = 'crewstead-git-tree';
@@ -14,7 +15,6 @@ export type GitChange = 'stage' | 'unstage' | 'discard' | 'commit' | 'sync';
 export class GitRepo {
   /** Undefined until read; null when the folder is no longer a Git repository. */
   status = $state<GitStatus | null>();
-  error = $state('');
   /** A change on its way: its kind. */
   busy = $state<GitChange>();
   /** The commit message being written, and whether the chat's model is writing it. */
@@ -41,10 +41,8 @@ export class GitRepo {
       const { git } = await request<{ git: GitStatus | null }>(`${base(this.project)}${query}`);
       if (ask !== this.asked) return;
       this.status = git;
-      this.error = '';
     } catch (cause) {
-      if (ask === this.asked)
-        this.error = cause instanceof Error ? cause.message : 'Could not read the changes.';
+      if (ask === this.asked) showError(cause, 'Could not read the changes.');
     }
   }
 
@@ -58,10 +56,9 @@ export class GitRepo {
         body: JSON.stringify({ ...body, repo: this.repo }),
       });
       if (ask === this.asked) this.status = git;
-      this.error = '';
       return true;
     } catch (cause) {
-      this.error = cause instanceof Error ? cause.message : 'Git did not finish.';
+      showError(cause, 'Git did not finish.');
       return false;
     } finally {
       this.busy = undefined;
@@ -78,9 +75,8 @@ export class GitRepo {
         body: JSON.stringify({ repo: this.repo, sessionId }),
       });
       this.message = message;
-      this.error = '';
     } catch (cause) {
-      this.error = cause instanceof Error ? cause.message : 'Could not write a message.';
+      showError(cause, 'Could not write a message.');
     } finally {
       this.writing = false;
     }
@@ -106,7 +102,6 @@ export class GitRepo {
 export class GitChanges {
   /** Undefined until read; empty when the project holds no Git repository. */
   repos = $state<GitRepo[]>();
-  error = $state('');
   loading = $state(false);
   /** Files shown in their folders rather than as a list, as VS Code's "View as Tree". */
   tree = $state(false);
@@ -144,10 +139,8 @@ export class GitChanges {
       await Promise.all(next.map((repo) => repo.load()));
       if (ask !== this.asked) return;
       this.repos = next;
-      this.error = '';
     } catch (cause) {
-      if (ask === this.asked)
-        this.error = cause instanceof Error ? cause.message : 'Could not read the changes.';
+      if (ask === this.asked) showError(cause, 'Could not read the changes.');
     } finally {
       if (ask === this.asked) this.loading = false;
     }

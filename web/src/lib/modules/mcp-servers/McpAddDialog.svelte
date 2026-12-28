@@ -4,6 +4,7 @@
   import type { CreateMcpServer, McpServer } from '@crewstead/core/protocol';
   import { apiUrl } from '#lib/auth/connection.ts';
   import { mcpServers } from './api.ts';
+  import { showError } from '#lib/notices.svelte.ts';
   import { CATEGORIES, catalog, type CatalogEntry } from './catalog/index.ts';
   import McpIcon from './McpIcon.svelte';
   import '@crewstead/ui/dialogs.css';
@@ -30,7 +31,6 @@
   let clientId = $state('');
   let clientSecret = $state('');
   let busy = $state(false);
-  let error = $state('');
   let copied = $state(false);
   /** Where a service sends the owner back; given when setting up their own client. */
   const returnAddress = new URL(apiUrl('/mcp-oauth/callback'), window.location.href).toString();
@@ -80,13 +80,12 @@
         : {}),
     };
     busy = true;
-    error = '';
     try {
       const added = await mcpServers.create(input);
       key = clientSecret = '';
       close(added, !!added.signIn && !added.signIn.signedIn);
     } catch (cause) {
-      error = cause instanceof Error ? cause.message : 'Could not add it.';
+      showError(cause, 'Could not add it.');
     } finally {
       busy = false;
     }
@@ -121,10 +120,7 @@
               <button
                 type="button"
                 class="skill-result provider-result"
-                onclick={() => {
-                  chosen = entry;
-                  error = '';
-                }}
+                onclick={() => (chosen = entry)}
                 ><McpIcon {entry} name={entry.name} /><span class="skill-result-text"
                   ><strong
                     >{entry.name}{#if entry.preview}<span class="mcp-tag">Preview</span
@@ -203,15 +199,11 @@
           {/if}
         </div>
       {/if}
-      {#if error}<p class="error-banner" role="alert">{error}</p>{/if}
       <div class="dialog-actions">
         <button
           type="button"
           class="link-button dialog-back"
-          onclick={() => {
-            chosen = undefined;
-            error = '';
-          }}
+          onclick={() => (chosen = undefined)}
           disabled={busy}>Back</button
         >
         <button type="button" class="button subtle" onclick={() => dialog?.close()} disabled={busy}

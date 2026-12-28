@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { ConnectionView, ModelEntryView } from '@crewstead/core/protocol';
+  import { showError } from '#lib/notices.svelte.ts';
   import { connections } from './api.ts';
   import { differsFromListed, isPriced, modelsOn, priceSummary } from './format.ts';
   import PriceDialog from './PriceDialog.svelte';
@@ -20,7 +21,6 @@
   let pricing = $state<ModelEntryView | null>(null);
   let turnOn = $state(false);
   let busy = $state('');
-  let error = $state('');
   const on = $derived(modelsOn(connection.models));
   const matches = $derived(
     connection.models
@@ -42,11 +42,10 @@
     patch: Parameters<typeof connections.updateModel>[2],
   ) {
     busy = model.id;
-    error = '';
     try {
       await changed(await connections.updateModel(connection.id, model.id, patch));
     } catch (cause) {
-      error = cause instanceof Error ? cause.message : 'Could not update the model';
+      showError(cause, 'Could not update the model');
       throw cause;
     } finally {
       busy = '';
@@ -138,7 +137,6 @@
       </p>
     {/if}
   </div>
-  {#if error}<p class="error-banner" role="alert">{error}</p>{/if}
 </section>
 
 <PriceDialog

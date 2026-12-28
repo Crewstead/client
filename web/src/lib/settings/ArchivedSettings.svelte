@@ -5,23 +5,22 @@
   import SettingsHeading from '#lib/components/SettingsHeading.svelte';
   import EmptyState from '#lib/components/EmptyState.svelte';
   import { useWorkspace } from '#lib/workspace.svelte.ts';
+  import { showError } from '#lib/notices.svelte.ts';
   import '@crewstead/ui/dialogs.css';
   import '@crewstead/ui/projects.css';
   const workspace = useWorkspace();
   const id = $props.id();
   const archived = $derived(workspace.sessions.filter((session) => session.archived));
   let busy = $state('');
-  let error = $state('');
   let dialog = $state<HTMLDialogElement>();
   /** The chat to delete, or 'all' for every archived chat. */
   let target = $state<{ id: string; title: string } | 'all'>();
   async function run(key: string, work: () => Promise<void>, failure: string) {
     busy = key;
-    error = '';
     try {
       await work();
     } catch (cause) {
-      error = cause instanceof Error ? cause.message : failure;
+      showError(cause, failure);
     } finally {
       busy = '';
     }
@@ -62,7 +61,6 @@
           onclick={() => confirm('all')}>Delete all</button
         >{/if}{/snippet}
   </SettingsHeading>
-  {#if error}<p class="error-banner" role="alert">{error}</p>{/if}
   {#if archived.length}
     <div class="settings-card">
       <ul aria-label="Archived chats">

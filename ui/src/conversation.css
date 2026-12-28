@@ -240,10 +240,6 @@
   color: var(--muted);
   font-size: 13px;
 }
-.conversation-heading .error-text {
-  color: var(--danger);
-  font-size: 12px;
-}
 .summary-state {
   display: flex;
   align-items: center;

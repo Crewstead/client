@@ -57,7 +57,6 @@
     </div>
   </header>
 
-  {#if usage.error}<p class="usage-error" role="alert">{usage.error}</p>{/if}
   {#if report}
     <div class="usage-body" class:loading={usage.loading}>
       <UsageTotals {report} />

@@ -1,4 +1,5 @@
 import { onAccountEvent } from '#lib/account-events.ts';
+import { showError } from '#lib/notices.svelte.ts';
 import { listPlans, type PlanSummary } from './api.ts';
 
 /**
@@ -10,7 +11,8 @@ export class ProjectPlans {
   /** Undefined until first read. */
   plans = $state<PlanSummary[]>();
   offline = $state(false);
-  error = $state('');
+  /** The last read failed (its reason was shown as a notice). */
+  failed = $state(false);
   private asked = 0;
 
   constructor(readonly project: string) {}
@@ -22,10 +24,11 @@ export class ProjectPlans {
       if (ask !== this.asked) return;
       this.plans = listed.plans;
       this.offline = !!listed.offline;
-      this.error = '';
+      this.failed = false;
     } catch (cause) {
-      if (ask === this.asked)
-        this.error = cause instanceof Error ? cause.message : 'Could not read the plans.';
+      if (ask !== this.asked) return;
+      this.failed = true;
+      showError(cause, 'Could not read the plans.');
     }
   }
 }

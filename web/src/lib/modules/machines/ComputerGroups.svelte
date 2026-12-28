@@ -5,6 +5,7 @@
   import type { SlotProps } from '../types.ts';
   import { Plus } from '@lucide/svelte';
   import type { ClaudeAccount } from '@crewstead/core/protocol';
+  import { showError } from '#lib/notices.svelte.ts';
   import { machines, machineState } from './api.ts';
   import AccountDialog from './AccountDialog.svelte';
   import AccountRow from './AccountRow.svelte';
@@ -24,7 +25,8 @@
         .map((machine) => ({ program, machine })),
     ),
   );
-  let error = $state('');
+  /** The list is polled: a failure shows once, not again on every try until it works. */
+  let loadFailed = false;
   let removing = $state<{ program: Program; machine: MachineView }>();
   let dialog = $state<HTMLDialogElement>();
   /** The account dialog: adding one on a computer, or renaming one. */
@@ -32,18 +34,18 @@
   async function act(action: () => Promise<unknown>) {
     try {
       await action();
-      error = '';
     } catch (cause) {
-      error = cause instanceof Error ? cause.message : 'That did not work.';
+      showError(cause, 'That did not work.');
     }
     await Promise.all([load(), changed()]);
   }
   async function load() {
     try {
       list = await machines.list();
-      error = '';
+      loadFailed = false;
     } catch (cause) {
-      error = cause instanceof Error ? cause.message : 'Could not load computers';
+      if (!loadFailed) showError(cause, 'Could not load computers');
+      loadFailed = true;
     }
   }
   async function remove() {
@@ -56,7 +58,7 @@
         await target.program.api.remove(target.machine.id, account.id);
       await Promise.all([load(), changed()]);
     } catch (cause) {
-      error = cause instanceof Error ? cause.message : 'Could not disconnect';
+      showError(cause, 'Could not disconnect');
     }
   }
   const status = (program: Program, machine: MachineView) =>
@@ -129,7 +131,6 @@
     </ul>
   </div>
 {/each}
-{#if error}<p class="error-banner" role="alert">{error}</p>{/if}
 {#if editing}<AccountDialog
     program={editing.program}
     machine={editing.machine}

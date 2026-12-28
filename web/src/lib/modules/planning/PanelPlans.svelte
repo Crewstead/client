@@ -6,6 +6,7 @@
   import RowMenu from '#lib/components/RowMenu.svelte';
   import { deletePlan, plansHref, type PlanSummary } from './api.ts';
   import { projectPlans } from './project-plans.svelte.ts';
+  import { showError } from '#lib/notices.svelte.ts';
   let { session, full = false }: { session: Session; full?: boolean } = $props();
   // Plans live in projects on computers, not in the cloud or on the whole computer.
   const project = $derived(
@@ -15,7 +16,6 @@
   // a reaction does not follow state it created itself.
   const store = $derived(project ? projectPlans(project) : undefined);
   const plans = $derived(store?.plans ?? []);
-  let problem = $state('');
   /** Puts a request to carry out the plan in this chat's message box; the owner sends it. */
   function run(plan: PlanSummary) {
     window.dispatchEvent(
@@ -23,12 +23,11 @@
     );
   }
   async function remove(plan: PlanSummary) {
-    problem = '';
     try {
       await deletePlan(project, plan.folder);
       await store?.load();
     } catch (cause) {
-      problem = cause instanceof Error ? cause.message : 'The plan was not deleted.';
+      showError(cause, 'The plan was not deleted.');
     }
   }
 </script>
@@ -41,7 +40,6 @@
   count={plans.length || undefined}
   empty={!plans.length}
 >
-  {#if problem}<p class="error-banner" role="alert">{problem}</p>{/if}
   <ul class="panel-list panel-subagents">
     {#each full ? plans : plans.slice(0, 6) as plan (plan.folder)}
       <li class="panel-plan-row">

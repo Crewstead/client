@@ -5,6 +5,7 @@
   import type { Session } from '@crewstead/core/protocol';
   import { request, scoped } from '#lib/api.ts';
   import { useWorkspace } from '#lib/workspace.svelte.ts';
+  import { notices, showError } from '#lib/notices.svelte.ts';
   import Composer from './Composer.svelte';
   import { usageOf } from './plan-usage.ts';
   import ModelPicker from './ModelPicker.svelte';
@@ -25,7 +26,6 @@
     if (project && workspace.catalog && !projects.some((item) => item.id === project)) project = '';
   });
   let sending = $state(false);
-  let error = $state('');
   let pending = $state<{
     session: Session;
     text: string;
@@ -49,11 +49,10 @@
   async function send(text: string, attachments: string[]) {
     if (sending || !model) return false;
     if (pending && (pending.text !== text || pending.attachments.join() !== attachments.join())) {
-      error = 'Retry the original message to confirm delivery, or open a new chat.';
+      notices.show('Retry the original message to confirm delivery, or open a new chat.');
       return false;
     }
     sending = true;
-    error = '';
     try {
       if (!pending) {
         if (
@@ -90,7 +89,7 @@
       await goto(resolve('/sessions/[id]', { id: pending.session.id }));
       return true;
     } catch (cause) {
-      error = cause instanceof Error ? cause.message : 'Could not start the chat';
+      showError(cause, 'Could not start the chat');
       return false;
     } finally {
       sending = false;
@@ -127,9 +126,6 @@
         <PlacePicker {projects} bind:value={project} disabled={sending || !!pending} />
       {/snippet}
     </Composer>
-    {#if error || workspace.error}<p class="error-banner" role="alert">
-        {error || workspace.error}
-      </p>{/if}
     {#if workspace.ready && !model}<a class="text-link" href={resolve('/settings')}
         >Turn on a model in Settings</a
       >{/if}

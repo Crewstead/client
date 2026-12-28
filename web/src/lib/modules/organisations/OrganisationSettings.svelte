@@ -8,6 +8,7 @@
   import type { Organisation } from '@crewstead/core/protocol';
   import { organisations } from './api.ts';
   import { useWorkspace } from '#lib/workspace.svelte.ts';
+  import { showError } from '#lib/notices.svelte.ts';
   import '@crewstead/ui/connections.css';
   import '@crewstead/ui/settings-cards.css';
   const workspace = useWorkspace();
@@ -16,13 +17,12 @@
   let loaded = $state(false);
   let name = $state('');
   let busy = $state(false);
-  let error = $state('');
   const plural = (count: number) => `${count} ${count === 1 ? 'member' : 'members'}`;
   async function load() {
     try {
       list = await organisations.list();
     } catch (cause) {
-      error = cause instanceof Error ? cause.message : 'Could not load organisations';
+      showError(cause, 'Could not load organisations');
     } finally {
       loaded = true;
     }
@@ -31,14 +31,13 @@
   async function create(event: SubmitEvent) {
     event.preventDefault();
     busy = true;
-    error = '';
     try {
       const created = await organisations.create(name.trim());
       name = '';
       await workspace.changeContext(`org:${created.id}`);
       await goto(resolve('/settings/[section]/[id]', { section: 'organisations', id: created.id }));
     } catch (cause) {
-      error = cause instanceof Error ? cause.message : 'Could not create organisation';
+      showError(cause, 'Could not create organisation');
     } finally {
       busy = false;
     }
@@ -50,7 +49,6 @@
   <SettingsHeading page title="Organisations"
     >Shared workspaces with their own members, models and chats.</SettingsHeading
   >
-  {#if error}<p class="error-banner" role="alert">{error}</p>{/if}
   <div class="settings-card">
     {#if !loaded}<LoadingRows label="Loading your organisations" rows={1} />{/if}
     <ul aria-label="Your organisations">

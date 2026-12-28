@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { WebSearchView } from '@crewstead/core/protocol';
   import { request } from '#lib/api.ts';
+  import { showError } from '#lib/notices.svelte.ts';
   import ChoicePicker from '#lib/components/ChoicePicker.svelte';
   import '@crewstead/ui/settings-cards.css';
   import '@crewstead/ui/providers.css';
@@ -9,14 +10,16 @@
   let mode = $state<WebSearchView['mode']>('off');
   let address = $state('');
   let busy = $state(false);
-  let error = $state('');
+  /** Its state could not be read: the row stops waiting for it. */
+  let failed = $state(false);
   async function load() {
     try {
       view = await request<WebSearchView>('/web-search');
       mode = view.mode;
       address = view.url;
     } catch (cause) {
-      error = cause instanceof Error ? cause.message : 'Could not load.';
+      failed = true;
+      showError(cause, 'Could not load.');
     }
   }
   $effect(() => {
@@ -30,7 +33,6 @@
   });
   async function save(next: WebSearchView['mode']) {
     busy = true;
-    error = '';
     try {
       view = await request<WebSearchView>('/web-search', {
         method: 'PATCH',
@@ -40,7 +42,7 @@
       });
       mode = view.mode;
     } catch (cause) {
-      error = cause instanceof Error ? cause.message : 'That did not work.';
+      showError(cause, 'That did not work.');
     } finally {
       busy = false;
     }
@@ -70,13 +72,14 @@
 
 <!-- Drawn at once, so the row never appears late; its state fills in when it arrives. -->
 {#if !view}
-  <li aria-label="Web search" aria-busy="true">
+  <li aria-label="Web search" aria-busy={!failed}>
     <span class="project-text">
       <span class="row-name">Web search</span>
-      <span class="row-status"><span class="status-dot"></span>Checking…</span>
-      {#if error}<span class="row-error" role="alert">{error}</span>{/if}
+      <span class="row-status"
+        ><span class="status-dot"></span>{failed ? 'Unknown' : 'Checking…'}</span
+      >
     </span>
-    <span class="loading-bar control" aria-hidden="true"></span>
+    {#if !failed}<span class="loading-bar control" aria-hidden="true"></span>{/if}
   </li>
 {:else}
   <li aria-label="Web search">
@@ -89,7 +92,6 @@
       <span class="row-status" title={shown.detail}
         ><span class="status-dot {shown.dot}"></span>{shown.text}</span
       >
-      {#if error}<span class="row-error" role="alert">{error}</span>{/if}
     </span>
     <ChoicePicker
       label="Where searches go"

@@ -7,23 +7,22 @@
   import { ChevronRight, FileUp, Plus } from '@lucide/svelte';
   import type { Workflow } from '@crewstead/core/protocol';
   import { blankGraph, readWorkflowFile, workflows, type WorkflowFields } from './api.ts';
+  import { showError } from '#lib/notices.svelte.ts';
   import '@crewstead/ui/connections.css';
   import '@crewstead/ui/settings-cards.css';
   let list = $state<Workflow[]>([]);
   let loaded = $state(false);
   let busy = $state(false);
-  let error = $state('');
   let picker = $state<HTMLInputElement>();
   const steps = (workflow: Workflow) =>
     workflow.graph.nodes.filter((node) => node.kind === 'step' || node.kind === 'wait').length;
   async function create(fields: () => Promise<WorkflowFields>) {
     busy = true;
-    error = '';
     try {
       const made = await workflows.create(await fields());
       await goto(resolve('/settings/[section]/[id]', { section: 'workflows', id: made.id }));
     } catch (cause) {
-      error = cause instanceof Error ? cause.message : 'Could not create a workflow';
+      showError(cause, 'Could not create a workflow');
       busy = false;
     }
   }
@@ -31,7 +30,7 @@
     try {
       list = await workflows.list();
     } catch (cause) {
-      error = cause instanceof Error ? cause.message : 'Could not load workflows';
+      showError(cause, 'Could not load workflows');
     } finally {
       loaded = true;
     }
@@ -63,7 +62,6 @@
       if (file) void create(async () => readWorkflowFile(await file.text()));
     }}
   />
-  {#if error}<p class="error-banner" role="alert">{error}</p>{/if}
   <div class="settings-card">
     {#if !loaded}<LoadingRows label="Loading workflows" rows={2} />{/if}
     <ul aria-label="Your workflows">

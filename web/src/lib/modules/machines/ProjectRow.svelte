@@ -1,6 +1,7 @@
 <script lang="ts">
   import { Folder } from '@lucide/svelte';
   import type { MachineProject, ProjectRules } from '@crewstead/core/protocol';
+  import { showError } from '#lib/notices.svelte.ts';
   import { computerProjects } from './api.ts';
   import RowMenu, { type MenuItem } from '#lib/components/RowMenu.svelte';
   import { useWorkspace } from '#lib/workspace.svelte.ts';
@@ -22,15 +23,15 @@
     online: boolean;
     /** The workspace it was added to, whose chats alone use it. */
     workspace?: string;
-    changed: (error?: string) => void;
+    changed: () => void;
   } = $props();
   async function act(action: () => Promise<unknown>) {
     try {
       await action();
-      changed();
     } catch (cause) {
-      changed(cause instanceof Error ? cause.message : 'That did not work.');
+      showError(cause, 'That did not work.');
     }
+    changed();
   }
   const workspaces = useWorkspace();
   const here = $derived(workspaces.contexts.find((context) => context.id === workspace));

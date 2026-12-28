@@ -134,7 +134,6 @@
         disabled={!!git.busy}
         onclick={sync}><CloudUpload size={16} />Publish Branch</button
       >{/if}
-    {#if git.error}<p class="panel-empty failed" role="alert">{git.error}</p>{/if}
     {#if status.staged.length}<GitGroup
         label="Staged Changes"
         files={status.staged}
@@ -157,8 +156,6 @@
       />{/if}
     {#if status.more}<p class="panel-empty">Only the first 1,000 files are listed.</p>{/if}
   </div>
-{:else if git.error}
-  <p class="panel-empty failed" role="alert">{git.error}</p>
 {/if}
 
 {#if open}

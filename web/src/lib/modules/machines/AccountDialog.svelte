@@ -1,6 +1,7 @@
 <script lang="ts">
   import Modal from '#lib/components/Modal.svelte';
   import type { ClaudeAccount, MachineView } from '@crewstead/core/protocol';
+  import { showError } from '#lib/notices.svelte.ts';
   import type { Program } from './programs.ts';
   import '@crewstead/ui/dialogs.css';
   import '@crewstead/ui/skills.css';
@@ -22,19 +23,17 @@
   const start = () => account?.name ?? '';
   let name = $state(start());
   let busy = $state(false);
-  let error = $state('');
   let saved = false;
   async function submit(event: SubmitEvent) {
     event.preventDefault();
     busy = true;
-    error = '';
     try {
       if (account) await program.api.rename(machine.id, account.id, name);
       else await program.api.add(machine.id, name);
       saved = true;
       (event.target as HTMLElement).closest('dialog')?.close();
     } catch (cause) {
-      error = cause instanceof Error ? cause.message : 'That did not work.';
+      showError(cause, 'That did not work.');
     } finally {
       busy = false;
     }
@@ -65,7 +64,6 @@
         {name || 'Work'}”.</small
       >
     </label>
-    {#if error}<p class="error-banner" role="alert">{error}</p>{/if}
     <div class="dialog-actions">
       <button
         type="button"

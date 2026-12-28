@@ -1,5 +1,6 @@
 import type { ContextId, UsageReport } from '@crewstead/core/protocol';
 import { request } from '#lib/api.ts';
+import { showError } from '#lib/notices.svelte.ts';
 
 export const PERIODS = [
   { days: 7, label: '7 days' },
@@ -13,13 +14,11 @@ export const PERIODS = [
 export class Usage {
   report = $state<UsageReport>();
   loading = $state(false);
-  error = $state('');
   private asked = 0;
 
   async load(context: ContextId, days: number) {
     const ask = ++this.asked;
     this.loading = true;
-    this.error = '';
     const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
     try {
       const report = await request<UsageReport>(
@@ -27,8 +26,7 @@ export class Usage {
       );
       if (ask === this.asked) this.report = report;
     } catch (cause) {
-      if (ask === this.asked)
-        this.error = cause instanceof Error ? cause.message : 'Could not load usage.';
+      if (ask === this.asked) showError(cause, 'Could not load usage.');
     } finally {
       if (ask === this.asked) this.loading = false;
     }

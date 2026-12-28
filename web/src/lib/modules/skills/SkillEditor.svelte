@@ -3,6 +3,7 @@
   import { FileUp } from '@lucide/svelte';
   import { parseSkillFile, type Skill, type SkillScope } from '@crewstead/core/protocol';
   import { skills, type SkillFields } from './api.ts';
+  import { showError } from '#lib/notices.svelte.ts';
   import '@crewstead/ui/dialogs.css';
   import '@crewstead/ui/switch.css';
   import '@crewstead/ui/skills.css';
@@ -28,7 +29,6 @@
   });
   let fields = $state(initial());
   let busy = $state(false);
-  let error = $state('');
   let saved = false;
   let picker: HTMLInputElement;
   /** Fills the form from a SKILL.md, keeping what the file does not say. */
@@ -45,14 +45,13 @@
   async function submit(event: SubmitEvent) {
     event.preventDefault();
     busy = true;
-    error = '';
     try {
       if (skill) await skills.update(skill.id, fields);
       else await skills.create(scope, fields);
       saved = true;
       (event.target as HTMLElement).closest('dialog')?.close();
     } catch (cause) {
-      error = cause instanceof Error ? cause.message : 'Could not save the skill.';
+      showError(cause, 'Could not save the skill.');
     } finally {
       busy = false;
     }
@@ -134,7 +133,6 @@
         chat</label
       >
     </div>
-    {#if error}<p class="error-banner" role="alert">{error}</p>{/if}
     <div class="dialog-actions">
       <button
         type="button"

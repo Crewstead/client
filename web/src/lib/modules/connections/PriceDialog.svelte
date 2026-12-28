@@ -39,7 +39,6 @@
     outputUsd: null,
   });
   let busy = $state(false);
-  let error = $state('');
   $effect(() => {
     if (!model || !dialog) return;
     prices = {
@@ -47,17 +46,15 @@
       cachedInputUsd: model.cachedInputUsd,
       outputUsd: model.outputUsd,
     };
-    error = '';
     if (!dialog.open) dialog.showModal();
   });
   async function followListed() {
     busy = true;
-    error = '';
     try {
       await follow(turnOn);
       dialog?.close();
-    } catch (cause) {
-      error = cause instanceof Error ? cause.message : 'Could not update prices';
+    } catch {
+      // The model list shows what went wrong; the dialog stays open to try again.
     } finally {
       busy = false;
     }
@@ -65,7 +62,6 @@
   async function submit(event: SubmitEvent) {
     event.preventDefault();
     busy = true;
-    error = '';
     try {
       await save(
         {
@@ -76,8 +72,8 @@
         turnOn,
       );
       dialog?.close();
-    } catch (cause) {
-      error = cause instanceof Error ? cause.message : 'Could not save prices';
+    } catch {
+      // The model list shows what went wrong; the dialog stays open to try again.
     } finally {
       busy = false;
     }
@@ -144,7 +140,6 @@
         />
       {/each}
     </div>
-    {#if error}<p class="error-banner" role="alert">{error}</p>{/if}
     <div class="dialog-actions">
       <button type="button" class="button subtle" onclick={() => dialog?.close()} disabled={busy}
         >Cancel</button

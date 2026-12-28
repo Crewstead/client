@@ -1,5 +1,6 @@
 import type { Conversation } from './conversation.svelte.ts';
 import type { Workspace } from './workspace.svelte.ts';
+import { showError } from './notices.svelte.ts';
 
 /** Pins a message of the open chat, or takes its pin off, and shows the pins the hub saved. */
 export async function pinMessage(
@@ -10,8 +11,8 @@ export async function pinMessage(
 ) {
   const id = conversation.session?.id;
   if (!id) return;
-  const pins = await workspace.pinMessage(id, itemId, pinned).catch((error) => {
-    conversation.error = error instanceof Error ? error.message : 'The pin was not saved.';
-  });
+  const pins = await workspace
+    .pinMessage(id, itemId, pinned)
+    .catch((error: unknown) => showError(error, 'The pin was not saved.'));
   if (pins && conversation.session?.id === id) conversation.session.pins = pins;
 }

@@ -16,6 +16,7 @@ import { replyActivity } from './reply-activity.svelte.ts';
 import { StreamedText } from './streamed-text.ts';
 import { LATEST, forgetChat, keepChat, keptChat } from './recent-chats.ts';
 import { ChatPiece } from './chat-piece.svelte.ts';
+import { notices, showError } from './notices.svelte.ts';
 
 const RETRY_MAX_MS = 30_000;
 
@@ -29,7 +30,8 @@ export class Conversation {
   /** What modules added to the chat as it opened (e.g. its next scheduled run). */
   extras = $state<Record<string, unknown>>({});
   connected = $state(false);
-  error = $state('');
+  /** The chat could not be loaded, or was deleted: the page offers the way back instead. */
+  lost = $state(false);
   sending = $state(false);
   private source?: EventSource;
   private retry?: ReturnType<typeof setTimeout>;
@@ -48,13 +50,13 @@ export class Conversation {
       this.session.branches = { ...branches, ...this.session.branches };
       this.earlier = earlier;
     },
-    (message) => (this.error = message),
+    (message) => notices.show(message),
   );
 
   async open(id: string, context: ContextId) {
     this.close();
     const generation = this.generation;
-    this.error = '';
+    this.lost = false;
     // A chat seen lately shows at once and catches up from where the page left it; any other
     // replaces the one on screen with the loading circle at once, so a switch never waits.
     const seen = keptChat(id, context);
@@ -79,7 +81,8 @@ export class Conversation {
     } catch (error) {
       if (generation !== this.generation) return;
       this.session = null;
-      this.error = error instanceof Error ? error.message : 'Could not load this chat';
+      this.lost = true;
+      showError(error, 'Could not load this chat');
     }
   }
 
@@ -118,7 +121,8 @@ export class Conversation {
       this.session = null;
       this.close();
       forgetChat(id, context);
-      this.error = 'This chat was deleted.';
+      this.lost = true;
+      notices.show('This chat was deleted.');
     });
     source.addEventListener('snapshot', (event) => {
       if (!current()) return;
@@ -215,8 +219,7 @@ export class Conversation {
         this.earlier = page.earlier;
       })
       .catch((error: unknown) => {
-        if (generation === this.generation)
-          this.error = error instanceof Error ? error.message : 'Could not load earlier messages';
+        if (generation === this.generation) showError(error, 'Could not load earlier messages');
       })
       .finally(() => {
         if (this.loading === loading) this.loading = undefined;
@@ -229,9 +232,8 @@ export class Conversation {
     await this.accepted(path, context, body, method);
   }
 
-  /** Sends a command; whether the hub accepted it (why not shows as the chat's error). */
+  /** Sends a command; whether the hub accepted it (why not shows as a notice). */
   async accepted(path: string, context: ContextId, body: unknown = {}, method = 'POST') {
-    this.error = '';
     try {
       await request(scoped(path, context), {
         method,
@@ -239,7 +241,7 @@ export class Conversation {
       });
       return true;
     } catch (error) {
-      this.error = error instanceof Error ? error.message : 'Action failed';
+      showError(error, 'Action failed');
       return false;
     }
   }
@@ -284,8 +286,7 @@ export class Conversation {
         return true;
       } catch (error) {
         drop();
-        if (generation === this.generation)
-          this.error = error instanceof Error ? error.message : 'Send failed';
+        if (generation === this.generation) showError(error, 'Send failed');
         return false;
       }
     });
@@ -329,7 +330,6 @@ export class Conversation {
 
   /** A new chat with this one's messages through `itemId`'s turn; its id, or nothing on failure. */
   async fork(itemId: string, context: ContextId) {
-    this.error = '';
     try {
       const chat = await request<Session>(scoped(`/sessions/${this.session!.id}/fork`, context), {
         method: 'POST',
@@ -337,7 +337,7 @@ export class Conversation {
       });
       return chat.id;
     } catch (error) {
-      this.error = error instanceof Error ? error.message : 'Could not fork the chat';
+      showError(error, 'Could not fork the chat');
       return undefined;
     }
   }
@@ -356,7 +356,6 @@ export class Conversation {
     if (!this.session || this.sending || !this.connected) return false;
     const generation = this.generation;
     this.sending = true;
-    this.error = '';
     try {
       await request(scoped(`/sessions/${this.session.id}/${path}`, context), {
         method: 'POST',
@@ -364,8 +363,7 @@ export class Conversation {
       });
       return generation === this.generation;
     } catch (error) {
-      if (generation === this.generation)
-        this.error = error instanceof Error ? error.message : 'Send failed';
+      if (generation === this.generation) showError(error, 'Send failed');
       return false;
     } finally {
       if (generation === this.generation) this.sending = false;

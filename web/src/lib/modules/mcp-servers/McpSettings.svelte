@@ -9,37 +9,36 @@
   import McpServerDialog from './McpServerDialog.svelte';
   import McpServerRow from './McpServerRow.svelte';
   import { McpSignIn } from './sign-in.svelte.ts';
+  import { showError } from '#lib/notices.svelte.ts';
   import '@crewstead/ui/switch.css';
   import '@crewstead/ui/skills.css';
   import '@crewstead/ui/mcp.css';
   let list = $state<McpServer[]>();
-  let error = $state('');
+  let failed = $state(false);
   let editing = $state<{ server?: McpServer }>();
   let adding = $state(false);
   async function refresh() {
     try {
       list = await mcpServers.list();
+      failed = false;
     } catch (cause) {
-      error = cause instanceof Error ? cause.message : 'Could not load MCP servers.';
+      failed = true;
+      showError(cause, 'Could not load MCP servers.');
     }
   }
   $effect(() => void refresh());
   const signIn = new McpSignIn();
   $effect(() => () => signIn.stop());
   function startSignIn(id: string) {
-    error = '';
     signIn
       .start(id, () => !!list?.find((server) => server.id === id)?.signIn?.signedIn, refresh)
-      .catch((cause: unknown) => {
-        error = cause instanceof Error ? cause.message : 'Could not start the sign-in.';
-      });
+      .catch((cause: unknown) => showError(cause, 'Could not start the sign-in.'));
   }
   async function act(action: () => Promise<unknown>) {
-    error = '';
     try {
       await action();
     } catch (cause) {
-      error = cause instanceof Error ? cause.message : 'That did not work.';
+      showError(cause, 'That did not work.');
     }
     await refresh();
   }
@@ -52,7 +51,6 @@
         ><Plus size={14} aria-hidden="true" />Add server</button
       >{/snippet}
   </SettingsHeading>
-  {#if error}<p class="error-banner" role="alert">{error}</p>{/if}
   {#if list?.length}
     <ul class="settings-card skill-list" aria-label="Your MCP servers">
       {#each list as server (server.id)}
@@ -68,7 +66,7 @@
     </ul>
   {:else if list}
     <EmptyState text="No MCP servers yet." />
-  {:else}
+  {:else if !failed}
     <div class="settings-card"><LoadingRows label="Loading MCP servers" /></div>
   {/if}
 </section>

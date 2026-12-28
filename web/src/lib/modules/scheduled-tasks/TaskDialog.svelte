@@ -5,6 +5,7 @@
   import DatePicker from '#lib/components/DatePicker.svelte';
   import type { ScheduledTask, TaskSchedule } from '@crewstead/core/protocol';
   import { browserZone, tasks } from './api.ts';
+  import { notices, showError } from '#lib/notices.svelte.ts';
   import '@crewstead/ui/dialogs.css';
   import '@crewstead/ui/skills.css';
   import '@crewstead/ui/scheduled-tasks.css';
@@ -63,7 +64,6 @@
     label: i ? `${i + 1} hours` : 'Hour',
   }));
   let busy = $state(false);
-  let error = $state('');
   let saved = false;
 
   function schedule(): TaskSchedule {
@@ -82,9 +82,8 @@
   }
   async function submit(event: SubmitEvent) {
     event.preventDefault();
-    if (form.repeat === 'weekly' && !form.days.length) return void (error = 'Choose a day.');
+    if (form.repeat === 'weekly' && !form.days.length) return notices.show('Choose a day.');
     busy = true;
-    error = '';
     const fields = {
       title: form.title,
       prompt: form.prompt,
@@ -97,7 +96,7 @@
       saved = true;
       (event.target as HTMLElement).closest('dialog')?.close();
     } catch (cause) {
-      error = cause instanceof Error ? cause.message : 'Could not save the task.';
+      showError(cause, 'Could not save the task.');
     } finally {
       busy = false;
     }
@@ -196,7 +195,6 @@
       </div>
     {/if}
     <p class="task-zone">Times are in {browserZone()}.</p>
-    {#if error}<p class="error-banner" role="alert">{error}</p>{/if}
     <div class="dialog-actions">
       <button
         type="button"

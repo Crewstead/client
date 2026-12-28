@@ -6,6 +6,7 @@
   import LoadingRows from '#lib/components/LoadingRows.svelte';
   import { isReportCall, type ScheduledRun, type ScheduledTask } from '@crewstead/core/protocol';
   import { tasks } from './api.ts';
+  import { showError } from '#lib/notices.svelte.ts';
   import '@crewstead/ui/dialogs.css';
   import '@crewstead/ui/scheduled-tasks.css';
   import '@crewstead/ui/settings-page.css';
@@ -19,11 +20,14 @@
     stopped: { label: 'Stopped', dot: 'warning' },
   };
   let runs = $state<ScheduledRun[]>();
-  let error = $state('');
+  let failed = $state(false);
   $effect(() => {
     tasks.runs(task.id).then(
       (found) => (runs = found),
-      (cause) => (error = cause instanceof Error ? cause.message : 'Could not load the runs.'),
+      (cause: unknown) => {
+        failed = true;
+        showError(cause, 'Could not load the runs.');
+      },
     );
   });
   // Past runs are only read here: nothing waits for an answer.
@@ -57,8 +61,9 @@
     Every run is kept here, newest first. A run is posted in the chat only when it has something to
     tell you.
   </p>
-  {#if error}<p class="error-banner" role="alert">{error}</p>
-  {:else if !runs}<div class="settings-card"><LoadingRows label="Loading runs" rows={3} /></div>
+  {#if !runs}{#if !failed}<div class="settings-card">
+        <LoadingRows label="Loading runs" rows={3} />
+      </div>{/if}
   {:else if !runs.length}<div class="settings-empty"><p>No runs yet.</p></div>
   {:else}
     <ul class="task-runs" aria-label="Runs">

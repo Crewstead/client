@@ -1,5 +1,6 @@
 <script lang="ts">
   import { tick } from 'svelte';
+  import { showError } from '#lib/notices.svelte.ts';
   import '@crewstead/ui/rename-title.css';
   let {
     title,
@@ -14,10 +15,8 @@
   let editing = $state(false);
   let draft = $state('');
   let input = $state<HTMLInputElement>();
-  let error = $state('');
   async function start() {
     draft = title;
-    error = '';
     editing = true;
     await tick();
     input?.select();
@@ -30,7 +29,7 @@
     try {
       await rename(next);
     } catch (cause) {
-      error = cause instanceof Error ? cause.message : `Could not rename the ${what}`;
+      showError(cause, `Could not rename the ${what}`);
     }
   }
 </script>
@@ -57,4 +56,3 @@
     >{:else}<button class="chat-title" title={`Rename ${what}`} onclick={start}>{title}</button
     >{/if}
 </h1>
-{#if error}<span class="error-text" role="alert">{error}</span>{/if}

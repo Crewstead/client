@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { ConnectionView, ImageModelView } from '@crewstead/core/protocol';
+  import { showError } from '#lib/notices.svelte.ts';
   import { connections } from './api.ts';
   import '@crewstead/ui/switch.css';
   let {
@@ -8,17 +9,15 @@
   }: { connection: ConnectionView; changed: (view: ConnectionView) => Promise<void> } = $props();
   const models = $derived(connection.imageModels ?? []);
   let busy = $state('');
-  let error = $state('');
   const price = (model: ImageModelView) =>
     model.usdPerImage == null ? '' : `$${model.usdPerImage.toFixed(3)} / picture`;
   async function toggle(model: ImageModelView, input: HTMLInputElement) {
     busy = model.id;
-    error = '';
     try {
       await changed(await connections.updateImageModel(connection.id, model.id, input.checked));
     } catch (cause) {
       input.checked = model.enabled;
-      error = cause instanceof Error ? cause.message : 'Could not update the model';
+      showError(cause, 'Could not update the model');
     } finally {
       busy = '';
     }
@@ -59,5 +58,4 @@
       {/each}
     </ul>
   </div>
-  {#if error}<p class="error-banner" role="alert">{error}</p>{/if}
 </section>

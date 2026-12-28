@@ -7,6 +7,7 @@
   import { searchWords, type SearchChat } from '@crewstead/core/protocol';
   import { request, scoped } from '#lib/api.ts';
   import { useWorkspace } from '#lib/workspace.svelte.ts';
+  import { showError } from '#lib/notices.svelte.ts';
   import { suggest } from './search-suggest.ts';
   import '@crewstead/ui/dialogs.css';
   import '@crewstead/ui/search.css';
@@ -14,7 +15,6 @@
   const workspace = useWorkspace();
   let query = $state('');
   let results = $state<SearchChat[]>();
-  let failed = $state('');
   let active = $state(0);
   let asked = 0;
   let input: HTMLInputElement;
@@ -49,10 +49,12 @@
         const found = await request<SearchChat[]>(searchUrl(words, context));
         if (turn !== asked) return;
         results = found;
-        failed = '';
         active = 0;
       } catch (cause) {
-        if (turn === asked) failed = cause instanceof Error ? cause.message : 'Search failed.';
+        if (turn !== asked) return;
+        // No answer for these words: the last ones' results would not match them.
+        results = undefined;
+        showError(cause, 'Search failed.');
       }
     }, 200);
     return () => clearTimeout(timer);
@@ -78,7 +80,7 @@
       if (turn !== asked || !chat || !results) return;
       results = results.map((entry) => (entry.id === id ? chat : entry));
     } catch (cause) {
-      if (turn === asked) failed = cause instanceof Error ? cause.message : 'Search failed.';
+      if (turn === asked) showError(cause, 'Search failed.');
     }
   }
   /** The snippet in parts, the searched words marked. */
@@ -155,8 +157,7 @@
           >
         {/each}
       </div>{/if}
-    {#if failed}<p class="search-empty" role="alert">{failed}</p>
-    {:else if query.trim() && results && !results.length}<p class="search-empty">
+    {#if query.trim() && results && !results.length}<p class="search-empty">
         Nothing found for “{query.trim()}”.
       </p>
     {:else if query.trim() && results}

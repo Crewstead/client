@@ -13,6 +13,7 @@
   import { describeSchedule, type ScheduledTask } from '@crewstead/core/protocol';
   import { shortTime, tasks } from './api.ts';
   import TaskRuns from './TaskRuns.svelte';
+  import { showError } from '#lib/notices.svelte.ts';
   import '@crewstead/ui/scheduled-tasks.css';
   let {
     list,
@@ -24,21 +25,20 @@
     /** Name each task's chat, with a link (the list of all tasks). */
     showChat?: boolean;
     edit: (task: ScheduledTask) => void;
-    /** After a change, with what went wrong if anything did. */
-    changed: (error?: string) => void;
+    /** After a change, whether or not it worked. */
+    changed: () => void;
   } = $props();
   let confirming = $state('');
   let running = $state('');
   let history = $state<ScheduledTask>();
   async function act(action: () => Promise<unknown>) {
-    let error: string | undefined;
     try {
       await action();
     } catch (cause) {
-      error = cause instanceof Error ? cause.message : 'That did not work.';
+      showError(cause, 'That did not work.');
     }
     confirming = running = '';
-    changed(error);
+    changed();
   }
   /** The narrow panel puts the next run first, so a cut-off line still shows when. */
   function status(task: ScheduledTask) {
