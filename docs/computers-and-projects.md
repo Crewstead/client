@@ -35,6 +35,20 @@ Each project has its own rules, in its row's menu:
 
 Commands, Browser and Network are on for a new project.
 
+### Instruction files
+
+Before each message in a project, the model is given the instruction files in the project's folder,
+as coding agents read them:
+
+| File                                                | Read by          |
+| --------------------------------------------------- | ---------------- |
+| `AGENTS.md`                                         | Every model      |
+| `CLAUDE.md`, `.claude/CLAUDE.md`, `CLAUDE.local.md` | Claude models    |
+| `GEMINI.md`                                         | Gemini models    |
+
+An edit applies from the next message. Only the first 32 KB of a file are read. A folder inside the
+project may hold an `AGENTS.md` of its own; the model reads it before changing files there.
+
 ## Whole computer
 
 A whole-computer chat works anywhere on the computer, as you. It is off until you turn it on at the

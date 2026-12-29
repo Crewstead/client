@@ -7,6 +7,7 @@ import {
   type MachineReport,
   type PlanLimits,
   isGitChangesAction,
+  isInstructionFilesAction,
   isPlanFileAction,
 } from '@crewstead/core/protocol';
 import { detectClaudeCode } from './claude.ts';
@@ -17,6 +18,7 @@ import { readConfig, writeConfig, type MachineConfig } from './config.ts';
 import { listFolders, projectAction } from './folders.ts';
 import { planFiles } from './plan-files.ts';
 import { gitChanges } from './git-changes.ts';
+import { instructionFiles } from './instruction-files.ts';
 import { browserLink, isBrowserAction } from './browser-link.ts';
 import { isLocalImageAction, localImages } from './local-images.ts';
 import { projectCommands, settingsTime, watchProjects } from './project-link.ts';
@@ -230,6 +232,11 @@ async function linkOnce(options: LinkOptions, connected: () => void) {
         answer = {
           requestId: command.requestId,
           ...(await gitChanges(options.tools.home, action)),
+        };
+      else if (isInstructionFilesAction(action))
+        answer = {
+          requestId: command.requestId,
+          ...(await instructionFiles(options.tools.home, action)),
         };
       else if (isLocalImageAction(action))
         answer = { requestId: command.requestId, ...(await localImages(action)) };
