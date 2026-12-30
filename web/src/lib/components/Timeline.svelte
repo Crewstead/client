@@ -2,7 +2,7 @@
   import { tick, untrack } from 'svelte';
   import { resolve } from '$app/paths';
   import { page } from '$app/state';
-  import { ArrowDown, Bot, ChevronRight, ListCollapse } from '@lucide/svelte';
+  import { Bot, ChevronRight, ListCollapse } from '@lucide/svelte';
   import {
     QUESTION_TOOL,
     questionsOf,
@@ -12,6 +12,7 @@
   import Markdown from '#lib/markdown/Markdown.svelte';
   import { provideEmbeds } from '#lib/markdown/embeds.ts';
   import UserText from './UserText.svelte';
+  import JumpLatest from './JumpLatest.svelte';
   import { useMentions } from '#lib/mention-list.svelte.ts';
   import ToolRow from './ToolRow.svelte';
   import ToolLines from './ToolLines.svelte';
@@ -384,16 +385,9 @@
     {/each}
     {#if drawn.until || later}<div class="timeline-later" bind:this={lower}></div>{/if}
   </div>
-  <!-- Inside the scroller, so the wheel over it scrolls the chat as over any message. -->
-  {#if follow && !follow.following}<div class="jump-dock">
-      <button
-        class="jump-button button subtle"
-        aria-label={follow.unseen ? 'Latest messages, new below' : 'Latest messages'}
-        onclick={() => bottom(true)}
-        ><ArrowDown size={14} /> Latest messages{#if follow.unseen}<span
-            class="jump-dot"
-            aria-hidden="true"
-          ></span>{/if}</button
-      >
-    </div>{/if}
 </div>
+{#if follow && !follow.following}<JumpLatest
+    {viewport}
+    unseen={follow.unseen}
+    onclick={() => bottom(true)}
+  />{/if}

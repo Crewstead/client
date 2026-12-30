@@ -121,11 +121,10 @@
   font-size: 22px;
   font-weight: 500;
 }
-/* Sticks to the chat's bottom edge, above the prompt box's tab row; no height of its own, so showing it
-   moves nothing. */
+/* Right after the chat's scroller, just above the prompt box's tab row: no height of its own, so showing it
+   moves nothing, and the same place however long the chat is. */
 .jump-dock {
-  position: sticky;
-  bottom: 43px;
+  position: relative;
   z-index: 5;
   display: flex;
   justify-content: center;
@@ -133,7 +132,7 @@
 }
 .jump-button {
   position: absolute;
-  bottom: 0;
+  bottom: 43px;
   box-shadow: 0 4px 20px #0004;
 }
 /* More arrived below while the reader was away from the end. */
