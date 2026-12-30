@@ -81,4 +81,3 @@ pnpm --filter @crewstead/desktop dist    # its installer, in desktop/dist
 | `desktop/`         | The desktop app (Electron), with the computer service |
 | `daemon/`          | The computer service: projects, commands, browsers    |
 | `sandbox-windows/` | The Windows command sandbox                           |
-
